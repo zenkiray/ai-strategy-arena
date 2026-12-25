@@ -18,6 +18,10 @@ Strategy API v3 · 48 system events plus custom signals.
 
 **Income**　Earn 14 per second, or 20 with boosted income, plus 4 per owned post. Posts also increase damage against the base. Points are for review only.
 
+**Engineers**　Use Fortification defense to try four engineers. A cross marks each pistol-only engineer. Each costs 20 and restores 5 HP/s within 64 of an unobstructed allied tower or base. Four can restore 20 HP/s for 20 credits/s. They stop at full HP or when funds run out. Destroyed structures cannot be rebuilt.
+
+**Budget utilization**　Compare spending against the opening budget plus income. Post-opening utilization compares reinforcement and repair costs against funds left after the initial roster plus income. A dash means no funds were available. Spending more does not guarantee victory.
+
 **Training**　Standard starts with 1,500 credits and 120 slots. Large starts with 2,500 and 200. Opening troops cost money. Up to four reinforcements train in order. Each reserves a slot and costs credits immediately. Fast training uses two thirds of normal time rounded up to the next decision round.
 
 ## 03  Weapons and logistics
@@ -25,6 +29,10 @@ Strategy API v3 · 48 system events plus custom signals.
 **Gunner · GUNNER**　Cost 10, training 0.8 s, HP 160, speed 39, range 164, sight 212. Carries 48 rounds. Six shots per 0.8 s burst, two ticks apart, 4 damage each. Range and line of sight are checked for every shot.
 
 **Supplier · SUPPLY**　Cost 14, training 1.2 s, HP 130, speed 55, sight 152. Pistol range 76, 12 rounds, 7 damage once per second. Carries 144 separate MG rounds. Neither weapon shoots through cover.
+
+**Engineer · ENGINEER**　Cost 20, training 1.6 s, HP 140, speed 48, sight 152. Pistol only, range 76, 12 rounds, 7 damage once per second. Crossed dots show pistol ammo. Return to base when empty.
+
+**Repairs**　Each engineer within 64 of a living allied tower or base with clear line of sight restores 1 HP every 0.2 s for 1 credit. Workers stack. No spending at full HP. Work pauses without funds. Destroyed buildings stay destroyed.
 
 **Read the dots**　Cyan and orange are gunners. Green and yellow are suppliers. Fill shows remaining MG rounds or cargo. A hollow dot is empty. Firing flashes preserve the fill level. Hover for pistol ammo.
 
@@ -44,7 +52,7 @@ Strategy API v3 · 48 system events plus custom signals.
 
 **Soldiers**　Gunners can shoot on the move. They choose targets, avoid fire and peek if they can reach cover and a firing position. Cover only blocks intersecting rays. Suppliers prioritize deliveries.
 
-**Information**　Gunners see 212 units, suppliers 152. Allies share vision. The base radar sees through cover out to 300. A lost contact is retained for 12 seconds, with no live updates.
+**Information**　Gunners see 212 units, suppliers and engineers 152. Allies share vision. The base radar sees through cover out to 300. A lost contact is retained for 12 seconds, with no live updates.
 
 **Spectating**　Use Orders and hover or pin a unit to inspect its mission, action and source. Zoom with the wheel or pinch. Read the decision chains in a report to see which callback issued an order.
 

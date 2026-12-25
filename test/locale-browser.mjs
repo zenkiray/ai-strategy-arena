@@ -41,7 +41,7 @@ try{
   assert.ok(api===expected);
   await click('ok');
   for(const i of [0,1]){
-    const src=fileURLToPath(new URL('../examples/rts-'+(i?'ember':'cover')+'.en.js',import.meta.url));
+    const src=fileURLToPath(new URL('../examples/rts-'+(i?'ember':'engineer')+'.en.js',import.meta.url));
     await p.setInputFiles('.upload.p'+i+' input[type=file]',src);
     await p.waitForSelector('#clearPick'+i);
   }
@@ -56,12 +56,18 @@ try{
   await p.waitForFunction(()=>document.querySelector('#clock').textContent==='00:02');
   await click('language');
   await click('utility');await click('stopReport');
+  assert.match(await p.innerText('#dialogBody'),/Budget utilization/);
   const r=JSON.parse(await download('json'));
+  assert.equal(r.teams[0].forces.find(u=>u.type==='ENGINEER').initial,4);
+  assert.equal(r.teams[0].economy.available,r.teams[0].economy.remaining+r.teams[0].economy.spent);
   assert.equal(r.apiVersion,3);
   assert.ok(r.teams.every(t=>t.events.counts.onMatchStarted===1));
   assert.equal(r.teams[0].name,'先锋');
   const html=await download('html');
   assert.match(html,/Battle report/);
+  assert.match(html,/Repair cost/);
+  assert.match(html,/Post-opening utilization/);
+  assert.ok(html.includes(r.teams[0].economy.utilizationPct.toFixed(1)+'%'));
   await shot('report');
   await p.reload();await p.waitForSelector('#language');
   assert.equal(await language(),'en');

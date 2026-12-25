@@ -39,7 +39,7 @@ for(const en of [false,true]){
     const game=Games.get('rts');
     for(const {code} of game.presets)game.compile(code);
     const briefs=[false,true].map(large=>Guide.forAI(game,729,large));
-    const examples=['vector','ember','mass','reserve','siege','commander','groups','awareness','cover'].map((key,i)=>({
+    const examples=['vector','ember','mass','reserve','siege','commander','groups','awareness','cover','engineer'].map((key,i)=>({
       name:'rts-'+key+(Locale.en?'.en':'')+'.js',text:game.presets[i].code
     }));
     ({guide:Guide.markdown(Games.values()),manual:Mechanics.markdown(),briefs,examples})

@@ -1,0 +1,6016 @@
+{
+  "game": "rts",
+  "title": "AI 弈场 · AI Strategy Arena",
+  "apiVersion": 3,
+  "mode": "指令前线 · RTS 步兵战场",
+  "seed": 729,
+  "behaviorSeed": 0,
+  "rule": {
+    "mode": 0,
+    "mod": 0,
+    "kill": 4,
+    "control": 1,
+    "income": 14,
+    "interval": 24,
+    "postIncome": 4,
+    "budget": 1500,
+    "limit": 120,
+    "name": "三线争夺",
+    "extra": "标准补给",
+    "desc": "单独驻留 1 秒占领据点，每座每 2 秒得 1 分。击毁敌军得 4 分。积分只供复盘，不决定胜负。",
+    "effect": "每秒收入 14，每个据点额外提供 4 资金/秒。据点不补弹。增援依次训练。",
+    "objective": "摧毁敌方基地是唯一胜利条件。对战不限时，计时从零开始。只有双方基地同帧被摧毁才判平局。",
+    "limitSeconds": null
+  },
+  "hz": 30,
+  "ticks": 731,
+  "durationSeconds": 24.37,
+  "both50Seconds": 24.37,
+  "baseCurve": [
+    {
+      "tick": 0,
+      "seconds": 0,
+      "hp": [
+        2400,
+        2400
+      ]
+    },
+    {
+      "tick": 650,
+      "seconds": 21.67,
+      "hp": [
+        2400,
+        2391
+      ]
+    },
+    {
+      "tick": 651,
+      "seconds": 21.7,
+      "hp": [
+        2400,
+        2385
+      ]
+    },
+    {
+      "tick": 652,
+      "seconds": 21.73,
+      "hp": [
+        2400,
+        2361
+      ]
+    },
+    {
+      "tick": 653,
+      "seconds": 21.77,
+      "hp": [
+        2400,
+        2355
+      ]
+    },
+    {
+      "tick": 654,
+      "seconds": 21.8,
+      "hp": [
+        2400,
+        2325
+      ]
+    },
+    {
+      "tick": 655,
+      "seconds": 21.83,
+      "hp": [
+        2400,
+        2313
+      ]
+    },
+    {
+      "tick": 656,
+      "seconds": 21.87,
+      "hp": [
+        2400,
+        2280
+      ]
+    },
+    {
+      "tick": 657,
+      "seconds": 21.9,
+      "hp": [
+        2400,
+        2265
+      ]
+    },
+    {
+      "tick": 658,
+      "seconds": 21.93,
+      "hp": [
+        2400,
+        2220
+      ]
+    },
+    {
+      "tick": 659,
+      "seconds": 21.97,
+      "hp": [
+        2400,
+        2166
+      ]
+    },
+    {
+      "tick": 660,
+      "seconds": 22,
+      "hp": [
+        2400,
+        2118
+      ]
+    },
+    {
+      "tick": 661,
+      "seconds": 22.03,
+      "hp": [
+        2400,
+        2064
+      ]
+    },
+    {
+      "tick": 662,
+      "seconds": 22.07,
+      "hp": [
+        2400,
+        2022
+      ]
+    },
+    {
+      "tick": 663,
+      "seconds": 22.1,
+      "hp": [
+        2400,
+        1974
+      ]
+    },
+    {
+      "tick": 664,
+      "seconds": 22.13,
+      "hp": [
+        2400,
+        1938
+      ]
+    },
+    {
+      "tick": 665,
+      "seconds": 22.17,
+      "hp": [
+        2400,
+        1890
+      ]
+    },
+    {
+      "tick": 666,
+      "seconds": 22.2,
+      "hp": [
+        2400,
+        1857
+      ]
+    },
+    {
+      "tick": 667,
+      "seconds": 22.23,
+      "hp": [
+        2400,
+        1812
+      ]
+    },
+    {
+      "tick": 668,
+      "seconds": 22.27,
+      "hp": [
+        2400,
+        1773
+      ]
+    },
+    {
+      "tick": 669,
+      "seconds": 22.3,
+      "hp": [
+        2400,
+        1728
+      ]
+    },
+    {
+      "tick": 670,
+      "seconds": 22.33,
+      "hp": [
+        2400,
+        1707
+      ]
+    },
+    {
+      "tick": 671,
+      "seconds": 22.37,
+      "hp": [
+        2400,
+        1695
+      ]
+    },
+    {
+      "tick": 672,
+      "seconds": 22.4,
+      "hp": [
+        2400,
+        1680
+      ]
+    },
+    {
+      "tick": 673,
+      "seconds": 22.43,
+      "hp": [
+        2400,
+        1668
+      ]
+    },
+    {
+      "tick": 674,
+      "seconds": 22.47,
+      "hp": [
+        2400,
+        1647
+      ]
+    },
+    {
+      "tick": 675,
+      "seconds": 22.5,
+      "hp": [
+        2400,
+        1632
+      ]
+    },
+    {
+      "tick": 676,
+      "seconds": 22.53,
+      "hp": [
+        2400,
+        1605
+      ]
+    },
+    {
+      "tick": 677,
+      "seconds": 22.57,
+      "hp": [
+        2400,
+        1590
+      ]
+    },
+    {
+      "tick": 678,
+      "seconds": 22.6,
+      "hp": [
+        2400,
+        1560
+      ]
+    },
+    {
+      "tick": 679,
+      "seconds": 22.63,
+      "hp": [
+        2400,
+        1545
+      ]
+    },
+    {
+      "tick": 680,
+      "seconds": 22.67,
+      "hp": [
+        2400,
+        1521
+      ]
+    },
+    {
+      "tick": 681,
+      "seconds": 22.7,
+      "hp": [
+        2400,
+        1506
+      ]
+    },
+    {
+      "tick": 682,
+      "seconds": 22.73,
+      "hp": [
+        2400,
+        1467
+      ]
+    },
+    {
+      "tick": 683,
+      "seconds": 22.77,
+      "hp": [
+        2400,
+        1422
+      ]
+    },
+    {
+      "tick": 684,
+      "seconds": 22.8,
+      "hp": [
+        2400,
+        1380
+      ]
+    },
+    {
+      "tick": 685,
+      "seconds": 22.83,
+      "hp": [
+        2400,
+        1335
+      ]
+    },
+    {
+      "tick": 686,
+      "seconds": 22.87,
+      "hp": [
+        2400,
+        1296
+      ]
+    },
+    {
+      "tick": 687,
+      "seconds": 22.9,
+      "hp": [
+        2400,
+        1257
+      ]
+    },
+    {
+      "tick": 688,
+      "seconds": 22.93,
+      "hp": [
+        2400,
+        1224
+      ]
+    },
+    {
+      "tick": 689,
+      "seconds": 22.97,
+      "hp": [
+        2400,
+        1185
+      ]
+    },
+    {
+      "tick": 690,
+      "seconds": 23,
+      "hp": [
+        2400,
+        1158
+      ]
+    },
+    {
+      "tick": 691,
+      "seconds": 23.03,
+      "hp": [
+        2400,
+        1116
+      ]
+    },
+    {
+      "tick": 692,
+      "seconds": 23.07,
+      "hp": [
+        2400,
+        1080
+      ]
+    },
+    {
+      "tick": 693,
+      "seconds": 23.1,
+      "hp": [
+        2400,
+        1041
+      ]
+    },
+    {
+      "tick": 694,
+      "seconds": 23.13,
+      "hp": [
+        2400,
+        1017
+      ]
+    },
+    {
+      "tick": 695,
+      "seconds": 23.17,
+      "hp": [
+        2400,
+        1008
+      ]
+    },
+    {
+      "tick": 696,
+      "seconds": 23.2,
+      "hp": [
+        2400,
+        984
+      ]
+    },
+    {
+      "tick": 697,
+      "seconds": 23.23,
+      "hp": [
+        2400,
+        975
+      ]
+    },
+    {
+      "tick": 698,
+      "seconds": 23.27,
+      "hp": [
+        2400,
+        942
+      ]
+    },
+    {
+      "tick": 699,
+      "seconds": 23.3,
+      "hp": [
+        2400,
+        924
+      ]
+    },
+    {
+      "tick": 700,
+      "seconds": 23.33,
+      "hp": [
+        2400,
+        891
+      ]
+    },
+    {
+      "tick": 701,
+      "seconds": 23.37,
+      "hp": [
+        2400,
+        873
+      ]
+    },
+    {
+      "tick": 702,
+      "seconds": 23.4,
+      "hp": [
+        2400,
+        837
+      ]
+    },
+    {
+      "tick": 703,
+      "seconds": 23.43,
+      "hp": [
+        2400,
+        825
+      ]
+    },
+    {
+      "tick": 704,
+      "seconds": 23.47,
+      "hp": [
+        2400,
+        789
+      ]
+    },
+    {
+      "tick": 705,
+      "seconds": 23.5,
+      "hp": [
+        2400,
+        777
+      ]
+    },
+    {
+      "tick": 706,
+      "seconds": 23.53,
+      "hp": [
+        2400,
+        735
+      ]
+    },
+    {
+      "tick": 707,
+      "seconds": 23.57,
+      "hp": [
+        2400,
+        693
+      ]
+    },
+    {
+      "tick": 708,
+      "seconds": 23.6,
+      "hp": [
+        2400,
+        651
+      ]
+    },
+    {
+      "tick": 709,
+      "seconds": 23.63,
+      "hp": [
+        2400,
+        609
+      ]
+    },
+    {
+      "tick": 710,
+      "seconds": 23.67,
+      "hp": [
+        2400,
+        576
+      ]
+    },
+    {
+      "tick": 711,
+      "seconds": 23.7,
+      "hp": [
+        2400,
+        543
+      ]
+    },
+    {
+      "tick": 712,
+      "seconds": 23.73,
+      "hp": [
+        2400,
+        507
+      ]
+    },
+    {
+      "tick": 713,
+      "seconds": 23.77,
+      "hp": [
+        2400,
+        471
+      ]
+    },
+    {
+      "tick": 714,
+      "seconds": 23.8,
+      "hp": [
+        2400,
+        438
+      ]
+    },
+    {
+      "tick": 715,
+      "seconds": 23.83,
+      "hp": [
+        2400,
+        399
+      ]
+    },
+    {
+      "tick": 716,
+      "seconds": 23.87,
+      "hp": [
+        2400,
+        372
+      ]
+    },
+    {
+      "tick": 717,
+      "seconds": 23.9,
+      "hp": [
+        2400,
+        327
+      ]
+    },
+    {
+      "tick": 718,
+      "seconds": 23.93,
+      "hp": [
+        2400,
+        306
+      ]
+    },
+    {
+      "tick": 719,
+      "seconds": 23.97,
+      "hp": [
+        2400,
+        291
+      ]
+    },
+    {
+      "tick": 720,
+      "seconds": 24,
+      "hp": [
+        2400,
+        270
+      ]
+    },
+    {
+      "tick": 721,
+      "seconds": 24.03,
+      "hp": [
+        2400,
+        255
+      ]
+    },
+    {
+      "tick": 722,
+      "seconds": 24.07,
+      "hp": [
+        2400,
+        222
+      ]
+    },
+    {
+      "tick": 723,
+      "seconds": 24.1,
+      "hp": [
+        2400,
+        201
+      ]
+    },
+    {
+      "tick": 724,
+      "seconds": 24.13,
+      "hp": [
+        2400,
+        171
+      ]
+    },
+    {
+      "tick": 725,
+      "seconds": 24.17,
+      "hp": [
+        2400,
+        153
+      ]
+    },
+    {
+      "tick": 726,
+      "seconds": 24.2,
+      "hp": [
+        2400,
+        123
+      ]
+    },
+    {
+      "tick": 727,
+      "seconds": 24.23,
+      "hp": [
+        2400,
+        105
+      ]
+    },
+    {
+      "tick": 728,
+      "seconds": 24.27,
+      "hp": [
+        2400,
+        81
+      ]
+    },
+    {
+      "tick": 729,
+      "seconds": 24.3,
+      "hp": [
+        2400,
+        69
+      ]
+    },
+    {
+      "tick": 730,
+      "seconds": 24.33,
+      "hp": [
+        2400,
+        39
+      ]
+    },
+    {
+      "tick": 731,
+      "seconds": 24.37,
+      "hp": [
+        2400,
+        0
+      ]
+    }
+  ],
+  "winner": "VECTOR",
+  "reason": "EMBER 基地被摧毁",
+  "teams": [
+    {
+      "name": "VECTOR",
+      "strategyName": "工事防卫",
+      "file": "工事防卫.js",
+      "version": "8CF93F7C",
+      "lineCount": 29,
+      "stats": {
+        "开局兵力": 120,
+        "峰值兵力": 120,
+        "剩余兵力": 69,
+        "机枪塔发射": 58,
+        "机枪塔命中": 52,
+        "机枪塔伤害": 312,
+        "自动装弹次数": 0,
+        "摧毁敌塔": 4,
+        "据点得分": 20,
+        "击毁得分": 212,
+        "击毁敌军": 53,
+        "部署增援": 17,
+        "损失单位": 68,
+        "开火次数（含基地）": 4388,
+        "基地剩余耐久": 2400,
+        "剩余资金": 443,
+        "开局预算": 1500,
+        "开局配兵开销": 1288,
+        "新增收入": 488,
+        "增援开销": 248,
+        "维修开销": 9,
+        "总支出": 1545,
+        "决策轮数": 123,
+        "单轮最高运算步数": 31,
+        "指令数": 34,
+        "送弹次数": 43,
+        "送达机枪弹": 1032,
+        "补给兵装填次数": 0,
+        "机枪兵装填次数": 0,
+        "回基地取弹次数": 23,
+        "掩体隐蔽次数": 11,
+        "寻找射界次数": 57,
+        "未完工订单": 3,
+        "基地修复耐久": 0,
+        "机枪塔修复耐久": 9
+      },
+      "activeLines": [
+        {
+          "line": 18,
+          "ticks": 293,
+          "seconds": 9.77
+        },
+        {
+          "line": 19,
+          "ticks": 240,
+          "seconds": 8
+        },
+        {
+          "line": 12,
+          "ticks": 150,
+          "seconds": 5
+        },
+        {
+          "line": 22,
+          "ticks": 24,
+          "seconds": 0.8
+        },
+        {
+          "line": 25,
+          "ticks": 18,
+          "seconds": 0.6
+        },
+        {
+          "line": 28,
+          "ticks": 6,
+          "seconds": 0.2
+        }
+      ],
+      "advice": [
+        "终局余下 443 资金且部队未满编。可检查部署条件是否过严，尝试提前投入一批增援。",
+        "本方共损失 68 个单位，其中机枪兵占 53 个。回看阵亡前的指令，试着调整增援路线，再比较损失和得分。"
+      ],
+      "forces": [
+        {
+          "type": "GUNNER",
+          "name": "机枪兵",
+          "deployed": 7,
+          "lost": 53,
+          "shots": 4322,
+          "hitShots": 3324,
+          "directHits": 3324,
+          "directDamage": 12495,
+          "splashHits": 0,
+          "splashDamage": 0,
+          "initial": 104,
+          "remaining": 58
+        },
+        {
+          "type": "SUPPLY",
+          "name": "补给兵",
+          "deployed": 10,
+          "lost": 15,
+          "shots": 8,
+          "hitShots": 6,
+          "directHits": 6,
+          "directDamage": 42,
+          "splashHits": 0,
+          "splashDamage": 0,
+          "initial": 12,
+          "remaining": 7
+        },
+        {
+          "type": "ENGINEER",
+          "name": "工兵",
+          "deployed": 0,
+          "lost": 0,
+          "shots": 0,
+          "hitShots": 0,
+          "directHits": 0,
+          "directDamage": 0,
+          "splashHits": 0,
+          "splashDamage": 0,
+          "initial": 4,
+          "remaining": 4
+        }
+      ],
+      "score": 232,
+      "baseHP": 2400,
+      "events": {
+        "counts": {
+          "onMatchStarted": 1,
+          "onTimerFired": 24,
+          "onUnitDeployed": 17,
+          "onBaseThreatDetected": 2,
+          "onBaseThreatCleared": 1
+        },
+        "peak": 3,
+        "stopped": 0,
+        "omitted": 0,
+        "decisions": [
+          {
+            "time": 0,
+            "chain": 1,
+            "depth": 0,
+            "trigger": 0,
+            "event": "onMatchStarted",
+            "subject": "",
+            "action": "repair(ENGINEER, AUTO) × 4",
+            "line": 9
+          },
+          {
+            "time": 0,
+            "chain": 1,
+            "depth": 0,
+            "trigger": 0,
+            "event": "onMatchStarted",
+            "subject": "",
+            "action": "attack(GUNNER, TOP, TOP) × 35",
+            "line": 10
+          },
+          {
+            "time": 0,
+            "chain": 1,
+            "depth": 0,
+            "trigger": 0,
+            "event": "onMatchStarted",
+            "subject": "",
+            "action": "attack(GUNNER, BOTTOM, BOTTOM) × 35",
+            "line": 11
+          },
+          {
+            "time": 0,
+            "chain": 1,
+            "depth": 0,
+            "trigger": 0,
+            "event": "onMatchStarted",
+            "subject": "",
+            "action": "defend(GUNNER, MID, MID) × 34",
+            "line": 12
+          },
+          {
+            "time": 5,
+            "chain": 6,
+            "depth": 0,
+            "trigger": 5,
+            "event": "onTimerFired",
+            "subject": "reserve",
+            "action": "deploy(GUNNER, MID) × 1",
+            "line": 19
+          },
+          {
+            "time": 6,
+            "chain": 8,
+            "depth": 0,
+            "trigger": 6,
+            "event": "onTimerFired",
+            "subject": "reserve",
+            "action": "deploy(GUNNER, MID) × 1",
+            "line": 19
+          },
+          {
+            "time": 6,
+            "chain": 7,
+            "depth": 0,
+            "trigger": 5.8,
+            "event": "onUnitDeployed",
+            "subject": 1669,
+            "action": "attack(1669, BASE) × 1",
+            "line": 22
+          },
+          {
+            "time": 7,
+            "chain": 10,
+            "depth": 0,
+            "trigger": 7,
+            "event": "onTimerFired",
+            "subject": "reserve",
+            "action": "deploy(GUNNER, MID) × 1",
+            "line": 19
+          },
+          {
+            "time": 7,
+            "chain": 9,
+            "depth": 0,
+            "trigger": 6.8,
+            "event": "onUnitDeployed",
+            "subject": 2763,
+            "action": "attack(2763, BASE) × 1",
+            "line": 22
+          },
+          {
+            "time": 8,
+            "chain": 12,
+            "depth": 0,
+            "trigger": 8,
+            "event": "onTimerFired",
+            "subject": "reserve",
+            "action": "deploy(GUNNER, MID) × 1",
+            "line": 19
+          },
+          {
+            "time": 8,
+            "chain": 11,
+            "depth": 0,
+            "trigger": 7.8,
+            "event": "onUnitDeployed",
+            "subject": 3857,
+            "action": "attack(3857, BASE) × 1",
+            "line": 22
+          },
+          {
+            "time": 9,
+            "chain": 14,
+            "depth": 0,
+            "trigger": 9,
+            "event": "onTimerFired",
+            "subject": "reserve",
+            "action": "deploy(GUNNER, MID) × 1",
+            "line": 19
+          },
+          {
+            "time": 9,
+            "chain": 13,
+            "depth": 0,
+            "trigger": 8.8,
+            "event": "onUnitDeployed",
+            "subject": 4951,
+            "action": "attack(4951, BASE) × 1",
+            "line": 22
+          },
+          {
+            "time": 10,
+            "chain": 16,
+            "depth": 0,
+            "trigger": 10,
+            "event": "onTimerFired",
+            "subject": "reserve",
+            "action": "deploy(GUNNER, MID) × 1",
+            "line": 19
+          },
+          {
+            "time": 10,
+            "chain": 15,
+            "depth": 0,
+            "trigger": 9.8,
+            "event": "onUnitDeployed",
+            "subject": 6045,
+            "action": "attack(6045, BASE) × 1",
+            "line": 22
+          },
+          {
+            "time": 11,
+            "chain": 18,
+            "depth": 0,
+            "trigger": 11,
+            "event": "onTimerFired",
+            "subject": "reserve",
+            "action": "deploy(SUPPLY, MID) × 1",
+            "line": 18
+          },
+          {
+            "time": 11,
+            "chain": 17,
+            "depth": 0,
+            "trigger": 10.8,
+            "event": "onUnitDeployed",
+            "subject": 7139,
+            "action": "attack(7139, BASE) × 1",
+            "line": 22
+          },
+          {
+            "time": 12,
+            "chain": 19,
+            "depth": 0,
+            "trigger": 12,
+            "event": "onTimerFired",
+            "subject": "reserve",
+            "action": "deploy(SUPPLY, MID) × 1",
+            "line": 18
+          },
+          {
+            "time": 13,
+            "chain": 21,
+            "depth": 0,
+            "trigger": 13,
+            "event": "onTimerFired",
+            "subject": "reserve",
+            "action": "deploy(SUPPLY, MID) × 1",
+            "line": 18
+          },
+          {
+            "time": 14,
+            "chain": 23,
+            "depth": 0,
+            "trigger": 14,
+            "event": "onTimerFired",
+            "subject": "reserve",
+            "action": "deploy(SUPPLY, MID) × 1",
+            "line": 18
+          },
+          {
+            "time": 15,
+            "chain": 25,
+            "depth": 0,
+            "trigger": 15,
+            "event": "onTimerFired",
+            "subject": "reserve",
+            "action": "deploy(SUPPLY, MID) × 1",
+            "line": 18
+          },
+          {
+            "time": 16,
+            "chain": 27,
+            "depth": 0,
+            "trigger": 16,
+            "event": "onTimerFired",
+            "subject": "reserve",
+            "action": "deploy(SUPPLY, MID) × 1",
+            "line": 18
+          },
+          {
+            "time": 17,
+            "chain": 29,
+            "depth": 0,
+            "trigger": 17,
+            "event": "onTimerFired",
+            "subject": "reserve",
+            "action": "deploy(GUNNER, MID) × 1",
+            "line": 19
+          },
+          {
+            "time": 18,
+            "chain": 30,
+            "depth": 0,
+            "trigger": 18,
+            "event": "onTimerFired",
+            "subject": "reserve",
+            "action": "deploy(SUPPLY, MID) × 1",
+            "line": 18
+          },
+          {
+            "time": 19,
+            "chain": 33,
+            "depth": 0,
+            "trigger": 19,
+            "event": "onTimerFired",
+            "subject": "reserve",
+            "action": "deploy(SUPPLY, MID) × 1",
+            "line": 18
+          },
+          {
+            "time": 19.2,
+            "chain": 32,
+            "depth": 0,
+            "trigger": 19,
+            "event": "onUnitDeployed",
+            "subject": 6605,
+            "action": "attack(6605, BASE) × 1",
+            "line": 22
+          },
+          {
+            "time": 20,
+            "chain": 37,
+            "depth": 0,
+            "trigger": 20,
+            "event": "onTimerFired",
+            "subject": "reserve",
+            "action": "deploy(SUPPLY, MID) × 1",
+            "line": 18
+          },
+          {
+            "time": 20,
+            "chain": 34,
+            "depth": 0,
+            "trigger": 19.4,
+            "event": "onBaseThreatDetected",
+            "subject": 1,
+            "action": "defend(GUNNER, ENEMY, MID) × 1",
+            "line": 25
+          },
+          {
+            "time": 20.2,
+            "chain": 35,
+            "depth": 0,
+            "trigger": 19.6,
+            "event": "onBaseThreatCleared",
+            "subject": 1,
+            "action": "attack(GUNNER, BASE, MID) × 1",
+            "line": 28
+          },
+          {
+            "time": 20.4,
+            "chain": 36,
+            "depth": 0,
+            "trigger": 19.8,
+            "event": "onBaseThreatDetected",
+            "subject": 1,
+            "action": "defend(GUNNER, ENEMY, MID) × 1",
+            "line": 25
+          },
+          {
+            "time": 21,
+            "chain": 39,
+            "depth": 0,
+            "trigger": 21,
+            "event": "onTimerFired",
+            "subject": "reserve",
+            "action": "deploy(SUPPLY, MID) × 1",
+            "line": 18
+          },
+          {
+            "time": 22,
+            "chain": 41,
+            "depth": 0,
+            "trigger": 22,
+            "event": "onTimerFired",
+            "subject": "reserve",
+            "action": "deploy(SUPPLY, MID) × 1",
+            "line": 18
+          },
+          {
+            "time": 23,
+            "chain": 43,
+            "depth": 0,
+            "trigger": 23,
+            "event": "onTimerFired",
+            "subject": "reserve",
+            "action": "deploy(GUNNER, MID) × 1",
+            "line": 19
+          },
+          {
+            "time": 24,
+            "chain": 45,
+            "depth": 0,
+            "trigger": 24,
+            "event": "onTimerFired",
+            "subject": "reserve",
+            "action": "deploy(SUPPLY, MID) × 1",
+            "line": 18
+          }
+        ]
+      },
+      "economy": {
+        "available": 1988,
+        "spent": 1545,
+        "remaining": 443,
+        "reinforcements": 248,
+        "repairs": 9,
+        "utilizationPct": 77.7,
+        "afterOpening": 700,
+        "afterOpeningSpent": 257,
+        "afterOpeningPct": 36.7
+      },
+      "metrics": {
+        "coverUses": 11,
+        "facilities": 4,
+        "towerLoads": 0,
+        "deliveries": 43,
+        "supplyRuns": 23,
+        "flanks": 57,
+        "depotLoads": 0,
+        "gunnerLoads": 0,
+        "pistolLoads": 0,
+        "steps": 610,
+        "maxSteps": 31,
+        "decisions": 123,
+        "orders": 34,
+        "supplies": 1032,
+        "production": 248,
+        "repairCost": 9,
+        "baseRepaired": 0,
+        "towerRepaired": 9
+      },
+      "designs": [
+        {
+          "type": "GUNNER",
+          "model": "GUNNER",
+          "name": "机枪兵",
+          "cost": 10,
+          "hp": 160,
+          "armor": 0,
+          "damage": 4,
+          "range": 164,
+          "vision": 212,
+          "pace": 39,
+          "radius": 5,
+          "reload": 0.8,
+          "burst": 6,
+          "burstGap": 2,
+          "velocity": 810,
+          "traverse": 480,
+          "muzzle": 7,
+          "ammo": 48,
+          "buildTicks": 24,
+          "buildTime": 0.8
+        },
+        {
+          "type": "SUPPLY",
+          "model": "SUPPLY",
+          "name": "补给兵",
+          "cost": 14,
+          "hp": 130,
+          "armor": 0,
+          "damage": 7,
+          "range": 76,
+          "vision": 152,
+          "pace": 55,
+          "radius": 5,
+          "reload": 1,
+          "velocity": 720,
+          "traverse": 420,
+          "muzzle": 6,
+          "ammo": 12,
+          "cargo": 144,
+          "buildTicks": 36,
+          "buildTime": 1.2
+        },
+        {
+          "type": "ENGINEER",
+          "model": "ENGINEER",
+          "name": "工兵",
+          "cost": 20,
+          "hp": 140,
+          "armor": 0,
+          "damage": 7,
+          "range": 76,
+          "vision": 152,
+          "pace": 48,
+          "radius": 5,
+          "reload": 1,
+          "velocity": 720,
+          "traverse": 420,
+          "muzzle": 6,
+          "ammo": 12,
+          "buildTicks": 48,
+          "repairRange": 64,
+          "repairCost": 1,
+          "repairRate": 5,
+          "buildTime": 1.6
+        }
+      ],
+      "queue": [
+        {
+          "model": "SUPPLY",
+          "lane": "MID",
+          "remaining": 0.63
+        },
+        {
+          "model": "GUNNER",
+          "lane": "MID",
+          "remaining": 0.8
+        },
+        {
+          "model": "SUPPLY",
+          "lane": "MID",
+          "remaining": 1.2
+        }
+      ]
+    },
+    {
+      "name": "EMBER",
+      "strategyName": "rts-siege",
+      "file": "rts-siege.js",
+      "version": "D2CCB8DC",
+      "lineCount": 16,
+      "stats": {
+        "开局兵力": 120,
+        "峰值兵力": 120,
+        "剩余兵力": 86,
+        "机枪塔发射": 111,
+        "机枪塔命中": 104,
+        "机枪塔伤害": 624,
+        "自动装弹次数": 0,
+        "摧毁敌塔": 0,
+        "据点得分": 6,
+        "击毁得分": 272,
+        "击毁敌军": 68,
+        "部署增援": 19,
+        "损失单位": 53,
+        "开火次数（含基地）": 4507,
+        "基地剩余耐久": 0,
+        "剩余资金": 370,
+        "开局预算": 1500,
+        "开局配兵开销": 1248,
+        "新增收入": 384,
+        "增援开销": 266,
+        "维修开销": 0,
+        "总支出": 1514,
+        "决策轮数": 123,
+        "单轮最高运算步数": 36,
+        "指令数": 59,
+        "送弹次数": 71,
+        "送达机枪弹": 1704,
+        "补给兵装填次数": 0,
+        "机枪兵装填次数": 0,
+        "回基地取弹次数": 33,
+        "掩体隐蔽次数": 8,
+        "寻找射界次数": 54,
+        "未完工订单": 4,
+        "基地修复耐久": 0,
+        "机枪塔修复耐久": 0
+      },
+      "activeLines": [
+        {
+          "line": 15,
+          "ticks": 359,
+          "seconds": 11.97
+        },
+        {
+          "line": 12,
+          "ticks": 186,
+          "seconds": 6.2
+        },
+        {
+          "line": 2,
+          "ticks": 162,
+          "seconds": 5.4
+        },
+        {
+          "line": 9,
+          "ticks": 24,
+          "seconds": 0.8
+        }
+      ],
+      "advice": [
+        "本局未伤到敌方基地。可在弹药充足时用 attack(ALL, BASE) 带队先拆塔再进攻基地。",
+        "基地损失 2400 点耐久，首次受击在 00:21.67。可以试着在 enemyNearBase 成立时抽调部队回防，比较首次受击时间。",
+        "据点得分比对手少 14 分，新增收入少 104。可用 defend(GUNNER, MID) 留守中路，比较同图的据点收益。"
+      ],
+      "forces": [
+        {
+          "type": "GUNNER",
+          "name": "机枪兵",
+          "deployed": 13,
+          "lost": 38,
+          "shots": 4395,
+          "hitShots": 2812,
+          "directHits": 2812,
+          "directDamage": 11248,
+          "splashHits": 0,
+          "splashDamage": 0,
+          "initial": 108,
+          "remaining": 83
+        },
+        {
+          "type": "SUPPLY",
+          "name": "补给兵",
+          "deployed": 6,
+          "lost": 15,
+          "shots": 1,
+          "hitShots": 1,
+          "directHits": 1,
+          "directDamage": 7,
+          "splashHits": 0,
+          "splashDamage": 0,
+          "initial": 12,
+          "remaining": 3
+        },
+        {
+          "type": "ENGINEER",
+          "name": "工兵",
+          "deployed": 0,
+          "lost": 0,
+          "shots": 0,
+          "hitShots": 0,
+          "directHits": 0,
+          "directDamage": 0,
+          "splashHits": 0,
+          "splashDamage": 0,
+          "initial": 0,
+          "remaining": 0
+        }
+      ],
+      "score": 278,
+      "baseHP": 0,
+      "events": {
+        "counts": {
+          "onMatchStarted": 1,
+          "onUnitDied": 53,
+          "onUnitDeployed": 19,
+          "onTimerFired": 1
+        },
+        "peak": 6,
+        "stopped": 0,
+        "omitted": 0,
+        "decisions": [
+          {
+            "time": 0,
+            "chain": 1,
+            "depth": 0,
+            "trigger": 0,
+            "event": "onMatchStarted",
+            "subject": "",
+            "action": "attack(ALL, MID) × 120",
+            "line": 2
+          },
+          {
+            "time": 5.4,
+            "chain": 2,
+            "depth": 0,
+            "trigger": 5.2,
+            "event": "onUnitDied",
+            "subject": 2634,
+            "action": "deploy(GUNNER, MID) × 1",
+            "line": 12
+          },
+          {
+            "time": 5.8,
+            "chain": 5,
+            "depth": 0,
+            "trigger": 5.6,
+            "event": "onUnitDied",
+            "subject": 7544,
+            "action": "deploy(GUNNER, MID) × 1",
+            "line": 12
+          },
+          {
+            "time": 6,
+            "chain": 6,
+            "depth": 0,
+            "trigger": 5.8,
+            "event": "onUnitDied",
+            "subject": 5434,
+            "action": "deploy(GUNNER, MID) × 1",
+            "line": 12
+          },
+          {
+            "time": 6.2,
+            "chain": 8,
+            "depth": 0,
+            "trigger": 6,
+            "event": "onUnitDied",
+            "subject": 8104,
+            "action": "deploy(GUNNER, MID) × 1",
+            "line": 12
+          },
+          {
+            "time": 6.4,
+            "chain": 9,
+            "depth": 0,
+            "trigger": 6.2,
+            "event": "onUnitDied",
+            "subject": 5838,
+            "action": "deploy(GUNNER, MID) × 1",
+            "line": 12
+          },
+          {
+            "time": 6.4,
+            "chain": 10,
+            "depth": 0,
+            "trigger": 6.2,
+            "event": "onUnitDeployed",
+            "subject": 1670,
+            "action": "attack(1670, BASE) × 1",
+            "line": 15
+          },
+          {
+            "time": 7,
+            "chain": 14,
+            "depth": 0,
+            "trigger": 6.8,
+            "event": "onUnitDied",
+            "subject": 4822,
+            "action": "deploy(GUNNER, MID) × 1",
+            "line": 12
+          },
+          {
+            "time": 7.2,
+            "chain": 16,
+            "depth": 0,
+            "trigger": 7,
+            "event": "onUnitDeployed",
+            "subject": 2764,
+            "action": "attack(2764, BASE) × 1",
+            "line": 15
+          },
+          {
+            "time": 8,
+            "chain": 19,
+            "depth": 0,
+            "trigger": 7.8,
+            "event": "onUnitDied",
+            "subject": 472,
+            "action": "deploy(GUNNER, MID) × 1",
+            "line": 12
+          },
+          {
+            "time": 8,
+            "chain": 22,
+            "depth": 0,
+            "trigger": 7.8,
+            "event": "onUnitDeployed",
+            "subject": 3858,
+            "action": "attack(3858, BASE) × 1",
+            "line": 15
+          },
+          {
+            "time": 8.6,
+            "chain": 26,
+            "depth": 0,
+            "trigger": 8.4,
+            "event": "onUnitDied",
+            "subject": 5330,
+            "action": "deploy(GUNNER, MID) × 1",
+            "line": 12
+          },
+          {
+            "time": 8.8,
+            "chain": 30,
+            "depth": 0,
+            "trigger": 8.6,
+            "event": "onUnitDeployed",
+            "subject": 4952,
+            "action": "attack(4952, BASE) × 1",
+            "line": 15
+          },
+          {
+            "time": 9.6,
+            "chain": 31,
+            "depth": 0,
+            "trigger": 9.4,
+            "event": "onUnitDied",
+            "subject": 1006,
+            "action": "deploy(GUNNER, MID) × 1",
+            "line": 12
+          },
+          {
+            "time": 9.6,
+            "chain": 34,
+            "depth": 0,
+            "trigger": 9.4,
+            "event": "onUnitDeployed",
+            "subject": 6046,
+            "action": "attack(6046, BASE) × 1",
+            "line": 15
+          },
+          {
+            "time": 10.2,
+            "chain": 36,
+            "depth": 0,
+            "trigger": 10,
+            "event": "onUnitDied",
+            "subject": 7088,
+            "action": "deploy(GUNNER, MID) × 1",
+            "line": 12
+          },
+          {
+            "time": 10.4,
+            "chain": 40,
+            "depth": 0,
+            "trigger": 10.2,
+            "event": "onUnitDeployed",
+            "subject": 7140,
+            "action": "attack(7140, BASE) × 1",
+            "line": 15
+          },
+          {
+            "time": 11.2,
+            "chain": 41,
+            "depth": 0,
+            "trigger": 11,
+            "event": "onUnitDeployed",
+            "subject": 42,
+            "action": "attack(42, BASE) × 1",
+            "line": 15
+          },
+          {
+            "time": 11.4,
+            "chain": 42,
+            "depth": 0,
+            "trigger": 11.2,
+            "event": "onUnitDied",
+            "subject": 980,
+            "action": "deploy(SUPPLY, MID) × 1",
+            "line": 12
+          },
+          {
+            "time": 11.8,
+            "chain": 43,
+            "depth": 0,
+            "trigger": 11.6,
+            "event": "onUnitDied",
+            "subject": 1488,
+            "action": "deploy(GUNNER, MID) × 1",
+            "line": 12
+          },
+          {
+            "time": 12,
+            "chain": 44,
+            "depth": 0,
+            "trigger": 11.8,
+            "event": "onUnitDeployed",
+            "subject": 1136,
+            "action": "attack(1136, BASE) × 1",
+            "line": 15
+          },
+          {
+            "time": 12.8,
+            "chain": 45,
+            "depth": 0,
+            "trigger": 12.6,
+            "event": "onUnitDeployed",
+            "subject": 2230,
+            "action": "attack(2230, BASE) × 1",
+            "line": 15
+          },
+          {
+            "time": 13.6,
+            "chain": 46,
+            "depth": 0,
+            "trigger": 13.4,
+            "event": "onUnitDeployed",
+            "subject": 3324,
+            "action": "attack(3324, BASE) × 1",
+            "line": 15
+          },
+          {
+            "time": 14,
+            "chain": 1,
+            "depth": 1,
+            "trigger": 14,
+            "event": "onTimerFired",
+            "subject": "突击",
+            "action": "setStance(GUNNER, ASSAULT) × 84",
+            "line": 8
+          },
+          {
+            "time": 14,
+            "chain": 1,
+            "depth": 1,
+            "trigger": 14,
+            "event": "onTimerFired",
+            "subject": "突击",
+            "action": "attack(ALL, BASE) × 95",
+            "line": 9
+          },
+          {
+            "time": 14.8,
+            "chain": 47,
+            "depth": 0,
+            "trigger": 14.6,
+            "event": "onUnitDeployed",
+            "subject": 4418,
+            "action": "attack(4418, BASE) × 1",
+            "line": 15
+          },
+          {
+            "time": 15.6,
+            "chain": 48,
+            "depth": 0,
+            "trigger": 15.4,
+            "event": "onUnitDeployed",
+            "subject": 5512,
+            "action": "attack(5512, BASE) × 1",
+            "line": 15
+          },
+          {
+            "time": 16.4,
+            "chain": 49,
+            "depth": 0,
+            "trigger": 16.2,
+            "event": "onUnitDied",
+            "subject": 8078,
+            "action": "deploy(SUPPLY, MID) × 1",
+            "line": 12
+          },
+          {
+            "time": 16.6,
+            "chain": 50,
+            "depth": 0,
+            "trigger": 16.4,
+            "event": "onUnitDied",
+            "subject": 6580,
+            "action": "deploy(SUPPLY, MID) × 1",
+            "line": 12
+          },
+          {
+            "time": 17,
+            "chain": 51,
+            "depth": 0,
+            "trigger": 16.8,
+            "event": "onUnitDied",
+            "subject": 3754,
+            "action": "deploy(GUNNER, MID) × 1",
+            "line": 12
+          },
+          {
+            "time": 17.8,
+            "chain": 52,
+            "depth": 0,
+            "trigger": 17.6,
+            "event": "onUnitDeployed",
+            "subject": 6606,
+            "action": "attack(6606, BASE) × 1",
+            "line": 15
+          },
+          {
+            "time": 18.6,
+            "chain": 53,
+            "depth": 0,
+            "trigger": 18.4,
+            "event": "onUnitDied",
+            "subject": 3780,
+            "action": "deploy(SUPPLY, MID) × 1",
+            "line": 12
+          },
+          {
+            "time": 19,
+            "chain": 54,
+            "depth": 0,
+            "trigger": 18.8,
+            "event": "onUnitDeployed",
+            "subject": 7700,
+            "action": "attack(7700, BASE) × 1",
+            "line": 15
+          },
+          {
+            "time": 19.2,
+            "chain": 55,
+            "depth": 0,
+            "trigger": 19,
+            "event": "onUnitDied",
+            "subject": 5968,
+            "action": "deploy(SUPPLY, MID) × 1",
+            "line": 12
+          },
+          {
+            "time": 19.4,
+            "chain": 59,
+            "depth": 0,
+            "trigger": 19.2,
+            "event": "onUnitDied",
+            "subject": 4874,
+            "action": "deploy(SUPPLY, MID) × 1",
+            "line": 12
+          },
+          {
+            "time": 19.6,
+            "chain": 61,
+            "depth": 0,
+            "trigger": 19.4,
+            "event": "onUnitDied",
+            "subject": 5512,
+            "action": "deploy(GUNNER, MID) × 1",
+            "line": 12
+          },
+          {
+            "time": 19.8,
+            "chain": 63,
+            "depth": 0,
+            "trigger": 19.6,
+            "event": "onUnitDeployed",
+            "subject": 602,
+            "action": "attack(602, BASE) × 1",
+            "line": 15
+          },
+          {
+            "time": 21,
+            "chain": 66,
+            "depth": 0,
+            "trigger": 20.8,
+            "event": "onUnitDeployed",
+            "subject": 1696,
+            "action": "attack(1696, BASE) × 1",
+            "line": 15
+          },
+          {
+            "time": 21.4,
+            "chain": 67,
+            "depth": 0,
+            "trigger": 21.2,
+            "event": "onUnitDied",
+            "subject": 1696,
+            "action": "deploy(SUPPLY, MID) × 1",
+            "line": 12
+          },
+          {
+            "time": 22.2,
+            "chain": 68,
+            "depth": 0,
+            "trigger": 22,
+            "event": "onUnitDeployed",
+            "subject": 2790,
+            "action": "attack(2790, BASE) × 1",
+            "line": 15
+          },
+          {
+            "time": 22.6,
+            "chain": 69,
+            "depth": 0,
+            "trigger": 22.4,
+            "event": "onUnitDied",
+            "subject": 2790,
+            "action": "deploy(SUPPLY, MID) × 1",
+            "line": 12
+          },
+          {
+            "time": 23.4,
+            "chain": 70,
+            "depth": 0,
+            "trigger": 23.2,
+            "event": "onUnitDied",
+            "subject": 7674,
+            "action": "deploy(SUPPLY, MID) × 1",
+            "line": 12
+          },
+          {
+            "time": 23.4,
+            "chain": 71,
+            "depth": 0,
+            "trigger": 23.2,
+            "event": "onUnitDeployed",
+            "subject": 3884,
+            "action": "attack(3884, BASE) × 1",
+            "line": 15
+          },
+          {
+            "time": 24.2,
+            "chain": 72,
+            "depth": 0,
+            "trigger": 24,
+            "event": "onUnitDied",
+            "subject": 7036,
+            "action": "deploy(GUNNER, MID) × 1",
+            "line": 12
+          },
+          {
+            "time": 24.2,
+            "chain": 73,
+            "depth": 0,
+            "trigger": 24,
+            "event": "onUnitDeployed",
+            "subject": 4978,
+            "action": "attack(4978, BASE) × 1",
+            "line": 15
+          }
+        ]
+      },
+      "economy": {
+        "available": 1884,
+        "spent": 1514,
+        "remaining": 370,
+        "reinforcements": 266,
+        "repairs": 0,
+        "utilizationPct": 80.4,
+        "afterOpening": 636,
+        "afterOpeningSpent": 266,
+        "afterOpeningPct": 41.8
+      },
+      "metrics": {
+        "coverUses": 8,
+        "facilities": 0,
+        "towerLoads": 0,
+        "deliveries": 71,
+        "supplyRuns": 33,
+        "flanks": 54,
+        "depotLoads": 0,
+        "gunnerLoads": 0,
+        "pistolLoads": 0,
+        "steps": 580,
+        "maxSteps": 36,
+        "decisions": 123,
+        "orders": 59,
+        "supplies": 1704,
+        "production": 266,
+        "repairCost": 0,
+        "baseRepaired": 0,
+        "towerRepaired": 0
+      },
+      "designs": [
+        {
+          "type": "GUNNER",
+          "model": "GUNNER",
+          "name": "机枪兵",
+          "cost": 10,
+          "hp": 160,
+          "armor": 0,
+          "damage": 4,
+          "range": 164,
+          "vision": 212,
+          "pace": 39,
+          "radius": 5,
+          "reload": 0.8,
+          "burst": 6,
+          "burstGap": 2,
+          "velocity": 810,
+          "traverse": 480,
+          "muzzle": 7,
+          "ammo": 48,
+          "buildTicks": 24,
+          "buildTime": 0.8
+        },
+        {
+          "type": "SUPPLY",
+          "model": "SUPPLY",
+          "name": "补给兵",
+          "cost": 14,
+          "hp": 130,
+          "armor": 0,
+          "damage": 7,
+          "range": 76,
+          "vision": 152,
+          "pace": 55,
+          "radius": 5,
+          "reload": 1,
+          "velocity": 720,
+          "traverse": 420,
+          "muzzle": 6,
+          "ammo": 12,
+          "cargo": 144,
+          "buildTicks": 36,
+          "buildTime": 1.2
+        },
+        {
+          "type": "ENGINEER",
+          "model": "ENGINEER",
+          "name": "工兵",
+          "cost": 20,
+          "hp": 140,
+          "armor": 0,
+          "damage": 7,
+          "range": 76,
+          "vision": 152,
+          "pace": 48,
+          "radius": 5,
+          "reload": 1,
+          "velocity": 720,
+          "traverse": 420,
+          "muzzle": 6,
+          "ammo": 12,
+          "buildTicks": 48,
+          "repairRange": 64,
+          "repairCost": 1,
+          "repairRate": 5,
+          "buildTime": 1.6
+        }
+      ],
+      "queue": [
+        {
+          "model": "SUPPLY",
+          "lane": "MID",
+          "remaining": 0.83
+        },
+        {
+          "model": "SUPPLY",
+          "lane": "MID",
+          "remaining": 1.2
+        },
+        {
+          "model": "SUPPLY",
+          "lane": "MID",
+          "remaining": 1.2
+        },
+        {
+          "model": "GUNNER",
+          "lane": "MID",
+          "remaining": 0.8
+        }
+      ]
+    }
+  ],
+  "curve": [
+    {
+      "tick": 0,
+      "seconds": 0,
+      "scores": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 148,
+      "seconds": 4.93,
+      "scores": [
+        0,
+        4
+      ]
+    },
+    {
+      "tick": 151,
+      "seconds": 5.03,
+      "scores": [
+        4,
+        4
+      ]
+    },
+    {
+      "tick": 154,
+      "seconds": 5.13,
+      "scores": [
+        8,
+        4
+      ]
+    },
+    {
+      "tick": 156,
+      "seconds": 5.2,
+      "scores": [
+        12,
+        4
+      ]
+    },
+    {
+      "tick": 160,
+      "seconds": 5.33,
+      "scores": [
+        12,
+        8
+      ]
+    },
+    {
+      "tick": 161,
+      "seconds": 5.37,
+      "scores": [
+        12,
+        12
+      ]
+    },
+    {
+      "tick": 167,
+      "seconds": 5.57,
+      "scores": [
+        12,
+        16
+      ]
+    },
+    {
+      "tick": 168,
+      "seconds": 5.6,
+      "scores": [
+        16,
+        16
+      ]
+    },
+    {
+      "tick": 170,
+      "seconds": 5.67,
+      "scores": [
+        20,
+        16
+      ]
+    },
+    {
+      "tick": 172,
+      "seconds": 5.73,
+      "scores": [
+        20,
+        20
+      ]
+    },
+    {
+      "tick": 173,
+      "seconds": 5.77,
+      "scores": [
+        24,
+        20
+      ]
+    },
+    {
+      "tick": 175,
+      "seconds": 5.83,
+      "scores": [
+        28,
+        24
+      ]
+    },
+    {
+      "tick": 179,
+      "seconds": 5.97,
+      "scores": [
+        28,
+        28
+      ]
+    },
+    {
+      "tick": 180,
+      "seconds": 6,
+      "scores": [
+        30,
+        28
+      ]
+    },
+    {
+      "tick": 183,
+      "seconds": 6.1,
+      "scores": [
+        34,
+        28
+      ]
+    },
+    {
+      "tick": 188,
+      "seconds": 6.27,
+      "scores": [
+        34,
+        32
+      ]
+    },
+    {
+      "tick": 190,
+      "seconds": 6.33,
+      "scores": [
+        38,
+        32
+      ]
+    },
+    {
+      "tick": 191,
+      "seconds": 6.37,
+      "scores": [
+        38,
+        36
+      ]
+    },
+    {
+      "tick": 193,
+      "seconds": 6.43,
+      "scores": [
+        42,
+        40
+      ]
+    },
+    {
+      "tick": 194,
+      "seconds": 6.47,
+      "scores": [
+        42,
+        44
+      ]
+    },
+    {
+      "tick": 197,
+      "seconds": 6.57,
+      "scores": [
+        46,
+        44
+      ]
+    },
+    {
+      "tick": 202,
+      "seconds": 6.73,
+      "scores": [
+        50,
+        44
+      ]
+    },
+    {
+      "tick": 203,
+      "seconds": 6.77,
+      "scores": [
+        54,
+        44
+      ]
+    },
+    {
+      "tick": 205,
+      "seconds": 6.83,
+      "scores": [
+        54,
+        48
+      ]
+    },
+    {
+      "tick": 210,
+      "seconds": 7,
+      "scores": [
+        54,
+        52
+      ]
+    },
+    {
+      "tick": 213,
+      "seconds": 7.1,
+      "scores": [
+        58,
+        52
+      ]
+    },
+    {
+      "tick": 215,
+      "seconds": 7.17,
+      "scores": [
+        58,
+        56
+      ]
+    },
+    {
+      "tick": 219,
+      "seconds": 7.3,
+      "scores": [
+        62,
+        56
+      ]
+    },
+    {
+      "tick": 222,
+      "seconds": 7.4,
+      "scores": [
+        62,
+        60
+      ]
+    },
+    {
+      "tick": 225,
+      "seconds": 7.5,
+      "scores": [
+        62,
+        64
+      ]
+    },
+    {
+      "tick": 227,
+      "seconds": 7.57,
+      "scores": [
+        62,
+        68
+      ]
+    },
+    {
+      "tick": 229,
+      "seconds": 7.63,
+      "scores": [
+        70,
+        68
+      ]
+    },
+    {
+      "tick": 230,
+      "seconds": 7.67,
+      "scores": [
+        74,
+        68
+      ]
+    },
+    {
+      "tick": 232,
+      "seconds": 7.73,
+      "scores": [
+        74,
+        72
+      ]
+    },
+    {
+      "tick": 233,
+      "seconds": 7.77,
+      "scores": [
+        74,
+        76
+      ]
+    },
+    {
+      "tick": 236,
+      "seconds": 7.87,
+      "scores": [
+        78,
+        76
+      ]
+    },
+    {
+      "tick": 239,
+      "seconds": 7.97,
+      "scores": [
+        78,
+        80
+      ]
+    },
+    {
+      "tick": 240,
+      "seconds": 8,
+      "scores": [
+        80,
+        80
+      ]
+    },
+    {
+      "tick": 242,
+      "seconds": 8.07,
+      "scores": [
+        80,
+        84
+      ]
+    },
+    {
+      "tick": 243,
+      "seconds": 8.1,
+      "scores": [
+        88,
+        84
+      ]
+    },
+    {
+      "tick": 245,
+      "seconds": 8.17,
+      "scores": [
+        88,
+        88
+      ]
+    },
+    {
+      "tick": 247,
+      "seconds": 8.23,
+      "scores": [
+        88,
+        92
+      ]
+    },
+    {
+      "tick": 251,
+      "seconds": 8.37,
+      "scores": [
+        92,
+        92
+      ]
+    },
+    {
+      "tick": 255,
+      "seconds": 8.5,
+      "scores": [
+        96,
+        92
+      ]
+    },
+    {
+      "tick": 256,
+      "seconds": 8.53,
+      "scores": [
+        100,
+        92
+      ]
+    },
+    {
+      "tick": 258,
+      "seconds": 8.6,
+      "scores": [
+        104,
+        96
+      ]
+    },
+    {
+      "tick": 260,
+      "seconds": 8.67,
+      "scores": [
+        104,
+        100
+      ]
+    },
+    {
+      "tick": 264,
+      "seconds": 8.8,
+      "scores": [
+        104,
+        104
+      ]
+    },
+    {
+      "tick": 271,
+      "seconds": 9.03,
+      "scores": [
+        104,
+        108
+      ]
+    },
+    {
+      "tick": 276,
+      "seconds": 9.2,
+      "scores": [
+        104,
+        112
+      ]
+    },
+    {
+      "tick": 278,
+      "seconds": 9.27,
+      "scores": [
+        108,
+        112
+      ]
+    },
+    {
+      "tick": 279,
+      "seconds": 9.3,
+      "scores": [
+        112,
+        112
+      ]
+    },
+    {
+      "tick": 282,
+      "seconds": 9.4,
+      "scores": [
+        116,
+        112
+      ]
+    },
+    {
+      "tick": 283,
+      "seconds": 9.43,
+      "scores": [
+        116,
+        120
+      ]
+    },
+    {
+      "tick": 286,
+      "seconds": 9.53,
+      "scores": [
+        116,
+        124
+      ]
+    },
+    {
+      "tick": 289,
+      "seconds": 9.63,
+      "scores": [
+        116,
+        128
+      ]
+    },
+    {
+      "tick": 290,
+      "seconds": 9.67,
+      "scores": [
+        120,
+        132
+      ]
+    },
+    {
+      "tick": 291,
+      "seconds": 9.7,
+      "scores": [
+        120,
+        136
+      ]
+    },
+    {
+      "tick": 297,
+      "seconds": 9.9,
+      "scores": [
+        124,
+        136
+      ]
+    },
+    {
+      "tick": 300,
+      "seconds": 10,
+      "scores": [
+        126,
+        136
+      ]
+    },
+    {
+      "tick": 301,
+      "seconds": 10.03,
+      "scores": [
+        126,
+        140
+      ]
+    },
+    {
+      "tick": 303,
+      "seconds": 10.1,
+      "scores": [
+        134,
+        140
+      ]
+    },
+    {
+      "tick": 305,
+      "seconds": 10.17,
+      "scores": [
+        134,
+        144
+      ]
+    },
+    {
+      "tick": 306,
+      "seconds": 10.2,
+      "scores": [
+        138,
+        148
+      ]
+    },
+    {
+      "tick": 307,
+      "seconds": 10.23,
+      "scores": [
+        138,
+        152
+      ]
+    },
+    {
+      "tick": 315,
+      "seconds": 10.5,
+      "scores": [
+        138,
+        156
+      ]
+    },
+    {
+      "tick": 319,
+      "seconds": 10.63,
+      "scores": [
+        138,
+        160
+      ]
+    },
+    {
+      "tick": 324,
+      "seconds": 10.8,
+      "scores": [
+        138,
+        164
+      ]
+    },
+    {
+      "tick": 333,
+      "seconds": 11.1,
+      "scores": [
+        138,
+        168
+      ]
+    },
+    {
+      "tick": 334,
+      "seconds": 11.13,
+      "scores": [
+        138,
+        172
+      ]
+    },
+    {
+      "tick": 336,
+      "seconds": 11.2,
+      "scores": [
+        142,
+        176
+      ]
+    },
+    {
+      "tick": 344,
+      "seconds": 11.47,
+      "scores": [
+        146,
+        176
+      ]
+    },
+    {
+      "tick": 345,
+      "seconds": 11.5,
+      "scores": [
+        146,
+        180
+      ]
+    },
+    {
+      "tick": 351,
+      "seconds": 11.7,
+      "scores": [
+        146,
+        184
+      ]
+    },
+    {
+      "tick": 360,
+      "seconds": 12,
+      "scores": [
+        148,
+        184
+      ]
+    },
+    {
+      "tick": 367,
+      "seconds": 12.23,
+      "scores": [
+        148,
+        192
+      ]
+    },
+    {
+      "tick": 373,
+      "seconds": 12.43,
+      "scores": [
+        148,
+        196
+      ]
+    },
+    {
+      "tick": 405,
+      "seconds": 13.5,
+      "scores": [
+        148,
+        200
+      ]
+    },
+    {
+      "tick": 413,
+      "seconds": 13.77,
+      "scores": [
+        148,
+        204
+      ]
+    },
+    {
+      "tick": 416,
+      "seconds": 13.87,
+      "scores": [
+        148,
+        208
+      ]
+    },
+    {
+      "tick": 420,
+      "seconds": 14,
+      "scores": [
+        150,
+        209
+      ]
+    },
+    {
+      "tick": 436,
+      "seconds": 14.53,
+      "scores": [
+        150,
+        213
+      ]
+    },
+    {
+      "tick": 460,
+      "seconds": 15.33,
+      "scores": [
+        150,
+        217
+      ]
+    },
+    {
+      "tick": 466,
+      "seconds": 15.53,
+      "scores": [
+        150,
+        221
+      ]
+    },
+    {
+      "tick": 480,
+      "seconds": 16,
+      "scores": [
+        152,
+        222
+      ]
+    },
+    {
+      "tick": 481,
+      "seconds": 16.03,
+      "scores": [
+        156,
+        222
+      ]
+    },
+    {
+      "tick": 485,
+      "seconds": 16.17,
+      "scores": [
+        156,
+        226
+      ]
+    },
+    {
+      "tick": 492,
+      "seconds": 16.4,
+      "scores": [
+        160,
+        226
+      ]
+    },
+    {
+      "tick": 504,
+      "seconds": 16.8,
+      "scores": [
+        164,
+        226
+      ]
+    },
+    {
+      "tick": 508,
+      "seconds": 16.93,
+      "scores": [
+        164,
+        230
+      ]
+    },
+    {
+      "tick": 533,
+      "seconds": 17.77,
+      "scores": [
+        164,
+        238
+      ]
+    },
+    {
+      "tick": 534,
+      "seconds": 17.8,
+      "scores": [
+        164,
+        242
+      ]
+    },
+    {
+      "tick": 540,
+      "seconds": 18,
+      "scores": [
+        166,
+        243
+      ]
+    },
+    {
+      "tick": 551,
+      "seconds": 18.37,
+      "scores": [
+        170,
+        243
+      ]
+    },
+    {
+      "tick": 556,
+      "seconds": 18.53,
+      "scores": [
+        170,
+        247
+      ]
+    },
+    {
+      "tick": 563,
+      "seconds": 18.77,
+      "scores": [
+        170,
+        251
+      ]
+    },
+    {
+      "tick": 566,
+      "seconds": 18.87,
+      "scores": [
+        174,
+        251
+      ]
+    },
+    {
+      "tick": 567,
+      "seconds": 18.9,
+      "scores": [
+        178,
+        251
+      ]
+    },
+    {
+      "tick": 568,
+      "seconds": 18.93,
+      "scores": [
+        186,
+        251
+      ]
+    },
+    {
+      "tick": 575,
+      "seconds": 19.17,
+      "scores": [
+        194,
+        251
+      ]
+    },
+    {
+      "tick": 582,
+      "seconds": 19.4,
+      "scores": [
+        198,
+        251
+      ]
+    },
+    {
+      "tick": 586,
+      "seconds": 19.53,
+      "scores": [
+        202,
+        251
+      ]
+    },
+    {
+      "tick": 600,
+      "seconds": 20,
+      "scores": [
+        204,
+        252
+      ]
+    },
+    {
+      "tick": 602,
+      "seconds": 20.07,
+      "scores": [
+        208,
+        252
+      ]
+    },
+    {
+      "tick": 604,
+      "seconds": 20.13,
+      "scores": [
+        208,
+        256
+      ]
+    },
+    {
+      "tick": 611,
+      "seconds": 20.37,
+      "scores": [
+        212,
+        256
+      ]
+    },
+    {
+      "tick": 635,
+      "seconds": 21.17,
+      "scores": [
+        216,
+        256
+      ]
+    },
+    {
+      "tick": 639,
+      "seconds": 21.3,
+      "scores": [
+        216,
+        260
+      ]
+    },
+    {
+      "tick": 660,
+      "seconds": 22,
+      "scores": [
+        218,
+        261
+      ]
+    },
+    {
+      "tick": 669,
+      "seconds": 22.3,
+      "scores": [
+        218,
+        265
+      ]
+    },
+    {
+      "tick": 671,
+      "seconds": 22.37,
+      "scores": [
+        222,
+        265
+      ]
+    },
+    {
+      "tick": 693,
+      "seconds": 23.1,
+      "scores": [
+        226,
+        269
+      ]
+    },
+    {
+      "tick": 708,
+      "seconds": 23.6,
+      "scores": [
+        226,
+        273
+      ]
+    },
+    {
+      "tick": 719,
+      "seconds": 23.97,
+      "scores": [
+        230,
+        273
+      ]
+    },
+    {
+      "tick": 720,
+      "seconds": 24,
+      "scores": [
+        232,
+        274
+      ]
+    },
+    {
+      "tick": 731,
+      "seconds": 24.37,
+      "scores": [
+        232,
+        278
+      ]
+    }
+  ],
+  "timeline": [
+    {
+      "tick": 1,
+      "seconds": 0.03,
+      "team": "EMBER",
+      "type": "策略切换",
+      "detail": "争夺中路",
+      "scores": [
+        0,
+        0
+      ],
+      "line": 3
+    },
+    {
+      "tick": 148,
+      "seconds": 4.93,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #3167 阵亡，EMBER +4",
+      "scores": [
+        0,
+        4
+      ],
+      "line": 12
+    },
+    {
+      "tick": 151,
+      "seconds": 5.03,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #2634 阵亡，VECTOR +4",
+      "scores": [
+        4,
+        4
+      ],
+      "line": 2
+    },
+    {
+      "tick": 154,
+      "seconds": 5.13,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #2022 阵亡，VECTOR +4",
+      "scores": [
+        8,
+        4
+      ],
+      "line": 2
+    },
+    {
+      "tick": 156,
+      "seconds": 5.2,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #3728 阵亡，VECTOR +4",
+      "scores": [
+        12,
+        4
+      ],
+      "line": 2
+    },
+    {
+      "tick": 156,
+      "seconds": 5.2,
+      "team": "VECTOR",
+      "type": "占领",
+      "detail": "上路据点 · 中立 → VECTOR",
+      "scores": [
+        12,
+        4
+      ]
+    },
+    {
+      "tick": 156,
+      "seconds": 5.2,
+      "team": "VECTOR",
+      "type": "占领",
+      "detail": "下路据点 · 中立 → VECTOR",
+      "scores": [
+        12,
+        4
+      ]
+    },
+    {
+      "tick": 160,
+      "seconds": 5.33,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #3115 阵亡，EMBER +4",
+      "scores": [
+        12,
+        8
+      ],
+      "line": 10
+    },
+    {
+      "tick": 161,
+      "seconds": 5.37,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #6449 阵亡，EMBER +4",
+      "scores": [
+        12,
+        12
+      ],
+      "line": 12
+    },
+    {
+      "tick": 167,
+      "seconds": 5.57,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #5355 阵亡，EMBER +4",
+      "scores": [
+        12,
+        16
+      ],
+      "line": 12
+    },
+    {
+      "tick": 168,
+      "seconds": 5.6,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #7544 阵亡，VECTOR +4",
+      "scores": [
+        16,
+        16
+      ],
+      "line": 2
+    },
+    {
+      "tick": 170,
+      "seconds": 5.67,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #5434 阵亡，VECTOR +4",
+      "scores": [
+        20,
+        16
+      ],
+      "line": 2
+    },
+    {
+      "tick": 172,
+      "seconds": 5.73,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #445 阵亡，EMBER +4",
+      "scores": [
+        20,
+        20
+      ],
+      "line": 12
+    },
+    {
+      "tick": 173,
+      "seconds": 5.77,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #6932 阵亡，VECTOR +4",
+      "scores": [
+        24,
+        20
+      ],
+      "line": 2
+    },
+    {
+      "tick": 175,
+      "seconds": 5.83,
+      "team": "VECTOR",
+      "type": "部署",
+      "detail": "中路 · 机枪兵 #1669",
+      "scores": [
+        28,
+        24
+      ],
+      "line": 19
+    },
+    {
+      "tick": 175,
+      "seconds": 5.83,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #927 阵亡，EMBER +4",
+      "scores": [
+        28,
+        24
+      ],
+      "line": 10
+    },
+    {
+      "tick": 175,
+      "seconds": 5.83,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #8104 阵亡，VECTOR +4",
+      "scores": [
+        28,
+        24
+      ],
+      "line": 2
+    },
+    {
+      "tick": 179,
+      "seconds": 5.97,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #979 阵亡，EMBER +4",
+      "scores": [
+        28,
+        28
+      ],
+      "line": 12
+    },
+    {
+      "tick": 180,
+      "seconds": 6,
+      "team": "VECTOR",
+      "type": "据点得分",
+      "detail": "上路、下路 +2",
+      "scores": [
+        30,
+        28
+      ]
+    },
+    {
+      "tick": 183,
+      "seconds": 6.1,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #5838 阵亡，VECTOR +4",
+      "scores": [
+        34,
+        28
+      ],
+      "line": 2
+    },
+    {
+      "tick": 187,
+      "seconds": 6.23,
+      "team": "EMBER",
+      "type": "部署",
+      "detail": "中路 · 机枪兵 #1670",
+      "scores": [
+        34,
+        28
+      ],
+      "line": 12
+    },
+    {
+      "tick": 188,
+      "seconds": 6.27,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #7543 阵亡，EMBER +4",
+      "scores": [
+        34,
+        32
+      ],
+      "line": 12
+    },
+    {
+      "tick": 190,
+      "seconds": 6.33,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #3650 阵亡，VECTOR +4",
+      "scores": [
+        38,
+        32
+      ],
+      "line": 2
+    },
+    {
+      "tick": 191,
+      "seconds": 6.37,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #8077 阵亡，EMBER +4",
+      "scores": [
+        38,
+        36
+      ],
+      "line": 12
+    },
+    {
+      "tick": 193,
+      "seconds": 6.43,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #5356 阵亡，VECTOR +4",
+      "scores": [
+        42,
+        40
+      ],
+      "line": 2
+    },
+    {
+      "tick": 193,
+      "seconds": 6.43,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #6397 阵亡，EMBER +4",
+      "scores": [
+        42,
+        40
+      ],
+      "line": 10
+    },
+    {
+      "tick": 194,
+      "seconds": 6.47,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #3727 阵亡，EMBER +4",
+      "scores": [
+        42,
+        44
+      ],
+      "line": 12
+    },
+    {
+      "tick": 197,
+      "seconds": 6.57,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #1540 阵亡，VECTOR +4",
+      "scores": [
+        46,
+        44
+      ],
+      "line": 2
+    },
+    {
+      "tick": 202,
+      "seconds": 6.73,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #4822 阵亡，VECTOR +4",
+      "scores": [
+        50,
+        44
+      ],
+      "line": 2
+    },
+    {
+      "tick": 203,
+      "seconds": 6.77,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #2556 阵亡，VECTOR +4",
+      "scores": [
+        54,
+        44
+      ],
+      "line": 2
+    },
+    {
+      "tick": 205,
+      "seconds": 6.83,
+      "team": "VECTOR",
+      "type": "部署",
+      "detail": "中路 · 机枪兵 #2763",
+      "scores": [
+        54,
+        48
+      ],
+      "line": 19
+    },
+    {
+      "tick": 205,
+      "seconds": 6.83,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #2633 阵亡，EMBER +4",
+      "scores": [
+        54,
+        48
+      ],
+      "line": 12
+    },
+    {
+      "tick": 210,
+      "seconds": 7,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #2073 阵亡，EMBER +4",
+      "scores": [
+        54,
+        52
+      ],
+      "line": 12
+    },
+    {
+      "tick": 211,
+      "seconds": 7.03,
+      "team": "EMBER",
+      "type": "部署",
+      "detail": "中路 · 机枪兵 #2764",
+      "scores": [
+        54,
+        52
+      ],
+      "line": 12
+    },
+    {
+      "tick": 213,
+      "seconds": 7.1,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #1462 阵亡，VECTOR +4",
+      "scores": [
+        58,
+        52
+      ],
+      "line": 2
+    },
+    {
+      "tick": 215,
+      "seconds": 7.17,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #4261 阵亡，EMBER +4",
+      "scores": [
+        58,
+        56
+      ],
+      "line": 12
+    },
+    {
+      "tick": 219,
+      "seconds": 7.3,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #5942 阵亡，VECTOR +4",
+      "scores": [
+        62,
+        56
+      ],
+      "line": 2
+    },
+    {
+      "tick": 222,
+      "seconds": 7.4,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #7569 阵亡，EMBER +4",
+      "scores": [
+        62,
+        60
+      ],
+      "line": 12
+    },
+    {
+      "tick": 225,
+      "seconds": 7.5,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #4235 阵亡，EMBER +4",
+      "scores": [
+        62,
+        64
+      ],
+      "line": 10
+    },
+    {
+      "tick": 227,
+      "seconds": 7.57,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #1539 阵亡，EMBER +4",
+      "scores": [
+        62,
+        68
+      ],
+      "line": 12
+    },
+    {
+      "tick": 229,
+      "seconds": 7.63,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #472 阵亡，VECTOR +4",
+      "scores": [
+        70,
+        68
+      ],
+      "line": 2
+    },
+    {
+      "tick": 229,
+      "seconds": 7.63,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #446 阵亡，VECTOR +4",
+      "scores": [
+        70,
+        68
+      ],
+      "line": 2
+    },
+    {
+      "tick": 230,
+      "seconds": 7.67,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #7492 阵亡，VECTOR +4",
+      "scores": [
+        74,
+        68
+      ],
+      "line": 2
+    },
+    {
+      "tick": 232,
+      "seconds": 7.73,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #5303 阵亡，EMBER +4",
+      "scores": [
+        74,
+        72
+      ],
+      "line": 10
+    },
+    {
+      "tick": 233,
+      "seconds": 7.77,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #7009 阵亡，EMBER +4",
+      "scores": [
+        74,
+        76
+      ],
+      "line": 12
+    },
+    {
+      "tick": 235,
+      "seconds": 7.83,
+      "team": "VECTOR",
+      "type": "部署",
+      "detail": "中路 · 机枪兵 #3857",
+      "scores": [
+        74,
+        76
+      ],
+      "line": 19
+    },
+    {
+      "tick": 235,
+      "seconds": 7.83,
+      "team": "EMBER",
+      "type": "部署",
+      "detail": "中路 · 机枪兵 #3858",
+      "scores": [
+        74,
+        76
+      ],
+      "line": 12
+    },
+    {
+      "tick": 236,
+      "seconds": 7.87,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #394 阵亡，VECTOR +4",
+      "scores": [
+        78,
+        76
+      ],
+      "line": 2
+    },
+    {
+      "tick": 239,
+      "seconds": 7.97,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #1005 阵亡，EMBER +4",
+      "scores": [
+        78,
+        80
+      ],
+      "line": 12
+    },
+    {
+      "tick": 240,
+      "seconds": 8,
+      "team": "VECTOR",
+      "type": "据点得分",
+      "detail": "上路、下路 +2",
+      "scores": [
+        80,
+        80
+      ]
+    },
+    {
+      "tick": 242,
+      "seconds": 8.07,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #6983 阵亡，EMBER +4",
+      "scores": [
+        80,
+        84
+      ],
+      "line": 12
+    },
+    {
+      "tick": 243,
+      "seconds": 8.1,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #5916 阵亡，VECTOR +4",
+      "scores": [
+        88,
+        84
+      ],
+      "line": 2
+    },
+    {
+      "tick": 243,
+      "seconds": 8.1,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #4744 阵亡，VECTOR +4",
+      "scores": [
+        88,
+        84
+      ],
+      "line": 2
+    },
+    {
+      "tick": 245,
+      "seconds": 8.17,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #1565 阵亡，EMBER +4",
+      "scores": [
+        88,
+        88
+      ],
+      "line": 12
+    },
+    {
+      "tick": 247,
+      "seconds": 8.23,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #4287 阵亡，EMBER +4",
+      "scores": [
+        88,
+        92
+      ],
+      "line": 12
+    },
+    {
+      "tick": 251,
+      "seconds": 8.37,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #5330 阵亡，VECTOR +4",
+      "scores": [
+        92,
+        92
+      ],
+      "line": 2
+    },
+    {
+      "tick": 255,
+      "seconds": 8.5,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #1084 阵亡，VECTOR +4",
+      "scores": [
+        96,
+        92
+      ],
+      "line": 2
+    },
+    {
+      "tick": 256,
+      "seconds": 8.53,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #6424 阵亡，VECTOR +4",
+      "scores": [
+        100,
+        92
+      ],
+      "line": 2
+    },
+    {
+      "tick": 258,
+      "seconds": 8.6,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #4821 阵亡，EMBER +4",
+      "scores": [
+        104,
+        96
+      ],
+      "line": 12
+    },
+    {
+      "tick": 258,
+      "seconds": 8.6,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #4210 阵亡，VECTOR +4",
+      "scores": [
+        104,
+        96
+      ],
+      "line": 2
+    },
+    {
+      "tick": 259,
+      "seconds": 8.63,
+      "team": "EMBER",
+      "type": "部署",
+      "detail": "中路 · 机枪兵 #4952",
+      "scores": [
+        104,
+        96
+      ],
+      "line": 12
+    },
+    {
+      "tick": 260,
+      "seconds": 8.67,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #3193 阵亡，EMBER +4",
+      "scores": [
+        104,
+        100
+      ],
+      "line": 12
+    },
+    {
+      "tick": 264,
+      "seconds": 8.8,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #5915 阵亡，EMBER +4",
+      "scores": [
+        104,
+        104
+      ],
+      "line": 12
+    },
+    {
+      "tick": 265,
+      "seconds": 8.83,
+      "team": "VECTOR",
+      "type": "部署",
+      "detail": "中路 · 机枪兵 #4951",
+      "scores": [
+        104,
+        104
+      ],
+      "line": 19
+    },
+    {
+      "tick": 271,
+      "seconds": 9.03,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #6475 阵亡，EMBER +4",
+      "scores": [
+        104,
+        108
+      ],
+      "line": 12
+    },
+    {
+      "tick": 276,
+      "seconds": 9.2,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #4847 阵亡，EMBER +4",
+      "scores": [
+        104,
+        112
+      ],
+      "line": 12
+    },
+    {
+      "tick": 278,
+      "seconds": 9.27,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #1006 阵亡，VECTOR +4",
+      "scores": [
+        108,
+        112
+      ],
+      "line": 2
+    },
+    {
+      "tick": 279,
+      "seconds": 9.3,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #1058 阵亡，VECTOR +4",
+      "scores": [
+        112,
+        112
+      ],
+      "line": 2
+    },
+    {
+      "tick": 282,
+      "seconds": 9.4,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #7518 阵亡，VECTOR +4",
+      "scores": [
+        116,
+        112
+      ],
+      "line": 2
+    },
+    {
+      "tick": 283,
+      "seconds": 9.43,
+      "team": "EMBER",
+      "type": "部署",
+      "detail": "中路 · 机枪兵 #6046",
+      "scores": [
+        116,
+        120
+      ],
+      "line": 12
+    },
+    {
+      "tick": 283,
+      "seconds": 9.43,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #7087 阵亡，EMBER +4",
+      "scores": [
+        116,
+        120
+      ],
+      "line": 11
+    },
+    {
+      "tick": 283,
+      "seconds": 9.43,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #5381 阵亡，EMBER +4",
+      "scores": [
+        116,
+        120
+      ],
+      "line": 12
+    },
+    {
+      "tick": 286,
+      "seconds": 9.53,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #2047 阵亡，EMBER +4",
+      "scores": [
+        116,
+        124
+      ],
+      "line": 10
+    },
+    {
+      "tick": 289,
+      "seconds": 9.63,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "补给兵 #15 阵亡，EMBER +4",
+      "scores": [
+        116,
+        128
+      ],
+      "line": 5
+    },
+    {
+      "tick": 290,
+      "seconds": 9.67,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #1514 阵亡，VECTOR +4",
+      "scores": [
+        120,
+        132
+      ],
+      "line": 2
+    },
+    {
+      "tick": 290,
+      "seconds": 9.67,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "补给兵 #7113 阵亡，EMBER +4",
+      "scores": [
+        120,
+        132
+      ],
+      "line": 5
+    },
+    {
+      "tick": 291,
+      "seconds": 9.7,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #7035 阵亡，EMBER +4",
+      "scores": [
+        120,
+        136
+      ],
+      "line": 12
+    },
+    {
+      "tick": 295,
+      "seconds": 9.83,
+      "team": "VECTOR",
+      "type": "部署",
+      "detail": "中路 · 机枪兵 #6045",
+      "scores": [
+        120,
+        136
+      ],
+      "line": 19
+    },
+    {
+      "tick": 297,
+      "seconds": 9.9,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #7088 阵亡，VECTOR +4",
+      "scores": [
+        124,
+        136
+      ],
+      "line": 2
+    },
+    {
+      "tick": 300,
+      "seconds": 10,
+      "team": "VECTOR",
+      "type": "据点得分",
+      "detail": "上路、下路 +2",
+      "scores": [
+        126,
+        136
+      ]
+    },
+    {
+      "tick": 301,
+      "seconds": 10.03,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "补给兵 #6019 阵亡，EMBER +4",
+      "scores": [
+        126,
+        140
+      ],
+      "line": 5
+    },
+    {
+      "tick": 303,
+      "seconds": 10.1,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #7622 阵亡，VECTOR +4",
+      "scores": [
+        134,
+        140
+      ],
+      "line": 2
+    },
+    {
+      "tick": 303,
+      "seconds": 10.1,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #6450 阵亡，VECTOR +4",
+      "scores": [
+        134,
+        140
+      ],
+      "line": 2
+    },
+    {
+      "tick": 305,
+      "seconds": 10.17,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "补给兵 #1109 阵亡，EMBER +4",
+      "scores": [
+        134,
+        144
+      ],
+      "line": 6
+    },
+    {
+      "tick": 306,
+      "seconds": 10.2,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #8026 阵亡，VECTOR +4",
+      "scores": [
+        138,
+        148
+      ],
+      "line": 2
+    },
+    {
+      "tick": 306,
+      "seconds": 10.2,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "补给兵 #4925 阵亡，EMBER +4",
+      "scores": [
+        138,
+        148
+      ],
+      "line": 5
+    },
+    {
+      "tick": 307,
+      "seconds": 10.23,
+      "team": "EMBER",
+      "type": "部署",
+      "detail": "中路 · 机枪兵 #7140",
+      "scores": [
+        138,
+        152
+      ],
+      "line": 12
+    },
+    {
+      "tick": 307,
+      "seconds": 10.23,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #8103 阵亡，EMBER +4",
+      "scores": [
+        138,
+        152
+      ],
+      "line": 12
+    },
+    {
+      "tick": 315,
+      "seconds": 10.5,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #2099 阵亡，EMBER +4",
+      "scores": [
+        138,
+        156
+      ],
+      "line": 12
+    },
+    {
+      "tick": 319,
+      "seconds": 10.63,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #8129 阵亡，EMBER +4",
+      "scores": [
+        138,
+        160
+      ],
+      "line": 12
+    },
+    {
+      "tick": 324,
+      "seconds": 10.8,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #2659 阵亡，EMBER +4",
+      "scores": [
+        138,
+        164
+      ],
+      "line": 12
+    },
+    {
+      "tick": 325,
+      "seconds": 10.83,
+      "team": "VECTOR",
+      "type": "部署",
+      "detail": "中路 · 机枪兵 #7139",
+      "scores": [
+        138,
+        164
+      ],
+      "line": 19
+    },
+    {
+      "tick": 331,
+      "seconds": 11.03,
+      "team": "EMBER",
+      "type": "部署",
+      "detail": "中路 · 机枪兵 #42",
+      "scores": [
+        138,
+        164
+      ],
+      "line": 12
+    },
+    {
+      "tick": 333,
+      "seconds": 11.1,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #471 阵亡，EMBER +4",
+      "scores": [
+        138,
+        168
+      ],
+      "line": 12
+    },
+    {
+      "tick": 334,
+      "seconds": 11.13,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #1031 阵亡，EMBER +4",
+      "scores": [
+        138,
+        172
+      ],
+      "line": 12
+    },
+    {
+      "tick": 336,
+      "seconds": 11.2,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "补给兵 #980 阵亡，VECTOR +4",
+      "scores": [
+        142,
+        176
+      ],
+      "line": 2
+    },
+    {
+      "tick": 336,
+      "seconds": 11.2,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #2125 阵亡，EMBER +4",
+      "scores": [
+        142,
+        176
+      ],
+      "line": 12
+    },
+    {
+      "tick": 344,
+      "seconds": 11.47,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #1488 阵亡，VECTOR +4",
+      "scores": [
+        146,
+        176
+      ],
+      "line": 2
+    },
+    {
+      "tick": 345,
+      "seconds": 11.5,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #3753 阵亡，EMBER +4",
+      "scores": [
+        146,
+        180
+      ],
+      "line": 12
+    },
+    {
+      "tick": 351,
+      "seconds": 11.7,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #5941 阵亡，EMBER +4",
+      "scores": [
+        146,
+        184
+      ],
+      "line": 12
+    },
+    {
+      "tick": 355,
+      "seconds": 11.83,
+      "team": "EMBER",
+      "type": "部署",
+      "detail": "中路 · 机枪兵 #1136",
+      "scores": [
+        146,
+        184
+      ],
+      "line": 12
+    },
+    {
+      "tick": 360,
+      "seconds": 12,
+      "team": "VECTOR",
+      "type": "据点得分",
+      "detail": "上路、下路 +2",
+      "scores": [
+        148,
+        184
+      ]
+    },
+    {
+      "tick": 367,
+      "seconds": 12.23,
+      "team": "VECTOR",
+      "type": "部署",
+      "detail": "中路 · 补给兵 #41",
+      "scores": [
+        148,
+        192
+      ],
+      "line": 18
+    },
+    {
+      "tick": 367,
+      "seconds": 12.23,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #6957 阵亡，EMBER +4",
+      "scores": [
+        148,
+        192
+      ],
+      "line": 10
+    },
+    {
+      "tick": 367,
+      "seconds": 12.23,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "补给兵 #4391 阵亡，EMBER +4",
+      "scores": [
+        148,
+        192
+      ],
+      "line": 6
+    },
+    {
+      "tick": 373,
+      "seconds": 12.43,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "补给兵 #549 阵亡，EMBER +4",
+      "scores": [
+        148,
+        196
+      ],
+      "line": 4
+    },
+    {
+      "tick": 379,
+      "seconds": 12.63,
+      "team": "EMBER",
+      "type": "部署",
+      "detail": "中路 · 机枪兵 #2230",
+      "scores": [
+        148,
+        196
+      ],
+      "line": 12
+    },
+    {
+      "tick": 380,
+      "seconds": 12.67,
+      "team": "EMBER",
+      "type": "占领",
+      "detail": "中路据点 · 中立 → EMBER",
+      "scores": [
+        148,
+        196
+      ]
+    },
+    {
+      "tick": 403,
+      "seconds": 13.43,
+      "team": "VECTOR",
+      "type": "部署",
+      "detail": "中路 · 补给兵 #1135",
+      "scores": [
+        148,
+        196
+      ],
+      "line": 18
+    },
+    {
+      "tick": 403,
+      "seconds": 13.43,
+      "team": "EMBER",
+      "type": "部署",
+      "detail": "中路 · 机枪兵 #3324",
+      "scores": [
+        148,
+        196
+      ],
+      "line": 12
+    },
+    {
+      "tick": 405,
+      "seconds": 13.5,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "补给兵 #2203 阵亡，EMBER +4",
+      "scores": [
+        148,
+        200
+      ],
+      "line": 6
+    },
+    {
+      "tick": 413,
+      "seconds": 13.77,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #1669 阵亡，EMBER +4",
+      "scores": [
+        148,
+        204
+      ],
+      "line": 22
+    },
+    {
+      "tick": 416,
+      "seconds": 13.87,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "补给兵 #3297 阵亡，EMBER +4",
+      "scores": [
+        148,
+        208
+      ],
+      "line": 6
+    },
+    {
+      "tick": 420,
+      "seconds": 14,
+      "team": "VECTOR",
+      "type": "据点得分",
+      "detail": "上路、下路 +2",
+      "scores": [
+        150,
+        209
+      ]
+    },
+    {
+      "tick": 420,
+      "seconds": 14,
+      "team": "EMBER",
+      "type": "据点得分",
+      "detail": "中路 +1",
+      "scores": [
+        150,
+        209
+      ]
+    },
+    {
+      "tick": 421,
+      "seconds": 14.03,
+      "team": "EMBER",
+      "type": "策略切换",
+      "detail": "突破防线",
+      "scores": [
+        150,
+        209
+      ],
+      "line": 7
+    },
+    {
+      "tick": 436,
+      "seconds": 14.53,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #2763 阵亡，EMBER +4",
+      "scores": [
+        150,
+        213
+      ],
+      "line": 22
+    },
+    {
+      "tick": 439,
+      "seconds": 14.63,
+      "team": "VECTOR",
+      "type": "部署",
+      "detail": "中路 · 补给兵 #2229",
+      "scores": [
+        150,
+        213
+      ],
+      "line": 18
+    },
+    {
+      "tick": 439,
+      "seconds": 14.63,
+      "team": "EMBER",
+      "type": "部署",
+      "detail": "中路 · 补给兵 #4418",
+      "scores": [
+        150,
+        213
+      ],
+      "line": 12
+    },
+    {
+      "tick": 460,
+      "seconds": 15.33,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #3857 阵亡，EMBER +4",
+      "scores": [
+        150,
+        217
+      ],
+      "line": 22
+    },
+    {
+      "tick": 463,
+      "seconds": 15.43,
+      "team": "EMBER",
+      "type": "部署",
+      "detail": "中路 · 机枪兵 #5512",
+      "scores": [
+        150,
+        217
+      ],
+      "line": 12
+    },
+    {
+      "tick": 466,
+      "seconds": 15.53,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #4951 阵亡，EMBER +4",
+      "scores": [
+        150,
+        221
+      ],
+      "line": 22
+    },
+    {
+      "tick": 475,
+      "seconds": 15.83,
+      "team": "VECTOR",
+      "type": "部署",
+      "detail": "中路 · 补给兵 #3323",
+      "scores": [
+        150,
+        221
+      ],
+      "line": 18
+    },
+    {
+      "tick": 480,
+      "seconds": 16,
+      "team": "VECTOR",
+      "type": "据点得分",
+      "detail": "上路、下路 +2",
+      "scores": [
+        152,
+        222
+      ]
+    },
+    {
+      "tick": 480,
+      "seconds": 16,
+      "team": "EMBER",
+      "type": "据点得分",
+      "detail": "中路 +1",
+      "scores": [
+        152,
+        222
+      ]
+    },
+    {
+      "tick": 481,
+      "seconds": 16.03,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "补给兵 #8078 阵亡，VECTOR +4",
+      "scores": [
+        156,
+        222
+      ],
+      "line": 9
+    },
+    {
+      "tick": 485,
+      "seconds": 16.17,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #6045 阵亡，EMBER +4",
+      "scores": [
+        156,
+        226
+      ],
+      "line": 22
+    },
+    {
+      "tick": 492,
+      "seconds": 16.4,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "补给兵 #6580 阵亡，VECTOR +4",
+      "scores": [
+        160,
+        226
+      ],
+      "line": 9
+    },
+    {
+      "tick": 504,
+      "seconds": 16.8,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #3754 阵亡，VECTOR +4",
+      "scores": [
+        164,
+        226
+      ],
+      "line": 9
+    },
+    {
+      "tick": 508,
+      "seconds": 16.93,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #7139 阵亡，EMBER +4",
+      "scores": [
+        164,
+        230
+      ],
+      "line": 22
+    },
+    {
+      "tick": 511,
+      "seconds": 17.03,
+      "team": "VECTOR",
+      "type": "部署",
+      "detail": "中路 · 补给兵 #4417",
+      "scores": [
+        164,
+        230
+      ],
+      "line": 18
+    },
+    {
+      "tick": 513,
+      "seconds": 17.1,
+      "team": "EMBER",
+      "type": "机枪塔被摧毁",
+      "detail": "机枪塔 #10004",
+      "scores": [
+        164,
+        230
+      ]
+    },
+    {
+      "tick": 521,
+      "seconds": 17.37,
+      "team": "EMBER",
+      "type": "机枪塔被摧毁",
+      "detail": "机枪塔 #10002",
+      "scores": [
+        164,
+        230
+      ]
+    },
+    {
+      "tick": 529,
+      "seconds": 17.63,
+      "team": "EMBER",
+      "type": "部署",
+      "detail": "中路 · 补给兵 #6606",
+      "scores": [
+        164,
+        230
+      ],
+      "line": 12
+    },
+    {
+      "tick": 533,
+      "seconds": 17.77,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "补给兵 #1135 阵亡，EMBER +4",
+      "scores": [
+        164,
+        238
+      ],
+      "line": 18
+    },
+    {
+      "tick": 533,
+      "seconds": 17.77,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #6501 阵亡，EMBER +4",
+      "scores": [
+        164,
+        238
+      ],
+      "line": 11
+    },
+    {
+      "tick": 534,
+      "seconds": 17.8,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "补给兵 #41 阵亡，EMBER +4",
+      "scores": [
+        164,
+        242
+      ],
+      "line": 18
+    },
+    {
+      "tick": 540,
+      "seconds": 18,
+      "team": "VECTOR",
+      "type": "据点得分",
+      "detail": "上路、下路 +2",
+      "scores": [
+        166,
+        243
+      ]
+    },
+    {
+      "tick": 540,
+      "seconds": 18,
+      "team": "EMBER",
+      "type": "据点得分",
+      "detail": "中路 +1",
+      "scores": [
+        166,
+        243
+      ]
+    },
+    {
+      "tick": 547,
+      "seconds": 18.23,
+      "team": "VECTOR",
+      "type": "部署",
+      "detail": "中路 · 补给兵 #5511",
+      "scores": [
+        166,
+        243
+      ],
+      "line": 18
+    },
+    {
+      "tick": 551,
+      "seconds": 18.37,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "补给兵 #3780 阵亡，VECTOR +4",
+      "scores": [
+        170,
+        243
+      ],
+      "line": 9
+    },
+    {
+      "tick": 556,
+      "seconds": 18.53,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "补给兵 #2229 阵亡，EMBER +4",
+      "scores": [
+        170,
+        247
+      ],
+      "line": 18
+    },
+    {
+      "tick": 563,
+      "seconds": 18.77,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "补给兵 #3323 阵亡，EMBER +4",
+      "scores": [
+        170,
+        251
+      ],
+      "line": 18
+    },
+    {
+      "tick": 565,
+      "seconds": 18.83,
+      "team": "EMBER",
+      "type": "部署",
+      "detail": "中路 · 补给兵 #7700",
+      "scores": [
+        170,
+        251
+      ],
+      "line": 12
+    },
+    {
+      "tick": 566,
+      "seconds": 18.87,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "补给兵 #5968 阵亡，VECTOR +4",
+      "scores": [
+        174,
+        251
+      ],
+      "line": 9
+    },
+    {
+      "tick": 567,
+      "seconds": 18.9,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "补给兵 #2686 阵亡，VECTOR +4",
+      "scores": [
+        178,
+        251
+      ],
+      "line": 9
+    },
+    {
+      "tick": 568,
+      "seconds": 18.93,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "补给兵 #3168 阵亡，VECTOR +4",
+      "scores": [
+        186,
+        251
+      ],
+      "line": 9
+    },
+    {
+      "tick": 568,
+      "seconds": 18.93,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "补给兵 #2074 阵亡，VECTOR +4",
+      "scores": [
+        186,
+        251
+      ],
+      "line": 9
+    },
+    {
+      "tick": 571,
+      "seconds": 19.03,
+      "team": "VECTOR",
+      "type": "部署",
+      "detail": "中路 · 机枪兵 #6605",
+      "scores": [
+        186,
+        251
+      ],
+      "line": 19
+    },
+    {
+      "tick": 575,
+      "seconds": 19.17,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "补给兵 #4874 阵亡，VECTOR +4",
+      "scores": [
+        194,
+        251
+      ],
+      "line": 9
+    },
+    {
+      "tick": 575,
+      "seconds": 19.17,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "补给兵 #6606 阵亡，VECTOR +4",
+      "scores": [
+        194,
+        251
+      ],
+      "line": 15
+    },
+    {
+      "tick": 582,
+      "seconds": 19.4,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #5512 阵亡，VECTOR +4",
+      "scores": [
+        198,
+        251
+      ],
+      "line": 15
+    },
+    {
+      "tick": 586,
+      "seconds": 19.53,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "补给兵 #7700 阵亡，VECTOR +4",
+      "scores": [
+        202,
+        251
+      ],
+      "line": 15
+    },
+    {
+      "tick": 589,
+      "seconds": 19.63,
+      "team": "EMBER",
+      "type": "部署",
+      "detail": "中路 · 机枪兵 #602",
+      "scores": [
+        202,
+        251
+      ],
+      "line": 12
+    },
+    {
+      "tick": 600,
+      "seconds": 20,
+      "team": "VECTOR",
+      "type": "据点得分",
+      "detail": "上路、下路 +2",
+      "scores": [
+        204,
+        252
+      ]
+    },
+    {
+      "tick": 600,
+      "seconds": 20,
+      "team": "EMBER",
+      "type": "据点得分",
+      "detail": "中路 +1",
+      "scores": [
+        204,
+        252
+      ]
+    },
+    {
+      "tick": 602,
+      "seconds": 20.07,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #602 阵亡，VECTOR +4",
+      "scores": [
+        208,
+        252
+      ],
+      "line": 15
+    },
+    {
+      "tick": 604,
+      "seconds": 20.13,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #8025 阵亡，EMBER +4",
+      "scores": [
+        208,
+        256
+      ],
+      "line": 10
+    },
+    {
+      "tick": 607,
+      "seconds": 20.23,
+      "team": "VECTOR",
+      "type": "部署",
+      "detail": "中路 · 补给兵 #7699",
+      "scores": [
+        208,
+        256
+      ],
+      "line": 18
+    },
+    {
+      "tick": 611,
+      "seconds": 20.37,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "补给兵 #5486 阵亡，VECTOR +4",
+      "scores": [
+        212,
+        256
+      ],
+      "line": 9
+    },
+    {
+      "tick": 625,
+      "seconds": 20.83,
+      "team": "EMBER",
+      "type": "部署",
+      "detail": "中路 · 补给兵 #1696",
+      "scores": [
+        212,
+        256
+      ],
+      "line": 12
+    },
+    {
+      "tick": 635,
+      "seconds": 21.17,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "补给兵 #1696 阵亡，VECTOR +4",
+      "scores": [
+        216,
+        256
+      ],
+      "line": 15
+    },
+    {
+      "tick": 637,
+      "seconds": 21.23,
+      "team": "EMBER",
+      "type": "机枪塔被摧毁",
+      "detail": "机枪塔 #10008",
+      "scores": [
+        216,
+        256
+      ]
+    },
+    {
+      "tick": 638,
+      "seconds": 21.27,
+      "team": "EMBER",
+      "type": "机枪塔被摧毁",
+      "detail": "机枪塔 #10006",
+      "scores": [
+        216,
+        256
+      ]
+    },
+    {
+      "tick": 638,
+      "seconds": 21.27,
+      "team": "EMBER",
+      "type": "基地失去保护",
+      "detail": "所有机枪塔已被摧毁",
+      "scores": [
+        216,
+        256
+      ]
+    },
+    {
+      "tick": 639,
+      "seconds": 21.3,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #3779 阵亡，EMBER +4",
+      "scores": [
+        216,
+        260
+      ],
+      "line": 11
+    },
+    {
+      "tick": 643,
+      "seconds": 21.43,
+      "team": "VECTOR",
+      "type": "部署",
+      "detail": "中路 · 补给兵 #601",
+      "scores": [
+        216,
+        260
+      ],
+      "line": 18
+    },
+    {
+      "tick": 650,
+      "seconds": 21.67,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 2400 → 2391（−9）",
+      "scores": [
+        216,
+        260
+      ]
+    },
+    {
+      "tick": 651,
+      "seconds": 21.7,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 2391 → 2385（−6）",
+      "scores": [
+        216,
+        260
+      ]
+    },
+    {
+      "tick": 652,
+      "seconds": 21.73,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 2385 → 2361（−24）",
+      "scores": [
+        216,
+        260
+      ]
+    },
+    {
+      "tick": 653,
+      "seconds": 21.77,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 2361 → 2355（−6）",
+      "scores": [
+        216,
+        260
+      ]
+    },
+    {
+      "tick": 654,
+      "seconds": 21.8,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 2355 → 2325（−30）",
+      "scores": [
+        216,
+        260
+      ]
+    },
+    {
+      "tick": 655,
+      "seconds": 21.83,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 2325 → 2313（−12）",
+      "scores": [
+        216,
+        260
+      ]
+    },
+    {
+      "tick": 656,
+      "seconds": 21.87,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 2313 → 2280（−33）",
+      "scores": [
+        216,
+        260
+      ]
+    },
+    {
+      "tick": 657,
+      "seconds": 21.9,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 2280 → 2265（−15）",
+      "scores": [
+        216,
+        260
+      ]
+    },
+    {
+      "tick": 658,
+      "seconds": 21.93,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 2265 → 2220（−45）",
+      "scores": [
+        216,
+        260
+      ]
+    },
+    {
+      "tick": 659,
+      "seconds": 21.97,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 2220 → 2166（−54）",
+      "scores": [
+        216,
+        260
+      ]
+    },
+    {
+      "tick": 660,
+      "seconds": 22,
+      "team": "VECTOR",
+      "type": "据点得分",
+      "detail": "上路、下路 +2",
+      "scores": [
+        218,
+        261
+      ]
+    },
+    {
+      "tick": 660,
+      "seconds": 22,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 2166 → 2118（−48）",
+      "scores": [
+        218,
+        261
+      ]
+    },
+    {
+      "tick": 660,
+      "seconds": 22,
+      "team": "EMBER",
+      "type": "据点得分",
+      "detail": "中路 +1",
+      "scores": [
+        218,
+        261
+      ]
+    },
+    {
+      "tick": 661,
+      "seconds": 22.03,
+      "team": "EMBER",
+      "type": "部署",
+      "detail": "中路 · 补给兵 #2790",
+      "scores": [
+        218,
+        261
+      ],
+      "line": 12
+    },
+    {
+      "tick": 661,
+      "seconds": 22.03,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 2118 → 2064（−54）",
+      "scores": [
+        218,
+        261
+      ]
+    },
+    {
+      "tick": 662,
+      "seconds": 22.07,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 2064 → 2022（−42）",
+      "scores": [
+        218,
+        261
+      ]
+    },
+    {
+      "tick": 663,
+      "seconds": 22.1,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 2022 → 1974（−48）",
+      "scores": [
+        218,
+        261
+      ]
+    },
+    {
+      "tick": 664,
+      "seconds": 22.13,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1974 → 1938（−36）",
+      "scores": [
+        218,
+        261
+      ]
+    },
+    {
+      "tick": 665,
+      "seconds": 22.17,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1938 → 1890（−48）",
+      "scores": [
+        218,
+        261
+      ]
+    },
+    {
+      "tick": 666,
+      "seconds": 22.2,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1890 → 1857（−33）",
+      "scores": [
+        218,
+        261
+      ]
+    },
+    {
+      "tick": 667,
+      "seconds": 22.23,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1857 → 1812（−45）",
+      "scores": [
+        218,
+        261
+      ]
+    },
+    {
+      "tick": 668,
+      "seconds": 22.27,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1812 → 1773（−39）",
+      "scores": [
+        218,
+        261
+      ]
+    },
+    {
+      "tick": 669,
+      "seconds": 22.3,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #6605 阵亡，EMBER +4",
+      "scores": [
+        218,
+        265
+      ],
+      "line": 25
+    },
+    {
+      "tick": 669,
+      "seconds": 22.3,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1773 → 1728（−45）",
+      "scores": [
+        218,
+        265
+      ]
+    },
+    {
+      "tick": 670,
+      "seconds": 22.33,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1728 → 1707（−21）",
+      "scores": [
+        218,
+        265
+      ]
+    },
+    {
+      "tick": 671,
+      "seconds": 22.37,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "补给兵 #2790 阵亡，VECTOR +4",
+      "scores": [
+        222,
+        265
+      ],
+      "line": 15
+    },
+    {
+      "tick": 671,
+      "seconds": 22.37,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1707 → 1695（−12）",
+      "scores": [
+        222,
+        265
+      ]
+    },
+    {
+      "tick": 672,
+      "seconds": 22.4,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1695 → 1680（−15）",
+      "scores": [
+        222,
+        265
+      ]
+    },
+    {
+      "tick": 673,
+      "seconds": 22.43,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1680 → 1668（−12）",
+      "scores": [
+        222,
+        265
+      ]
+    },
+    {
+      "tick": 674,
+      "seconds": 22.47,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1668 → 1647（−21）",
+      "scores": [
+        222,
+        265
+      ]
+    },
+    {
+      "tick": 675,
+      "seconds": 22.5,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1647 → 1632（−15）",
+      "scores": [
+        222,
+        265
+      ]
+    },
+    {
+      "tick": 676,
+      "seconds": 22.53,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1632 → 1605（−27）",
+      "scores": [
+        222,
+        265
+      ]
+    },
+    {
+      "tick": 677,
+      "seconds": 22.57,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1605 → 1590（−15）",
+      "scores": [
+        222,
+        265
+      ]
+    },
+    {
+      "tick": 678,
+      "seconds": 22.6,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1590 → 1560（−30）",
+      "scores": [
+        222,
+        265
+      ]
+    },
+    {
+      "tick": 679,
+      "seconds": 22.63,
+      "team": "VECTOR",
+      "type": "部署",
+      "detail": "中路 · 补给兵 #1695",
+      "scores": [
+        222,
+        265
+      ],
+      "line": 18
+    },
+    {
+      "tick": 679,
+      "seconds": 22.63,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1560 → 1545（−15）",
+      "scores": [
+        222,
+        265
+      ]
+    },
+    {
+      "tick": 680,
+      "seconds": 22.67,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1545 → 1521（−24）",
+      "scores": [
+        222,
+        265
+      ]
+    },
+    {
+      "tick": 681,
+      "seconds": 22.7,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1521 → 1506（−15）",
+      "scores": [
+        222,
+        265
+      ]
+    },
+    {
+      "tick": 682,
+      "seconds": 22.73,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1506 → 1467（−39）",
+      "scores": [
+        222,
+        265
+      ]
+    },
+    {
+      "tick": 683,
+      "seconds": 22.77,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1467 → 1422（−45）",
+      "scores": [
+        222,
+        265
+      ]
+    },
+    {
+      "tick": 684,
+      "seconds": 22.8,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1422 → 1380（−42）",
+      "scores": [
+        222,
+        265
+      ]
+    },
+    {
+      "tick": 685,
+      "seconds": 22.83,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1380 → 1335（−45）",
+      "scores": [
+        222,
+        265
+      ]
+    },
+    {
+      "tick": 686,
+      "seconds": 22.87,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1335 → 1296（−39）",
+      "scores": [
+        222,
+        265
+      ]
+    },
+    {
+      "tick": 687,
+      "seconds": 22.9,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1296 → 1257（−39）",
+      "scores": [
+        222,
+        265
+      ]
+    },
+    {
+      "tick": 688,
+      "seconds": 22.93,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1257 → 1224（−33）",
+      "scores": [
+        222,
+        265
+      ]
+    },
+    {
+      "tick": 689,
+      "seconds": 22.97,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1224 → 1185（−39）",
+      "scores": [
+        222,
+        265
+      ]
+    },
+    {
+      "tick": 690,
+      "seconds": 23,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1185 → 1158（−27）",
+      "scores": [
+        222,
+        265
+      ]
+    },
+    {
+      "tick": 691,
+      "seconds": 23.03,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1158 → 1116（−42）",
+      "scores": [
+        222,
+        265
+      ]
+    },
+    {
+      "tick": 692,
+      "seconds": 23.07,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1116 → 1080（−36）",
+      "scores": [
+        222,
+        265
+      ]
+    },
+    {
+      "tick": 693,
+      "seconds": 23.1,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "补给兵 #7674 阵亡，VECTOR +4",
+      "scores": [
+        226,
+        269
+      ],
+      "line": 9
+    },
+    {
+      "tick": 693,
+      "seconds": 23.1,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "补给兵 #4417 阵亡，EMBER +4",
+      "scores": [
+        226,
+        269
+      ],
+      "line": 18
+    },
+    {
+      "tick": 693,
+      "seconds": 23.1,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1080 → 1041（−39）",
+      "scores": [
+        226,
+        269
+      ]
+    },
+    {
+      "tick": 694,
+      "seconds": 23.13,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1041 → 1017（−24）",
+      "scores": [
+        226,
+        269
+      ]
+    },
+    {
+      "tick": 695,
+      "seconds": 23.17,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1017 → 1008（−9）",
+      "scores": [
+        226,
+        269
+      ]
+    },
+    {
+      "tick": 696,
+      "seconds": 23.2,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 1008 → 984（−24）",
+      "scores": [
+        226,
+        269
+      ]
+    },
+    {
+      "tick": 697,
+      "seconds": 23.23,
+      "team": "EMBER",
+      "type": "部署",
+      "detail": "中路 · 补给兵 #3884",
+      "scores": [
+        226,
+        269
+      ],
+      "line": 12
+    },
+    {
+      "tick": 697,
+      "seconds": 23.23,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 984 → 975（−9）",
+      "scores": [
+        226,
+        269
+      ]
+    },
+    {
+      "tick": 698,
+      "seconds": 23.27,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 975 → 942（−33）",
+      "scores": [
+        226,
+        269
+      ]
+    },
+    {
+      "tick": 699,
+      "seconds": 23.3,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 942 → 924（−18）",
+      "scores": [
+        226,
+        269
+      ]
+    },
+    {
+      "tick": 700,
+      "seconds": 23.33,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 924 → 891（−33）",
+      "scores": [
+        226,
+        269
+      ]
+    },
+    {
+      "tick": 701,
+      "seconds": 23.37,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 891 → 873（−18）",
+      "scores": [
+        226,
+        269
+      ]
+    },
+    {
+      "tick": 702,
+      "seconds": 23.4,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 873 → 837（−36）",
+      "scores": [
+        226,
+        269
+      ]
+    },
+    {
+      "tick": 703,
+      "seconds": 23.43,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 837 → 825（−12）",
+      "scores": [
+        226,
+        269
+      ]
+    },
+    {
+      "tick": 704,
+      "seconds": 23.47,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 825 → 789（−36）",
+      "scores": [
+        226,
+        269
+      ]
+    },
+    {
+      "tick": 705,
+      "seconds": 23.5,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 789 → 777（−12）",
+      "scores": [
+        226,
+        269
+      ]
+    },
+    {
+      "tick": 706,
+      "seconds": 23.53,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 777 → 735（−42）",
+      "scores": [
+        226,
+        269
+      ]
+    },
+    {
+      "tick": 707,
+      "seconds": 23.57,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 735 → 693（−42）",
+      "scores": [
+        226,
+        269
+      ]
+    },
+    {
+      "tick": 708,
+      "seconds": 23.6,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "补给兵 #1643 阵亡，EMBER +4",
+      "scores": [
+        226,
+        273
+      ],
+      "line": 4
+    },
+    {
+      "tick": 708,
+      "seconds": 23.6,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 693 → 651（−42）",
+      "scores": [
+        226,
+        273
+      ]
+    },
+    {
+      "tick": 709,
+      "seconds": 23.63,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 651 → 609（−42）",
+      "scores": [
+        226,
+        273
+      ]
+    },
+    {
+      "tick": 710,
+      "seconds": 23.67,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 609 → 576（−33）",
+      "scores": [
+        226,
+        273
+      ]
+    },
+    {
+      "tick": 711,
+      "seconds": 23.7,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 576 → 543（−33）",
+      "scores": [
+        226,
+        273
+      ]
+    },
+    {
+      "tick": 712,
+      "seconds": 23.73,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 543 → 507（−36）",
+      "scores": [
+        226,
+        273
+      ]
+    },
+    {
+      "tick": 713,
+      "seconds": 23.77,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 507 → 471（−36）",
+      "scores": [
+        226,
+        273
+      ]
+    },
+    {
+      "tick": 714,
+      "seconds": 23.8,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 471 → 438（−33）",
+      "scores": [
+        226,
+        273
+      ]
+    },
+    {
+      "tick": 715,
+      "seconds": 23.83,
+      "team": "VECTOR",
+      "type": "部署",
+      "detail": "中路 · 补给兵 #2789",
+      "scores": [
+        226,
+        273
+      ],
+      "line": 18
+    },
+    {
+      "tick": 715,
+      "seconds": 23.83,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 438 → 399（−39）",
+      "scores": [
+        226,
+        273
+      ]
+    },
+    {
+      "tick": 716,
+      "seconds": 23.87,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 399 → 372（−27）",
+      "scores": [
+        226,
+        273
+      ]
+    },
+    {
+      "tick": 717,
+      "seconds": 23.9,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 372 → 327（−45）",
+      "scores": [
+        226,
+        273
+      ]
+    },
+    {
+      "tick": 718,
+      "seconds": 23.93,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 327 → 306（−21）",
+      "scores": [
+        226,
+        273
+      ]
+    },
+    {
+      "tick": 719,
+      "seconds": 23.97,
+      "team": "EMBER",
+      "type": "损失",
+      "detail": "机枪兵 #7036 阵亡，VECTOR +4",
+      "scores": [
+        230,
+        273
+      ],
+      "line": 9
+    },
+    {
+      "tick": 719,
+      "seconds": 23.97,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 306 → 291（−15）",
+      "scores": [
+        230,
+        273
+      ]
+    },
+    {
+      "tick": 720,
+      "seconds": 24,
+      "team": "VECTOR",
+      "type": "据点得分",
+      "detail": "上路、下路 +2",
+      "scores": [
+        232,
+        274
+      ]
+    },
+    {
+      "tick": 720,
+      "seconds": 24,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 291 → 270（−21）",
+      "scores": [
+        232,
+        274
+      ]
+    },
+    {
+      "tick": 720,
+      "seconds": 24,
+      "team": "EMBER",
+      "type": "据点得分",
+      "detail": "中路 +1",
+      "scores": [
+        232,
+        274
+      ]
+    },
+    {
+      "tick": 721,
+      "seconds": 24.03,
+      "team": "EMBER",
+      "type": "部署",
+      "detail": "中路 · 机枪兵 #4978",
+      "scores": [
+        232,
+        274
+      ],
+      "line": 12
+    },
+    {
+      "tick": 721,
+      "seconds": 24.03,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 270 → 255（−15）",
+      "scores": [
+        232,
+        274
+      ]
+    },
+    {
+      "tick": 722,
+      "seconds": 24.07,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 255 → 222（−33）",
+      "scores": [
+        232,
+        274
+      ]
+    },
+    {
+      "tick": 723,
+      "seconds": 24.1,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 222 → 201（−21）",
+      "scores": [
+        232,
+        274
+      ]
+    },
+    {
+      "tick": 724,
+      "seconds": 24.13,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 201 → 171（−30）",
+      "scores": [
+        232,
+        274
+      ]
+    },
+    {
+      "tick": 725,
+      "seconds": 24.17,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 171 → 153（−18）",
+      "scores": [
+        232,
+        274
+      ]
+    },
+    {
+      "tick": 726,
+      "seconds": 24.2,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 153 → 123（−30）",
+      "scores": [
+        232,
+        274
+      ]
+    },
+    {
+      "tick": 727,
+      "seconds": 24.23,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 123 → 105（−18）",
+      "scores": [
+        232,
+        274
+      ]
+    },
+    {
+      "tick": 728,
+      "seconds": 24.27,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 105 → 81（−24）",
+      "scores": [
+        232,
+        274
+      ]
+    },
+    {
+      "tick": 729,
+      "seconds": 24.3,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 81 → 69（−12）",
+      "scores": [
+        232,
+        274
+      ]
+    },
+    {
+      "tick": 730,
+      "seconds": 24.33,
+      "team": "EMBER",
+      "type": "基地受击",
+      "detail": "耐久 69 → 39（−30）",
+      "scores": [
+        232,
+        274
+      ]
+    },
+    {
+      "tick": 731,
+      "seconds": 24.37,
+      "team": "VECTOR",
+      "type": "损失",
+      "detail": "机枪兵 #4313 阵亡，EMBER +4",
+      "scores": [
+        232,
+        278
+      ],
+      "line": 11
+    },
+    {
+      "tick": 731,
+      "seconds": 24.37,
+      "team": "EMBER",
+      "type": "基地失守",
+      "detail": "耐久 39 → 0（−39）",
+      "scores": [
+        232,
+        278
+      ]
+    }
+  ],
+  "notes": [
+    "baseCurve 记录双方基地剩余耐久。scores 和 score 为复盘积分，不用于判胜。数组依次为蓝方、橙方。",
+    "活跃时长统计画面高亮该行的帧数，含指令延续显示，不能据此推算执行次数。版本标识仅供比对，战报未收录策略源码。",
+    "机枪逐发计数，士兵火力不含机枪塔。送达机枪弹只统计补给兵在前线实际交付的弹药。",
+    "损失事件标注阵亡单位的最后指令行。基地耐久按帧结算，普通射击计入统计，不逐发列出。"
+  ]
+}

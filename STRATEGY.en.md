@@ -147,6 +147,8 @@ function onUnitDeployed(e) {
 
 - `Gunner · GUNNER` — Cost 10, training 0.8 s, HP 160, speed 39, range 164, sight 212. Carries 48 rounds. Six shots per 0.8 s burst, two ticks apart, 4 damage each. Range and line of sight are checked for every shot.
 - `Supplier · SUPPLY` — Cost 14, training 1.2 s, HP 130, speed 55, sight 152. Pistol range 76, 12 rounds, 7 damage once per second. Carries 144 separate MG rounds. Neither weapon shoots through cover.
+- `Engineer · ENGINEER` — Cost 20, training 1.6 s, HP 140, speed 48, sight 152. Pistol only, range 76, 12 rounds, 7 damage once per second. Crossed dots show pistol ammo. Return to base when empty.
+- `Repairs` — Each engineer within 64 of a living allied tower or base with clear line of sight restores 1 HP every 0.2 s for 1 credit. Workers stack. No spending at full HP. Work pauses without funds. Destroyed buildings stay destroyed.
 - `Read the dots` — Cyan and orange are gunners. Green and yellow are suppliers. Fill shows remaining MG rounds or cargo. A hollow dot is empty. Firing flashes preserve the fill level. Hover for pistol ammo.
 - `Deliveries` — Suppliers seek gunners at 24 rounds or less. Up to 24 per delivery, within 48, clear line of sight, at least 0.4 s between transfers. Look for green links.
 - `Reloading` — Empty cargo or pistol sends a supplier home. An empty gunner looks within 185 for a supplier, returning if none is found or after 4 s. Stay within 96 of home for 1.5 s to reload and resume orders. Returning units do not shoot. Posts do not supply ammo.
@@ -156,12 +158,14 @@ function onUnitDeployed(e) {
 
 ### Roster and orders
 
-- `Constants` — GUNNER, SUPPLY, FORT, BASE, ALL, TOP, MID, BOTTOM, ENEMY, AUTO, HOLD, RETURN_FIRE, LINE, COLUMN, WEDGE, SPREAD, BALANCED, ASSAULT, CAUTIOUS, MANUAL, PREFER, OFF. Quote custom names only.
+- `Constants` — GUNNER, SUPPLY, ENGINEER, FORT, BASE, ALL, TOP, MID, BOTTOM, ENEMY, AUTO, HOLD, RETURN_FIRE, LINE, COLUMN, WEDGE, SPREAD, BALANCED, ASSAULT, CAUTIOUS, MANUAL, PREFER, OFF. Quote custom names only.
 - `league(200);` — Large requires this on both sides. Standard omits it. Standard has 1,500 funds and 120 slots, default 108 gunners plus 12 suppliers. Large has 2,500 and 200 slots, default 180 plus 20.
-- `muster(GUNNER,TOP,36);` — Optional opening declaration. If used, declare the whole starting roster. GUNNER or SUPPLY, TOP / MID / BOTTOM, positive integer count. Use literals only.
+- `muster(GUNNER,TOP,36);` — Optional opening declaration. If used, declare the whole starting roster. GUNNER, SUPPLY or ENGINEER, TOP / MID / BOTTOM, positive integer count. Use literals only.
 - `deploy(SUPPLY,MID), quote(GUNNER)` — Only first valid order per round is accepted. Pay now, reserve slot, train up to four in sequence. quote returns cost, buildTime, hp, pace, damage, range, vision, ammo, reloadTime and more. Read deployReady and check funds before ordering.
 - `createGroup("Vanguard",12,GUNNER,TOP)` — Name, size, optional role (default ALL), optional spawn lane. Keeps eligible members and fills from unassigned soldiers. One group per soldier. Name 1–24 characters, trimmed, no reserved names.
 - `setGroup("Guard",[a.id,b.id]), joinGroup("Guard",id), leaveGroup(id), disbandGroup("Guard")` — Replace roster, join, leave or disband. New groups can receive orders immediately. group("Guard") reads the starting snapshot, or an empty array. New reinforcements are unassigned.
+- `repair(ENGINEER,AUTO)` — Select a unit ID, group, type or ALL. Only engineers respond. Default and defend(ENGINEER,BASE) repair the damaged base first, then the nearest damaged tower. Use repair(id,BASE) to guard home or repair(ENGINEER,myTowers[0].id) to guard a specific tower if present. Falls back to automatic work when destroyed.
+- `Repair orders` — Other movement or attack missions interrupt repairs. Pause spending with holdPosition(ENGINEER), resume with repair(ENGINEER). Respond to onTowerDamaged and onBaseDamaged. Check funds, engineers and enemyEngineers (visible only). Friendly repairId is the assigned building ID or 0. quote(ENGINEER) includes repairRange, repairRate (HP/s) and repairCost (per HP).
 - `attack(ALL,BASE), defend(GUNNER,MID,TOP)` — First argument for tactical orders is ALL, role, own ID or group name. Target TOP, MID, BOTTOM, BASE or ENEMY. Optional third argument filters spawn lane. Attack pushes after capture, defense stays. BASE means enemy for attack and home for defense.
 - `advance(ALL,x,y), retreat(ALL), moveTo(id,x,y), holdPosition(id), retreatUnit(id), resupply(id)` — Rally, pull back, move precisely, hold, return or refill. Orders persist.
 - `attackUnit(id,targetId), follow(id,allyId), setFormation(ids,LINE)` — Focus a visible target, follow a friendly unit or arrange by ordered IDs. Shapes LINE, COLUMN, WEDGE and SPREAD.
@@ -170,10 +174,10 @@ function onUnitDeployed(e) {
 
 ### Snapshot and intelligence
 
-- `Globals` — time, tick, side, seed, funds, income, capacity, deployReady, baseHP, enemyBaseHP, units, enemyUnits, posts, enemyPosts, gunners, enemyGunners, carriers, enemyCarriers, lowAmmo, emptyAmmo, cargo, returning, frontX, frontY, enemyNearBase, memory, home, enemyBase, myTowers, enemyTowers, myUnits, enemies, objectives, terrain, queue, contacts, unitLimit. Read directly. time is seconds. 30 ticks per second. side 0 starts left, 1 right. capacity is free slots, unitLimit is total cap. seed identifies terrain. Enemy unit counts only include visible soldiers.
+- `Globals` — time, tick, side, seed, funds, income, capacity, deployReady, baseHP, enemyBaseHP, units, enemyUnits, posts, enemyPosts, gunners, enemyGunners, carriers, enemyCarriers, engineers, enemyEngineers, lowAmmo, emptyAmmo, cargo, returning, frontX, frontY, enemyNearBase, memory, home, enemyBase, myTowers, enemyTowers, myUnits, enemies, objectives, terrain, queue, contacts, unitLimit. Read directly. time is seconds. 30 ticks per second. side 0 starts left, 1 right. capacity is free slots, unitLimit is total cap. seed identifies terrain. Enemy unit counts only include visible soldiers.
 - `Coordinates` — Map 1440 × 810, origin top left. Movement x 65–1375, y 82–728. terrain is an array of polygons with {x,y} vertices. objectives contains lane,x,y,owner,capturer,progress. queue holds model,lane,remaining.
 - `myUnits, enemies, home, enemyBase, myTowers, enemyTowers` — Unit fields id,type,model,lane,x,y,vx,vy,hp,maxHp,speed,armor,damage,vision,range,minRange,reloadTime,cooldown,ammo,maxAmmo,cargo,maxCargo,direction,aim,fireMode,targetId. Angular values in radians. Base protected, tower reloading and reloadLeft are public.
-- `Your units` — group, stance, coverMode, coverPoint, mission, missionTarget, missionY, returning, supplyId, action. Actions · MARCH, CAPTURE, GUARD, ENGAGE, COVER, HIDDEN, PEEK, FLANK, SIEGE, BREACH, DIRECT, AMBUSH, ESCORT, DELIVER, REFILL, RETURN, LOAD, PISTOL
+- `Your units` — group, stance, coverMode, coverPoint, mission, missionTarget, missionY, returning, supplyId, action. Actions · MARCH, CAPTURE, GUARD, ENGAGE, COVER, HIDDEN, PEEK, FLANK, SIEGE, BREACH, DIRECT, AMBUSH, ESCORT, DELIVER, REFILL, RETURN, LOAD, PISTOL, REPAIR, APPROACH, WAIT_FUNDS, STANDBY
 - `contacts` — Last observed id,type,x,y,vx,vy,hp,time for unseen enemies up to 12 s. No confirmed kill. Vision is shared. Base radar reaches 300 through cover.
 - `byId(id), nearest(u,array), distance(a,b)` — Use coordinates for distance. Missing lookups return null.
 - `clearLine(x1,y1,x2,y2), nextStep(x1,y1,x2,y2)` — Line of sight, or next navigation waypoint for 300 operations.

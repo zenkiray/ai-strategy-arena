@@ -1,7 +1,7 @@
 // Build from the match actually played. No strategy is run again during export.
 const BattleReport = (() => {
   const routeNames = () => ({ TOP: '上路', MID: '中路', BOTTOM: '下路' });
-  const financeLabels = () => ['开局预算','新增收入','开局配兵开销','增援开销','总支出','剩余资金'];
+  const financeLabels = () => ['开局预算','新增收入','开局配兵开销','增援开销','维修开销','总支出','剩余资金'];
   const esc = value => String(value).replace(/[&<>"']/g, c => ({
     '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
   })[c]);
@@ -10,6 +10,23 @@ const BattleReport = (() => {
     return String(Math.floor(cs / 6000)).padStart(2, '0') + ':' + ((cs % 6000) / 100).toFixed(2).padStart(5, '0');
   };
 
+  // Percentages are numbers in the JSON export. A missing denominator is not a zero spend rate.
+  function economy(budget,{income,initialCost,spent},repairs=0){
+    const available=budget+income,afterOpening=available-initialCost;
+    const pct=(n,d)=>d>0?Math.round(n*1000/d)/10:null;
+    return {available,spent,remaining:available-spent,reinforcements:spent-initialCost-repairs,repairs,
+      utilizationPct:pct(spent,available),afterOpening,afterOpeningSpent:spent-initialCost,
+      afterOpeningPct:pct(spent-initialCost,afterOpening)};
+  }
+  function economyRows(teams){
+    if(!teams.every(t=>t.economy))return '';
+    const row=(label,percent,spent,total)=>{
+      const cell=({economy:e})=>`<td><b>${e[percent]==null?'—':e[percent].toFixed(1)+'%'}</b><small>${esc(e[spent])} / ${esc(e[total])}</small></td>`;
+      return `<tr class="utilization">${cell(teams[0])}<th scope="row">${label}</th>${cell(teams[1])}</tr>`;
+    };
+    return row('经济利用率','utilizationPct','spent','available')+
+      row('开局后资金利用率','afterOpeningPct','afterOpeningSpent','afterOpening');
+  }
   function strategy(file, raw) {
     const source = String(raw || '').replace(/\r\n?|[\u2028\u2029]/g, '\n');
     let hash = 2166136261;
@@ -99,7 +116,7 @@ const BattleReport = (() => {
         if(e.kind==='boom'&&e.type==='FORT')event(i,'机枪塔被摧毁','机枪塔 #'+e.id);
         if(e.kind==='exposed')event(i,'基地失去保护','所有机枪塔已被摧毁');
         if(e.kind==='phase')event(i,'策略切换',e.label,e.line);
-        if(e.kind==='restock')event(i,'基地装填',(e.type==='SUPPLY'?'补给兵':'机枪兵')+' #'+e.id+' 补满弹药');
+        if(e.kind==='restock')event(i,'基地装填',BattleOps.book[e.type].name+' #'+e.id+' 补满弹药');
         const unit = byType[i].get(e.model||e.type);
         if (!unit) continue;
         if (e.kind === 'shot') unit.shots++;
@@ -180,17 +197,21 @@ const BattleReport = (() => {
           '部署增援':own.built, '损失单位':losses, '开火次数（含基地）':c.shots,
           '基地剩余耐久':base.hp, '剩余资金':p.funds
         });
-        if (rule.budget != null) Object.assign(stats, {
-          '开局预算':rule.budget, '开局配兵开销':own.initialCost, '新增收入':own.income,
-          '增援开销':own.spent - own.initialCost, '总支出':own.spent
-        });
+        if (rule.budget != null) {
+          const funds=team.economy=economy(rule.budget,own,p.metrics?.repairCost);
+          Object.assign(stats, {
+            '开局预算':rule.budget, '开局配兵开销':own.initialCost, '新增收入':own.income,
+            '增援开销':funds.reinforcements, '维修开销':funds.repairs, '总支出':own.spent
+          });
+        }
         if(state.v2){
           const m=team.metrics={...p.metrics};
           team.designs=Object.values(state.programs[i].book).map(t=>({...t,buildTime:BattleOps.price(state,t)/hz}));
           team.queue=p.queue.map(({model,lane,at,ticks},j)=>({model,lane,remaining:seconds(j?ticks:Math.max(0,at-tick))}));
           Object.assign(stats,{'决策轮数':m.decisions,'单轮最高运算步数':m.maxSteps,'指令数':m.orders,
             '送弹次数':m.deliveries,'送达机枪弹':m.supplies,'补给兵装填次数':m.depotLoads,'机枪兵装填次数':m.gunnerLoads,
-            '回基地取弹次数':m.supplyRuns,'掩体隐蔽次数':m.coverUses,'寻找射界次数':m.flanks,'未完工订单':team.queue.length,'增援开销':m.production});
+            '回基地取弹次数':m.supplyRuns,'掩体隐蔽次数':m.coverUses,'寻找射界次数':m.flanks,'未完工订单':team.queue.length,
+            '基地修复耐久':m.baseRepaired,'机枪塔修复耐久':m.towerRepaired});
           if(m.gunnerLoads>0)advice.push('机枪兵自行回基地装填 '+m.gunnerLoads+' 次。可根据 lowAmmo 和 emptyAmmo 增派补给兵，减少前线空缺。');
         }
         if (state.bases[1-i].hp===state.bases[1-i].maxHp)
@@ -259,16 +280,16 @@ const BattleReport = (() => {
   function comparison({teams, both50Seconds}) {
     const finances=financeLabels();
     const keys = Object.keys(teams[0].stats);
-    function table(title, rows, tail = '') {
+    function table(title, rows, tail = '', summary = '') {
       const body = rows.map(key => `<tr><td>${esc(teams[0].stats[key])}</td><td>${esc(key)}</td><td>${esc(teams[1].stats[key])}</td></tr>`).join('');
       return `<section class="box"><h2>${title}</h2><table class="metrics">
         <thead><tr><th class="a0">${esc(teams[0].name)}</th><th>指标</th><th class="a1">${esc(teams[1].name)}</th></tr></thead>
-        <tbody>${body}</tbody></table>${tail}</section>`;
+        <tbody>${summary}${body}</tbody></table>${tail}</section>`;
     }
     if (!keys.includes('开局预算')) return table('对战统计', keys);
-    const mass = `<p><small>新增收入不含开局预算。增援在下单时扣款，未完工订单也计入支出。</small></p>
+    const mass = `<p><small>经济利用率为总支出占开局预算与新增收入之和的比例。开局后资金利用率扣除初始配兵，统计增援与维修支出。增援下单即扣款。</small></p>
       <section class="mass"><b>${esc(both50Seconds)} 秒</b><div>双方均有至少 50 个单位在场的累计时间</div></section>`;
-    return `<div class="pair">${table('对战统计', keys.filter(k => !finances.includes(k)))}${table('资金收支', finances.filter(k=>keys.includes(k)), mass)}</div>`;
+    return `<div class="pair">${table('对战统计', keys.filter(k => !finances.includes(k)))}${table('资金收支', finances.filter(k=>keys.includes(k)), mass, economyRows(teams))}</div>`;
   }
 
   function forceTables(forces,designs) {
@@ -332,6 +353,7 @@ const BattleReport = (() => {
   .pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}article{min-width:0;overflow-wrap:anywhere}
   table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}tr{break-inside:avoid}th,td{text-align:left;border-top:1px solid var(--line);padding:7px 4px;white-space:nowrap}
   th{font-size:12px;font-weight:500}td.detail{white-space:normal;min-width:120px}.metrics th,.metrics td{text-align:center}
+  .utilization b,.utilization small{display:block}.utilization b{font-size:17px}.utilization small,.utilization th{white-space:normal}
   .metrics{table-layout:fixed}.metrics td:first-child{font-weight:650;color:var(--c0)}.metrics td:last-child{font-weight:650;color:var(--c1)}
   .metrics tr>:nth-child(2){width:42%}.pair .box{min-width:0}.mass{padding-top:12px;border-top:1px solid var(--line)}.mass b{color:var(--c0);font-size:24px}
   .files{display:block;font:12px/1.6 Menlo,monospace;margin:6px 0 14px}.times{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
@@ -386,6 +408,6 @@ const BattleReport = (() => {
       ${eventLog(report)}</section>
       </main></body></html>`;
   }
-  return { build, stream, html };
+  return { build, stream, html, economy, economyRows };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = BattleReport;

@@ -6,7 +6,9 @@ const BattleOps=(()=>{
     GUNNER:Object.freeze({type:'GUNNER',model:'GUNNER',get name(){return '机枪兵';},cost:10,hp:160,armor:0,damage:4,range:164,vision:212,
       pace:39,radius:5,reload:.8,burst:6,burstGap:2,velocity:810,traverse:480,muzzle:7,ammo:48,buildTicks:24}),
     SUPPLY:Object.freeze({type:'SUPPLY',model:'SUPPLY',get name(){return '补给兵';},cost:14,hp:130,armor:0,damage:7,range:76,vision:152,
-      pace:55,radius:5,reload:1,velocity:720,traverse:420,muzzle:6,ammo:12,cargo:144,buildTicks:36})
+      pace:55,radius:5,reload:1,velocity:720,traverse:420,muzzle:6,ammo:12,cargo:144,buildTicks:36}),
+    ENGINEER:Object.freeze({type:'ENGINEER',model:'ENGINEER',get name(){return '工兵';},cost:20,hp:140,armor:0,damage:7,range:76,vision:152,
+      pace:48,radius:5,reload:1,velocity:720,traverse:420,muzzle:6,ammo:12,buildTicks:48,repairRange:64,repairCost:1,repairRate:hz/period})
   }));
   const tower=Object.freeze({type:'FORT',get name(){return '机枪塔';},hp:300,armor:0,damage:6,range:202,vision:235,
     radius:15,reload:.6,burst:6,burstGap:2,velocity:810,traverse:360,muzzle:19,ammo:36,reloadTicks:90});
@@ -33,7 +35,7 @@ const BattleOps=(()=>{
     const program=Commander.compile(source);
     program.book=book;
     for(const row of program.roster){
-      if(!models.includes(row.type))bad(row.line,'仅可使用机枪兵 GUNNER 和补给兵 SUPPLY');
+      if(!models.includes(row.type))bad(row.line,'仅支持 GUNNER、SUPPLY 和 ENGINEER');
     }
     program.plan=RTS.roster(program);
     return program;
@@ -62,7 +64,7 @@ const BattleOps=(()=>{
     s.players.forEach((p,i)=>{
       Object.assign(p,{bus:s.programs[i].createBus(),serial:0,memory:Object.create(null),queue:[],contacts:new Map(),inbox:[],random:s.map.seed+12481,phase:'',
         groups:new Set(),metrics:{coverUses:0,facilities:0,towerLoads:0,deliveries:0,supplyRuns:0,flanks:0,depotLoads:0,gunnerLoads:0,pistolLoads:0,
-          steps:0,maxSteps:0,decisions:0,orders:0,supplies:0,production:0}});
+          steps:0,maxSteps:0,decisions:0,orders:0,supplies:0,production:0,repairCost:0,baseRepaired:0,towerRepaired:0}});
       const b=s.bases[i],scale=s.rule.limit>limit?5/3:1;
       b.hp=b.maxHp=Math.round(RTS.baseStats.hp*scale);
       b.spec={type:'BASE',name:'基地',hp:b.hp,radius:48,armor:1,vision:300,damage:0,range:0,reload:0};
@@ -102,7 +104,7 @@ const BattleOps=(()=>{
     return {id:u.id,type:u.type,model:u.model||u.type,x:u.x,y:u.y,vx:(u.dx||0)*hz,vy:(u.dy||0)*hz,
       ...(u.type==='BASE'?{protected:u.protected}:{}),
       ...(u.type==='FORT'?{reloadLeft:Math.max(0,(u.reloadAt-s.tick)/hz),reloading:!!u.reloadAt}:{}),
-      ...(u.i===i&&u.lane?{group:u.group||'',stance:u.stance,coverMode:u.coverMode||'AUTO',coverPoint:u.ai.hide?point(u.dest.x,u.dest.y):null,action:u.action,mission:u.order.name,missionTarget:u.order.args[1]??null,missionY:u.order.args[2]??null,returning:!!u.ai.home,supplyId:u.ai.client||0}:{}),
+      ...(u.i===i&&u.lane?{group:u.group||'',stance:u.stance,coverMode:u.coverMode||'AUTO',coverPoint:u.ai.hide?point(u.dest.x,u.dest.y):null,action:u.action,mission:u.order.name,missionTarget:u.order.args[1]??null,missionY:u.order.args[2]??null,returning:!!u.ai.home,supplyId:u.ai.client||0,repairId:u.ai.repair?.hp>0?u.ai.repair.id:0}:{}),
       lane:u.lane||'MID',hp:u.hp,maxHp:u.maxHp,speed:a.pace||0,armor:a.armor,damage:a.damage,
       vision:a.vision,range:a.range,minRange:a.minRange||0,reloadTime:a.reload,cooldown:Math.max(0,(u.ready-s.tick)/hz),
       ammo:u.ammo??-1,maxAmmo:a.ammo??-1,cargo:u.cargo||0,maxCargo:a.cargo||0,direction:u.angle,aim:u.aim,fireMode:u.fireMode||'AUTO',
@@ -151,7 +153,7 @@ const BattleOps=(()=>{
       if(name==='random'){
         const p=s.players[i];p.random=(Math.imul(p.random,1664525)+1013904223)>>>0;return p.random/4294967296;
       }
-      if(name==='quote'){if(typeof x!=='string'||!s.programs[i].book[x])bad(l,'仅支持 GUNNER 和 SUPPLY');return config(s,i,x);}
+      if(name==='quote'){if(typeof x!=='string'||!s.programs[i].book[x])bad(l,'仅支持 GUNNER、SUPPLY 和 ENGINEER');return config(s,i,x);}
       if(name==='group'){
         if(typeof x!=='string'||!x.trim())bad(l,'group 需要组名');
         c.charge(e.myUnits.length,l);
@@ -281,6 +283,14 @@ const BattleOps=(()=>{
       else if(validModel(a))selected=ownUnits.filter(u=>u.type===a);
       else if(p.groups.has(a))selected=ownUnits.filter(u=>u.group===a);
       else error();
+      if(name==='repair'){
+        selected=selected.filter(u=>u.type==='ENGINEER');
+        if(args.length===2&&b!=='AUTO'&&b!=='BASE'){
+          if(!Number.isInteger(b))error();
+          const target=s.identities.get(b);
+          if(!target||target.i!==i||!['FORT','BASE'].includes(target.type))continue;
+        }
+      }
       if(name==='setFormation'){
         if(!['LINE','COLUMN','WEDGE','SPREAD'].includes(b))error();
         selected.forEach((u,j)=>{if(accept(u,'formation',order))u.formation={shape:b,j,n:selected.length};});
@@ -328,7 +338,12 @@ const BattleOps=(()=>{
   function assign(s,u){
     const {name,args,at}=u.order,[,b,c]=args,d=u.dest,ally=s.bases[u.i],v=s.identities.get(b);
     u.focus=null;
-    if(name==='moveTo'){
+    if(name==='repair'){
+      // Guard the home perimeter until the local planner finds a repair job.
+      const angle=u.ai.serial*2.4;
+      d.x=ally.x+(u.i?-1:1)*Math.cos(angle)*67;
+      d.y=ally.y+Math.sin(angle)*67;
+    }else if(name==='moveTo'){
       d.x=b;d.y=c;
     }else if(name==='holdPosition')Object.assign(d,at);
     else if(name==='resupply'||name==='retreatUnit'){

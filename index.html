@@ -139,6 +139,9 @@ th{font-weight:500;color:#a7c3d5}
 .versus b{font:800 38px Arial;line-height:1.3}
 .a0,.result td:first-child{color:var(--blue)}.a1,.result td:last-child{color:var(--orange)}
 .result th,.result td{width:33%;padding:6px}
+.result .utilization{background:#102433}
+.utilization b,.utilization small,.fundNote{display:block;font-variant-numeric:tabular-nums}
+.utilization b{font-size:18px}.utilization small,.result .utilization th{white-space:normal}.fundNote{text-align:center}
 .result .muted{text-align:center;margin:8px 0}
 .insights{margin:15px 0}
 .insights p{padding:12px;background:#132839;border-radius:6px;margin:0;font-size:13px}
@@ -7126,7 +7129,7 @@ const FieldIntel=(()=>{
   }
   function power(u){
     if(!u.ammo||u.reloading||u.fireMode==='HOLD'||u.returning)return 0;
-    const burst=u.type==='SUPPLY'?1:Math.min(u.ammo,6);
+    const burst=u.type==='SUPPLY'||u.type==='ENGINEER'?1:Math.min(u.ammo,6);
     return u.damage*burst/u.reloadTime;
   }
   // Integrate exposure along edges instead of choosing a safe endpoint only.
@@ -7644,9 +7647,9 @@ if(typeof module!=='undefined')module.exports=BattleEvents;
 const Commander=(()=>{
   const dispatcher=typeof BattleEvents==='undefined'?require('./events.js'):BattleEvents;
   const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
-  const constants='GUNNER SUPPLY FORT BASE ALL TOP MID BOTTOM ENEMY AUTO HOLD RETURN_FIRE LINE COLUMN WEDGE SPREAD BALANCED ASSAULT CAUTIOUS MANUAL PREFER OFF'.split(' ');
-  const sensors='time tick side seed funds income capacity deployReady baseHP enemyBaseHP units enemyUnits posts enemyPosts gunners enemyGunners carriers enemyCarriers lowAmmo emptyAmmo cargo returning frontX frontY enemyNearBase memory home enemyBase myTowers enemyTowers myUnits enemies objectives terrain queue contacts unitLimit'.split(' ');
-  const commands={createGroup:[2,3,4],setGroup:2,joinGroup:2,leaveGroup:1,disbandGroup:1,setStance:[2,3],deploy:2,attack:[2,3],defend:[2,3],retreat:1,advance:3,moveTo:3,attackUnit:2,holdPosition:1,follow:2,retreatUnit:1,setFormation:2,setFireMode:2,setCover:2,resupply:1,phase:1};
+  const constants='GUNNER SUPPLY ENGINEER FORT BASE ALL TOP MID BOTTOM ENEMY AUTO HOLD RETURN_FIRE LINE COLUMN WEDGE SPREAD BALANCED ASSAULT CAUTIOUS MANUAL PREFER OFF'.split(' ');
+  const sensors='time tick side seed funds income capacity deployReady baseHP enemyBaseHP units enemyUnits posts enemyPosts gunners enemyGunners carriers enemyCarriers engineers enemyEngineers lowAmmo emptyAmmo cargo returning frontX frontY enemyNearBase memory home enemyBase myTowers enemyTowers myUnits enemies objectives terrain queue contacts unitLimit'.split(' ');
+  const commands={createGroup:[2,3,4],setGroup:2,joinGroup:2,leaveGroup:1,disbandGroup:1,setStance:[2,3],deploy:2,attack:[2,3],defend:[2,3],retreat:1,advance:3,moveTo:3,attackUnit:2,holdPosition:1,follow:2,retreatUnit:1,setFormation:2,setFireMode:2,setCover:2,resupply:1,repair:[1,2],phase:1};
   const queries={...dispatcher.field.api,group:1,findCover:[2,3],distance:2,nearest:2,clearLine:4,nextStep:4,quote:1,random:0,byId:1};
   const math='min max abs sqrt sin cos tan atan2 hypot floor ceil round pow sign log exp'.split(' ');
   const valueSet=new Set([...constants,...sensors,'undefined','PI']);
@@ -7683,7 +7686,7 @@ const Commander=(()=>{
     if(n.type==='Literal'&&!n.regex&&!n.bigint)return check(n.value,l);
     if(n.type==='Identifier'&&constants.includes(n.name))return n.name;
     if(n.type==='UnaryExpression'&&n.operator==='-'&&n.argument.type==='Literal'&&typeof n.argument.value==='number')return check(-n.argument.value,l);
-    fail(l,(Locale.en?"Roster accepts only  GUNNER, SUPPLY,  lane constants and numbers":"编制与规模只接受 GUNNER、SUPPLY、路线常量和数字"));
+    fail(l,(Locale.en?"Roster accepts only  GUNNER, SUPPLY, ENGINEER,  lane constants and numbers":"编制与规模只接受 GUNNER、SUPPLY、ENGINEER、路线常量和数字"));
   }
   function checkpoint(mem){
     let size=0;
@@ -7727,7 +7730,7 @@ const Commander=(()=>{
         if(call.arguments.length!==1||literal(call.arguments[0],l)!==200)fail(l,(Locale.en?"For large matches use  league(200)":"大规模对局使用 league(200)"));
         large=true;continue;
       }
-      if(name==='design')fail(l,(Locale.en?"Custom units unavailable. Use  GUNNER  and  SUPPLY":"步兵对抗暂不支持自定义兵种，只可使用 GUNNER 和 SUPPLY"));
+      if(name==='design')fail(l,(Locale.en?"Custom units unavailable. Use  GUNNER, SUPPLY  and  ENGINEER":"步兵对抗暂不支持自定义兵种，只可使用 GUNNER、SUPPLY 和 ENGINEER"));
       if(name==='muster'){
         if(call.arguments.length!==3)fail(l,name+(Locale.en?"  requires  3  arguments":" 需要 3 个参数"));
         const [a,b,c]=call.arguments.map(x=>literal(x,l));
@@ -7983,16 +7986,16 @@ if(typeof module!=='undefined')module.exports=Commander;
 const UnitAI=(()=>{
   const stateLabels=()=>({MARCH:(Locale.en?"Moving":"执行调动"),CAPTURE:(Locale.en?"Capturing":"争夺据点"),GUARD:(Locale.en?"Holding post":"据点布防"),ENGAGE:(Locale.en?"Suppressing":"机枪压制"),COVER:(Locale.en?"Taking cover":"移向掩体"),HIDDEN:(Locale.en?"In cover":"隐蔽避火"),PEEK:(Locale.en?"Peeking":"探身射击"),
     FLANK:(Locale.en?"Flanking":"寻找射界"),SIEGE:(Locale.en?"Siege":"攻击基地"),BREACH:(Locale.en?"Breach":"拆除机枪塔"),DIRECT:(Locale.en?"Direct control":"直接指挥"),AMBUSH:(Locale.en?"Ambush":"隐蔽待命"),ESCORT:(Locale.en?"Escort":"随队补给"),
-    DELIVER:(Locale.en?"Delivering":"前送弹药"),REFILL:(Locale.en?"Collecting":"接取弹药"),RETURN:(Locale.en?"Return to base":"回撤取弹"),LOAD:(Locale.en?"Reloading":"基地装填"),PISTOL:(Locale.en?"Pistol fire":"手枪自卫")});
+    DELIVER:(Locale.en?"Delivering":"前送弹药"),REFILL:(Locale.en?"Collecting":"接取弹药"),RETURN:(Locale.en?"Return to base":"回撤取弹"),LOAD:(Locale.en?"Reloading":"基地装填"),PISTOL:(Locale.en?"Pistol fire":"手枪自卫"),REPAIR:(Locale.en?"Repairing":"维修中"),APPROACH:(Locale.en?"Moving to repair":"前往维修"),WAIT_FUNDS:(Locale.en?"Awaiting funds":"等待维修资金"),STANDBY:(Locale.en?"On standby":"驻守待修")});
   const states=stateLabels();
   const actions=Object.keys(states),stances=['BALANCED','ASSAULT','CAUTIOUS','MANUAL'];
-  const taskLabels=()=>[(Locale.en?"Stand by":"待命"),(Locale.en?"Attack  A":"进攻 A"),(Locale.en?"Attack  B":"进攻 B"),(Locale.en?"Attack  C":"进攻 C"),(Locale.en?"Siege":"攻击基地"),(Locale.en?"Chase":"追击敌军"),(Locale.en?"Defend  A":"防守 A"),(Locale.en?"Defend  B":"防守 B"),(Locale.en?"Defend  C":"防守 C"),(Locale.en?"Guard base":"守卫基地"),(Locale.en?"Intercept":"拦截敌军"),(Locale.en?"Rally":"集结"),(Locale.en?"Retreat":"撤退"),(Locale.en?"Move":"移动"),(Locale.en?"Focus fire":"定点攻击"),(Locale.en?"Hold position":"原地守卫"),(Locale.en?"Follow":"跟随"),(Locale.en?"Retreat":"撤退"),(Locale.en?"Resupply":"补给")];
+  const taskLabels=()=>[(Locale.en?"Stand by":"待命"),(Locale.en?"Attack  A":"进攻 A"),(Locale.en?"Attack  B":"进攻 B"),(Locale.en?"Attack  C":"进攻 C"),(Locale.en?"Siege":"攻击基地"),(Locale.en?"Chase":"追击敌军"),(Locale.en?"Defend  A":"防守 A"),(Locale.en?"Defend  B":"防守 B"),(Locale.en?"Defend  C":"防守 C"),(Locale.en?"Guard base":"守卫基地"),(Locale.en?"Intercept":"拦截敌军"),(Locale.en?"Rally":"集结"),(Locale.en?"Retreat":"撤退"),(Locale.en?"Move":"移动"),(Locale.en?"Focus fire":"定点攻击"),(Locale.en?"Hold position":"原地守卫"),(Locale.en?"Follow":"跟随"),(Locale.en?"Retreat":"撤退"),(Locale.en?"Resupply":"补给"),(Locale.en?"Repair":"维修")];
   const tasks=taskLabels();
   function refreshLanguage(){
     Object.assign(states,stateLabels());
     tasks.splice(0,tasks.length,...taskLabels());
   }
-  const verbs=['advance','retreat','moveTo','attackUnit','holdPosition','follow','retreatUnit','resupply'];
+  const verbs=['advance','retreat','moveTo','attackUnit','holdPosition','follow','retreatUnit','resupply','repair'];
   const sq=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
   const sign=u=>u.i?-1:1;
   const automatic=u=>u.stance!=='MANUAL'&&['attack','defend','advance'].includes(u.order.name);
@@ -8039,11 +8042,11 @@ const UnitAI=(()=>{
     return false;
   }
   function picture(s,i){
-    const own=s.armies[i],guns=[],pack=[],seen=s.armies[1-i].filter(v=>s.intel[i].has(v.id));
+    const own=s.armies[i],guns=[],pack=[],engineers=[],seen=s.armies[1-i].filter(v=>s.intel[i].has(v.id));
     for(const f of s.forts)if(f.i!==i)seen.push(f);
-    for(const u of own)(u.type==='SUPPLY'?pack:guns).push(u);
+    for(const u of own)(u.type==='SUPPLY'?pack:u.type==='ENGINEER'?engineers:guns).push(u);
     const reserved=own.filter(u=>u.ai.hide).map(u=>u.ai.hide);
-    return {guns,pack,seen,reserved,visible:new Map(seen.map(v=>[v.id,v])),claimed:new Map(),served:new Set(),base:s.bases[1-i]};
+    return {guns,pack,engineers,seen,reserved,visible:new Map(seen.map(v=>[v.id,v])),claimed:new Map(),served:new Set(),base:s.bases[1-i]};
   }
   function choose(s,u,g){
     const a=u.spec;
@@ -8217,6 +8220,41 @@ const UnitAI=(()=>{
       u.action=u.preferred?'PISTOL':'ESCORT';
     }
   }
+  function engineer(s,u){
+    const {name,args}=u.order,home=s.bases[u.i],ai=u.ai;
+    ai.repair=null;
+    if(ai.home||!u.ammo||name==='resupply'&&u.ammo<u.spec.ammo)return depot(s,u);
+    u.action=u.preferred?'PISTOL':'DIRECT';
+    if(name!=='repair'&&!(name==='defend'&&args[1]==='BASE'))return;
+    const aim=name==='repair'?args[1]:'AUTO';
+    let target=aim==='BASE'?home:s.identities.get(aim);
+    if(!target||target.hp<=0){
+      target=null;
+      if(home.hp>0&&home.hp<home.maxHp)target=home;
+      else for(const f of s.forts){
+        if(f.i!==u.i||f.hp<=0||f.hp>=f.maxHp)continue;
+        if(!target||sq(u,f)<sq(u,target))target=f;
+      }
+    }
+    if(!target){if(!u.preferred)u.action='STANDBY';return;}
+    ai.repair=target;
+    if(sq(u,target)>u.spec.repairRange**2||!Geo.clear(s.map,u,target)){
+      goto(u,target.x,target.y);u.action='APPROACH';
+    }else{
+      goto(u,u.x,u.y);
+      u.action=target.hp>=target.maxHp?'STANDBY':s.players[u.i].funds<u.spec.repairCost?'WAIT_FUNDS':'REPAIR';
+    }
+  }
+  // Settle each point after combat. Later workers cannot spend on a full or dead structure.
+  function repair(s,u){
+    const t=u.ai.repair,p=s.players[u.i],{repairCost,repairRange}=u.spec;
+    if(!t||u.ai.home||!u.ammo||t.i!==u.i||t.hp<=0||t.hp>=t.maxHp||p.funds<repairCost||
+       sq(u,t)>repairRange**2||!Geo.clear(s.map,u,t))return;
+    t.hp++;
+    p.funds-=repairCost;p.stats.spent+=repairCost;p.metrics.repairCost+=repairCost;
+    if(t.type==='BASE')p.metrics.baseRepaired++;else p.metrics.towerRepaired++;
+    s.events.push({kind:'repair',type:u.type,id:u.id,i:u.i,to:t.id,amount:1,point:{x:u.x,y:u.y},end:{x:t.x,y:t.y}});
+  }
   function gunner(s,u,g){
     const ai=u.ai;
     if(ai.home||u.order.name==='resupply'&&u.ammo<u.spec.ammo)return depot(s,u);
@@ -8268,6 +8306,7 @@ const UnitAI=(()=>{
         u.task=task(u.order);ai.blocked=null;
         u.preferred=u.focus||ai.home?null:choose(s,u,g);
       }
+      for(const u of g.engineers)engineer(s,u);
       for(const u of g.pack)dispatch(s,u,g);
       for(const u of g.guns)gunner(s,u,g);
     }
@@ -8282,6 +8321,7 @@ const UnitAI=(()=>{
         u.ai.loading=sq(u,s.bases[u.i])<=96**2?(u.ai.loading||0)+1:0;
         if(u.ai.loading>=45){
           if(u.type==='SUPPLY'){m.depotLoads++;m.pistolLoads+=u.spec.ammo-u.ammo;}
+          else if(u.type==='ENGINEER')m.pistolLoads+=u.spec.ammo-u.ammo;
           else m.gunnerLoads++;
           u.ammo=u.spec.ammo;u.cargo=u.spec.cargo||0;
           u.ai.loading=0;u.ai.home=false;u.ai.drySince=null;
@@ -8289,8 +8329,9 @@ const UnitAI=(()=>{
         }
       }else if(u.type==='GUNNER'&&u.ammo<=24)guns[u.i].push(u);
     }
-    if(s.tick%6)return;
+    if(s.tick%BattleOps.period)return;
     for(const u of s.units){
+      if(u.type==='ENGINEER'){repair(s,u);continue;}
       if(u.type!=='SUPPLY'||!u.cargo||!u.ammo||u.ai.home||u.ai.nextDrop>s.tick)continue;
       let target=null,best=Infinity;
       for(const a of guns[u.i]){
@@ -8323,7 +8364,9 @@ const BattleOps=(()=>{
     GUNNER:Object.freeze({type:'GUNNER',model:'GUNNER',get name(){return (Locale.en?"Gunner":"机枪兵");},cost:10,hp:160,armor:0,damage:4,range:164,vision:212,
       pace:39,radius:5,reload:.8,burst:6,burstGap:2,velocity:810,traverse:480,muzzle:7,ammo:48,buildTicks:24}),
     SUPPLY:Object.freeze({type:'SUPPLY',model:'SUPPLY',get name(){return (Locale.en?"Supply ":"补给兵");},cost:14,hp:130,armor:0,damage:7,range:76,vision:152,
-      pace:55,radius:5,reload:1,velocity:720,traverse:420,muzzle:6,ammo:12,cargo:144,buildTicks:36})
+      pace:55,radius:5,reload:1,velocity:720,traverse:420,muzzle:6,ammo:12,cargo:144,buildTicks:36}),
+    ENGINEER:Object.freeze({type:'ENGINEER',model:'ENGINEER',get name(){return (Locale.en?"Engineer":"工兵");},cost:20,hp:140,armor:0,damage:7,range:76,vision:152,
+      pace:48,radius:5,reload:1,velocity:720,traverse:420,muzzle:6,ammo:12,buildTicks:48,repairRange:64,repairCost:1,repairRate:hz/period})
   }));
   const tower=Object.freeze({type:'FORT',get name(){return (Locale.en?"MG tower":"机枪塔");},hp:300,armor:0,damage:6,range:202,vision:235,
     radius:15,reload:.6,burst:6,burstGap:2,velocity:810,traverse:360,muzzle:19,ammo:36,reloadTicks:90});
@@ -8350,7 +8393,7 @@ const BattleOps=(()=>{
     const program=Commander.compile(source);
     program.book=book;
     for(const row of program.roster){
-      if(!models.includes(row.type))bad(row.line,(Locale.en?"Only  GUNNER  and  SUPPLY":"仅可使用机枪兵 GUNNER 和补给兵 SUPPLY"));
+      if(!models.includes(row.type))bad(row.line,(Locale.en?"Supports only  GUNNER, SUPPLY  and  ENGINEER":"仅支持 GUNNER、SUPPLY 和 ENGINEER"));
     }
     program.plan=RTS.roster(program);
     return program;
@@ -8379,7 +8422,7 @@ const BattleOps=(()=>{
     s.players.forEach((p,i)=>{
       Object.assign(p,{bus:s.programs[i].createBus(),serial:0,memory:Object.create(null),queue:[],contacts:new Map(),inbox:[],random:s.map.seed+12481,phase:'',
         groups:new Set(),metrics:{coverUses:0,facilities:0,towerLoads:0,deliveries:0,supplyRuns:0,flanks:0,depotLoads:0,gunnerLoads:0,pistolLoads:0,
-          steps:0,maxSteps:0,decisions:0,orders:0,supplies:0,production:0}});
+          steps:0,maxSteps:0,decisions:0,orders:0,supplies:0,production:0,repairCost:0,baseRepaired:0,towerRepaired:0}});
       const b=s.bases[i],scale=s.rule.limit>limit?5/3:1;
       b.hp=b.maxHp=Math.round(RTS.baseStats.hp*scale);
       b.spec={type:'BASE',name:(Locale.en?"Base":"基地"),hp:b.hp,radius:48,armor:1,vision:300,damage:0,range:0,reload:0};
@@ -8419,7 +8462,7 @@ const BattleOps=(()=>{
     return {id:u.id,type:u.type,model:u.model||u.type,x:u.x,y:u.y,vx:(u.dx||0)*hz,vy:(u.dy||0)*hz,
       ...(u.type==='BASE'?{protected:u.protected}:{}),
       ...(u.type==='FORT'?{reloadLeft:Math.max(0,(u.reloadAt-s.tick)/hz),reloading:!!u.reloadAt}:{}),
-      ...(u.i===i&&u.lane?{group:u.group||'',stance:u.stance,coverMode:u.coverMode||'AUTO',coverPoint:u.ai.hide?point(u.dest.x,u.dest.y):null,action:u.action,mission:u.order.name,missionTarget:u.order.args[1]??null,missionY:u.order.args[2]??null,returning:!!u.ai.home,supplyId:u.ai.client||0}:{}),
+      ...(u.i===i&&u.lane?{group:u.group||'',stance:u.stance,coverMode:u.coverMode||'AUTO',coverPoint:u.ai.hide?point(u.dest.x,u.dest.y):null,action:u.action,mission:u.order.name,missionTarget:u.order.args[1]??null,missionY:u.order.args[2]??null,returning:!!u.ai.home,supplyId:u.ai.client||0,repairId:u.ai.repair?.hp>0?u.ai.repair.id:0}:{}),
       lane:u.lane||'MID',hp:u.hp,maxHp:u.maxHp,speed:a.pace||0,armor:a.armor,damage:a.damage,
       vision:a.vision,range:a.range,minRange:a.minRange||0,reloadTime:a.reload,cooldown:Math.max(0,(u.ready-s.tick)/hz),
       ammo:u.ammo??-1,maxAmmo:a.ammo??-1,cargo:u.cargo||0,maxCargo:a.cargo||0,direction:u.angle,aim:u.aim,fireMode:u.fireMode||'AUTO',
@@ -8468,7 +8511,7 @@ const BattleOps=(()=>{
       if(name==='random'){
         const p=s.players[i];p.random=(Math.imul(p.random,1664525)+1013904223)>>>0;return p.random/4294967296;
       }
-      if(name==='quote'){if(typeof x!=='string'||!s.programs[i].book[x])bad(l,(Locale.en?"Supports only  GUNNER  and  SUPPLY":"仅支持 GUNNER 和 SUPPLY"));return config(s,i,x);}
+      if(name==='quote'){if(typeof x!=='string'||!s.programs[i].book[x])bad(l,(Locale.en?"Supports only  GUNNER, SUPPLY  and  ENGINEER":"仅支持 GUNNER、SUPPLY 和 ENGINEER"));return config(s,i,x);}
       if(name==='group'){
         if(typeof x!=='string'||!x.trim())bad(l,(Locale.en?"group  requires a group name":"group 需要组名"));
         c.charge(e.myUnits.length,l);
@@ -8598,6 +8641,14 @@ const BattleOps=(()=>{
       else if(validModel(a))selected=ownUnits.filter(u=>u.type===a);
       else if(p.groups.has(a))selected=ownUnits.filter(u=>u.group===a);
       else error();
+      if(name==='repair'){
+        selected=selected.filter(u=>u.type==='ENGINEER');
+        if(args.length===2&&b!=='AUTO'&&b!=='BASE'){
+          if(!Number.isInteger(b))error();
+          const target=s.identities.get(b);
+          if(!target||target.i!==i||!['FORT','BASE'].includes(target.type))continue;
+        }
+      }
       if(name==='setFormation'){
         if(!['LINE','COLUMN','WEDGE','SPREAD'].includes(b))error();
         selected.forEach((u,j)=>{if(accept(u,'formation',order))u.formation={shape:b,j,n:selected.length};});
@@ -8645,7 +8696,12 @@ const BattleOps=(()=>{
   function assign(s,u){
     const {name,args,at}=u.order,[,b,c]=args,d=u.dest,ally=s.bases[u.i],v=s.identities.get(b);
     u.focus=null;
-    if(name==='moveTo'){
+    if(name==='repair'){
+      // Guard the home perimeter until the local planner finds a repair job.
+      const angle=u.ai.serial*2.4;
+      d.x=ally.x+(u.i?-1:1)*Math.cos(angle)*67;
+      d.y=ally.y+Math.sin(angle)*67;
+    }else if(name==='moveTo'){
       d.x=b;d.y=c;
     }else if(name==='holdPosition')Object.assign(d,at);
     else if(name==='resupply'||name==='retreatUnit'){
@@ -9054,7 +9110,7 @@ const RTS = (() => {
       const {metrics,serial}=s.players[i];
       u.ai={stats:metrics,serial,variation:UnitAI.variation(s.behaviorSeed,i,serial)};u.action='MARCH';u.stance='BALANCED';
     }
-    u.order={name:'attack',args:[type,lane],line};
+    u.order=type==='ENGINEER'?{name:'repair',args:[type,'AUTO'],line}:{name:'attack',args:[type,lane],line};
     s.units.push(u);
     return u;
   }
@@ -9147,7 +9203,8 @@ const RTS = (() => {
     };
     if(s.v2){
       const g=a.own.filter(u=>u.type==='GUNNER'),h=b.own.filter(u=>u.type==='GUNNER');
-      return {...result,gunners:g.length,carriers:a.total-g.length,enemyGunners:h.length,enemyCarriers:b.total-h.length,
+      return {...result,gunners:g.length,carriers:a.own.filter(u=>u.type==='SUPPLY').length,enemyGunners:h.length,enemyCarriers:b.own.filter(u=>u.type==='SUPPLY').length,
+        engineers:a.own.filter(u=>u.type==='ENGINEER').length,enemyEngineers:b.own.filter(u=>u.type==='ENGINEER').length,
         lowAmmo:g.filter(u=>u.ammo<=24).length,emptyAmmo:g.filter(u=>!u.ammo).length,
         cargo:a.own.reduce((n,u)=>n+u.cargo,0),returning:a.own.filter(u=>u.ai.home).length};
     }
@@ -9650,7 +9707,7 @@ const RTS = (() => {
       posts:s.posts.map(p => ({...p})),
       players:s.players.map((p,i) => ({
         score:p.score,line:p.line,funds:p.funds,income:revenue(s,i),baseHP:s.bases[i].hp,baseMax:s.bases[i].maxHp,
-        ...(s.v2?{carriers:s.units.filter(u=>u.i===i&&u.type==='SUPPLY').length,
+        ...(s.v2?{engineers:s.units.filter(u=>u.i===i&&u.type==='ENGINEER').length,carriers:s.units.filter(u=>u.i===i&&u.type==='SUPPLY').length,
           lowAmmo:s.units.filter(u=>u.i===i&&u.type==='GUNNER'&&u.ammo<=24).length,
           cargo:s.units.reduce((n,u)=>n+(u.i===i?u.cargo:0),0),queue:p.queue.length,phase:p.phase,limit:s.rule.limit,visible:s.units.filter(u=>u.i!==i&&s.intel[i].has(u.id)).length,towers:s.forts.filter(f=>f.i===i).length}:{}),units:s.units.filter(u => u.i===i).length
       }))
@@ -10140,6 +10197,11 @@ const Units = (() => {
       ctx.beginPath();ctx.arc(x,y,r-1.15,-Math.PI/2-half,-Math.PI/2+half);
       ctx.fillStyle='#081929';ctx.fill();
     }
+    if(p.type==='ENGINEER'){
+      // Team rim and a contrasting cross remain visible when the pistol is empty.
+      ctx.fillStyle=ratio>.5?'#06111f':'#fff';
+      ctx.fillRect(x-3,y-1,6,2);ctx.fillRect(x-1,y-3,2,6);
+    }
     if(zoom>=2){
       ctx.fillStyle='#09101d';ctx.fillRect(x-6,y-11,12,3);
       ctx.fillStyle=team.color;ctx.fillRect(x-6,y-11,12*p.hp/p.maxHp,1.25);
@@ -10420,9 +10482,9 @@ const Paint = (() => {
       c.beginPath();c.moveTo(unit.x,unit.y);c.lineTo(unit.goalX,unit.goalY);c.stroke();
       c.setLineDash([]);ring(unit.goalX,unit.goalY,6/scale,color,1.4/scale);c.restore();
     }
-    if((intel&&unit.type==='SUPPLY')||unit.type==='BASE'){
+    if((intel&&(unit.type==='SUPPLY'||unit.type==='ENGINEER'))||unit.type==='BASE'){
       c.save();c.setLineDash([3/scale,3/scale]);
-      ring(unit.x,unit.y,unit.type==='BASE'?96:48,'#8affc8',1.4/scale);c.restore();
+      ring(unit.x,unit.y,unit.type==='BASE'?96:spec.repairRange||48,'#8affc8',1.4/scale);c.restore();
     }
     const stance={BALANCED:(Locale.en?"Balanced":"均衡"),CAUTIOUS:(Locale.en?"Cautious":"谨慎"),ASSAULT:(Locale.en?"Assault":"强攻"),MANUAL:(Locale.en?"Manual":"手动")};
     if(unit.type==='BASE')return {side:unit.i,title:(Locale.en?"Base":"基地"),hp:unit.hp+'/'+unit.maxHp,
@@ -10438,10 +10500,10 @@ const Paint = (() => {
       (Locale.en?"\nAction  ":"\n当前　")+UnitAI.states[unit.action]+(why?' · '+why:'')+
       (Locale.en?"\nSource  ":"\n来源　")+origin(order)+(order?.note?(Locale.en?"\nNote  ":"\n标注　")+order.note:'')+'\n':'';
     const supply=unit.type==='SUPPLY';
-    const weapon=supply?(Locale.en?"Pistol · Single shot":"手枪 · 单发"):(Locale.en?"MG · ":"机枪 · ")+spec.burst+(Locale.en?"  round burst":" 连射");
+    const weapon=supply||unit.type==='ENGINEER'?(Locale.en?"Pistol · Single shot":"手枪 · 单发"):(Locale.en?"MG · ":"机枪 · ")+spec.burst+(Locale.en?"  round burst":" 连射");
     const ammo=intel?(Locale.en?" · Ammo ":" · 弹药 ")+unit.ammo+'/'+spec.ammo+(supply?(Locale.en?"\nMG cargo  ":"\n携行机枪弹 ")+unit.cargo+'/'+spec.cargo+(Locale.en?" · Transfer range  48":" · 补给距离 48"):''):'';
     return {side:unit.i,title:(unit.type==='SUPPLY'?(Locale.en?"Supply ":"补给兵"):unit.type==='GUNNER'?(Locale.en?"Gunner":"机枪兵"):spec.name||(Locale.en?"Base":"基地"))+' #'+unit.id,hp:unit.hp+'/'+unit.maxHp,
-      details:behavior+weapon+ammo,range:(Locale.en?"Range ":"射程 ")+spec.range+(Locale.en?" · per hit  ":" · 每发 ")+spec.damage+(Locale.en?" · Interval  ":" · 间隔 ")+Number(spec.reload.toFixed(2))+(Locale.en?" s":" 秒")};
+      details:behavior+weapon+ammo+(unit.type==='ENGINEER'?(Locale.en?"\nRepair range 64 · HP per second 5":"\n维修距离 64 · 每秒修复 5"):''),range:(Locale.en?"Range ":"射程 ")+spec.range+(Locale.en?" · per hit  ":" · 每发 ")+spec.damage+(Locale.en?" · Interval  ":" · 间隔 ")+Number(spec.reload.toFixed(2))+(Locale.en?" s":" 秒")};
   }
 
   // Reuse small soft sprites for smoke and hot gases. Only a few lit particles
@@ -10562,7 +10624,7 @@ const Paint = (() => {
     }
     if(mg) {tracer(e,dt,tick,gun);return;}
     // Pistols usually show just the muzzle flash and impact.
-    if(e.type==='SUPPLY'&&rnd(e.id*8192+tick)>=.1)return;
+    if((e.type==='SUPPLY'||e.type==='ENGINEER')&&rnd(e.id*8192+tick)>=.1)return;
     if(high) {
       const shadow=point(start,end,u);
       puff(shadow.x,shadow.y+3,7,'#030811',.85);
@@ -10697,7 +10759,7 @@ const Paint = (() => {
     const recoil=new Map(),labels=new Map();
     for(let j=n;j>=Math.max(0,n-8);j--) for(const e of frames[j].events) {
       if (e.kind!=='shot' || recoil.has(e.id)) continue;
-      const period=e.type==='SUPPLY'?4:2;
+      const period=e.type==='SUPPLY'||e.type==='ENGINEER'?4:2;
       recoil.set(e.id,clamp(1-(n-j+tail)/period)**2);
     }
     for(const p of f.bases) if(visible(p,100)) { if(p.hp)Units.base(c,p);else ruins(p); }
@@ -10708,7 +10770,12 @@ const Paint = (() => {
       if(f.perspective!=null && e.i!==f.perspective && e.type!=='BASE' && !f.detected.has(e.id) &&
         !(e.kind==='impact'&&e.hits.some(h=>f.detected.has(h.id))))continue;
       const dt=n-j+tail, spec=weaponSpec(e.type),p=e.point;
-      if(e.kind==='supply'&&dt<11&&visible(p,55)){
+      if(e.kind==='repair'&&dt<6&&visible(p,70)){
+        const q=point(p,e.end,dt/6);
+        c.save();c.globalAlpha=.85-dt*.09;
+        stroke(p.x,p.y,e.end.x,e.end.y,'#b8ffcd',1/scale);
+        c.fillStyle='#ceffdc';c.fillRect(q.x-3,q.y-1,6,2);c.fillRect(q.x-1,q.y-3,2,6);c.restore();
+      }else if(e.kind==='supply'&&dt<11&&visible(p,55)){
         const q=point(p,e.end,dt/10);
         c.save();c.globalAlpha=Math.min(1,(11-dt)/4);
         stroke(p.x,p.y,e.end.x,e.end.y,'#80ffb4',1.6/scale);
@@ -10793,10 +10860,10 @@ const Paint = (() => {
     for(const u of frame.units){
       if(!u.group||frame.perspective!=null&&u.i!==frame.perspective)continue;
       const key=u.i+':'+u.group;
-      if(!squads.has(key))squads.set(key,{key,name:u.group,i:u.i,list:[],tasks:new Map(),x:0,y:0,low:0,supply:0});
+      if(!squads.has(key))squads.set(key,{key,name:u.group,i:u.i,list:[],tasks:new Map(),x:0,y:0,low:0,supply:0,engineers:0});
       const s=squads.get(key);
       s.x+=u.x;s.y+=u.y;s.list.push(u);
-      if(u.type==='SUPPLY')s.supply++;else if(u.ammo<=24)s.low++;
+      if(u.type==='SUPPLY')s.supply++;else if(u.type==='ENGINEER')s.engineers++;else if(u.ammo<=24)s.low++;
       const n=(s.tasks.get(u.task)||0)+1;s.tasks.set(u.task,n);
       if(n>(s.max||0)){s.max=n;s.lead=u;}
     }
@@ -10874,7 +10941,7 @@ const Paint = (() => {
       for(const u of g.list)ring(u.x,u.y,8+2/scale,colors[g.i]+'a8',1/scale);
       return {x:tag?.x??ox+g.anchor.x*scale,y:tag?.y??oy+g.anchor.y*scale,side:g.i,
         title:g.name+(Locale.en?" · Group":" · 兵团"),hp:g.list.length+(Locale.en?" units":" 人"),
-        details:(Locale.en?"Mission  ":"任务　")+taskSummary(g)+(Locale.en?"\nGunner ":"\n机枪兵 ")+(g.list.length-g.supply)+(Locale.en?" · Low ammo  ":" · 缺弹 ")+g.low+(Locale.en?" · Supply  ":" · 补给兵 ")+g.supply+
+        details:(Locale.en?"Mission  ":"任务　")+taskSummary(g)+(Locale.en?"\nGunner ":"\n机枪兵 ")+(g.list.length-g.supply-g.engineers)+(Locale.en?" · Low ammo  ":" · 缺弹 ")+g.low+(Locale.en?" · Supply  ":" · 补给兵 ")+g.supply+(Locale.en?" · Engineer ":" · 工兵 ")+g.engineers+
           (g.max*2>g.list.length?(Locale.en?"\nLead order  ":"\n主任务来源　")+origin(g.lead.decision):(Locale.en?"\nMultiple orders":"\n当前有多项任务")),
         range:g.lead.decision?.note||(Locale.en?"Click a soldier for individual orders":"点选单兵可查看独立指令")};
     }
@@ -11010,7 +11077,7 @@ const Camera=(()=>{
 // Build from the match actually played. No strategy is run again during export.
 const BattleReport = (() => {
   const routeNames = () => ({ TOP: (Locale.en?"Top":"上路"), MID: (Locale.en?"Mid":"中路"), BOTTOM: (Locale.en?"Bottom":"下路") });
-  const financeLabels = () => [(Locale.en?"Opening budget":"开局预算"),(Locale.en?"Income earned":"新增收入"),(Locale.en?"Initial roster cost":"开局配兵开销"),(Locale.en?"Reinforcement cost":"增援开销"),(Locale.en?"Total spent":"总支出"),(Locale.en?"Funds left":"剩余资金")];
+  const financeLabels = () => [(Locale.en?"Opening budget":"开局预算"),(Locale.en?"Income earned":"新增收入"),(Locale.en?"Initial roster cost":"开局配兵开销"),(Locale.en?"Reinforcement cost":"增援开销"),(Locale.en?"Repair cost":"维修开销"),(Locale.en?"Total spent":"总支出"),(Locale.en?"Funds left":"剩余资金")];
   const esc = value => String(value).replace(/[&<>"']/g, c => ({
     '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
   })[c]);
@@ -11019,6 +11086,23 @@ const BattleReport = (() => {
     return String(Math.floor(cs / 6000)).padStart(2, '0') + ':' + ((cs % 6000) / 100).toFixed(2).padStart(5, '0');
   };
 
+  // Percentages are numbers in the JSON export. A missing denominator is not a zero spend rate.
+  function economy(budget,{income,initialCost,spent},repairs=0){
+    const available=budget+income,afterOpening=available-initialCost;
+    const pct=(n,d)=>d>0?Math.round(n*1000/d)/10:null;
+    return {available,spent,remaining:available-spent,reinforcements:spent-initialCost-repairs,repairs,
+      utilizationPct:pct(spent,available),afterOpening,afterOpeningSpent:spent-initialCost,
+      afterOpeningPct:pct(spent-initialCost,afterOpening)};
+  }
+  function economyRows(teams){
+    if(!teams.every(t=>t.economy))return '';
+    const row=(label,percent,spent,total)=>{
+      const cell=({economy:e})=>`<td><b>${e[percent]==null?'—':e[percent].toFixed(1)+'%'}</b><small>${esc(e[spent])} / ${esc(e[total])}</small></td>`;
+      return `<tr class="utilization">${cell(teams[0])}<th scope="row">${label}</th>${cell(teams[1])}</tr>`;
+    };
+    return row((Locale.en?"Budget utilization":"经济利用率"),'utilizationPct','spent','available')+
+      row((Locale.en?"Post-opening utilization":"开局后资金利用率"),'afterOpeningPct','afterOpeningSpent','afterOpening');
+  }
   function strategy(file, raw) {
     const source = String(raw || '').replace(/\r\n?|[\u2028\u2029]/g, '\n');
     let hash = 2166136261;
@@ -11108,7 +11192,7 @@ const BattleReport = (() => {
         if(e.kind==='boom'&&e.type==='FORT')event(i,(Locale.en?"Tower destroyed":"机枪塔被摧毁"),(Locale.en?"MG tower #":"机枪塔 #")+e.id);
         if(e.kind==='exposed')event(i,(Locale.en?"Base exposed":"基地失去保护"),(Locale.en?"All towers down":"所有机枪塔已被摧毁"));
         if(e.kind==='phase')event(i,(Locale.en?"Phase changed":"策略切换"),e.label,e.line);
-        if(e.kind==='restock')event(i,(Locale.en?"Reloading":"基地装填"),(e.type==='SUPPLY'?(Locale.en?"Supply ":"补给兵"):(Locale.en?"Gunner":"机枪兵"))+' #'+e.id+(Locale.en?" Ammo replenished":" 补满弹药"));
+        if(e.kind==='restock')event(i,(Locale.en?"Reloading":"基地装填"),BattleOps.book[e.type].name+' #'+e.id+(Locale.en?" Ammo replenished":" 补满弹药"));
         const unit = byType[i].get(e.model||e.type);
         if (!unit) continue;
         if (e.kind === 'shot') unit.shots++;
@@ -11189,17 +11273,21 @@ const BattleReport = (() => {
           [(Locale.en?"Reinforcements":"部署增援")]:own.built, [(Locale.en?"Units lost":"损失单位")]:losses, [(Locale.en?"Shots (including base)":"开火次数（含基地）")]:c.shots,
           [(Locale.en?"Base HP left":"基地剩余耐久")]:base.hp, [(Locale.en?"Funds left":"剩余资金")]:p.funds
         });
-        if (rule.budget != null) Object.assign(stats, {
-          [(Locale.en?"Opening budget":"开局预算")]:rule.budget, [(Locale.en?"Initial roster cost":"开局配兵开销")]:own.initialCost, [(Locale.en?"Income earned":"新增收入")]:own.income,
-          [(Locale.en?"Reinforcement cost":"增援开销")]:own.spent - own.initialCost, [(Locale.en?"Total spent":"总支出")]:own.spent
-        });
+        if (rule.budget != null) {
+          const funds=team.economy=economy(rule.budget,own,p.metrics?.repairCost);
+          Object.assign(stats, {
+            [(Locale.en?"Opening budget":"开局预算")]:rule.budget, [(Locale.en?"Initial roster cost":"开局配兵开销")]:own.initialCost, [(Locale.en?"Income earned":"新增收入")]:own.income,
+            [(Locale.en?"Reinforcement cost":"增援开销")]:funds.reinforcements, [(Locale.en?"Repair cost":"维修开销")]:funds.repairs, [(Locale.en?"Total spent":"总支出")]:own.spent
+          });
+        }
         if(state.v2){
           const m=team.metrics={...p.metrics};
           team.designs=Object.values(state.programs[i].book).map(t=>({...t,buildTime:BattleOps.price(state,t)/hz}));
           team.queue=p.queue.map(({model,lane,at,ticks},j)=>({model,lane,remaining:seconds(j?ticks:Math.max(0,at-tick))}));
           Object.assign(stats,{[(Locale.en?"Decision rounds":"决策轮数")]:m.decisions,[(Locale.en?"Peak operations per round":"单轮最高运算步数")]:m.maxSteps,[(Locale.en?"Orders":"指令数")]:m.orders,
             [(Locale.en?"Deliveries":"送弹次数")]:m.deliveries,[(Locale.en?"Rounds delivered":"送达机枪弹")]:m.supplies,[(Locale.en?"Supplier reloads":"补给兵装填次数")]:m.depotLoads,[(Locale.en?"Gunner reloads":"机枪兵装填次数")]:m.gunnerLoads,
-            [(Locale.en?"Supply trips":"回基地取弹次数")]:m.supplyRuns,[(Locale.en?"Cover uses":"掩体隐蔽次数")]:m.coverUses,[(Locale.en?"Flanks":"寻找射界次数")]:m.flanks,[(Locale.en?"Pending orders":"未完工订单")]:team.queue.length,[(Locale.en?"Reinforcement cost":"增援开销")]:m.production});
+            [(Locale.en?"Supply trips":"回基地取弹次数")]:m.supplyRuns,[(Locale.en?"Cover uses":"掩体隐蔽次数")]:m.coverUses,[(Locale.en?"Flanks":"寻找射界次数")]:m.flanks,[(Locale.en?"Pending orders":"未完工订单")]:team.queue.length,
+            [(Locale.en?"Base HP restored":"基地修复耐久")]:m.baseRepaired,[(Locale.en?"Tower HP restored":"机枪塔修复耐久")]:m.towerRepaired});
           if(m.gunnerLoads>0)advice.push((Locale.en?"Gunners returned to reload  ":"机枪兵自行回基地装填 ")+m.gunnerLoads+(Locale.en?"  times. Monitor  lowAmmo  and  emptyAmmo  to send more supplies and keep troops at the front.":" 次。可根据 lowAmmo 和 emptyAmmo 增派补给兵，减少前线空缺。"));
         }
         if (state.bases[1-i].hp===state.bases[1-i].maxHp)
@@ -11268,16 +11356,16 @@ const BattleReport = (() => {
   function comparison({teams, both50Seconds}) {
     const finances=financeLabels();
     const keys = Object.keys(teams[0].stats);
-    function table(title, rows, tail = '') {
+    function table(title, rows, tail = '', summary = '') {
       const body = rows.map(key => `<tr><td>${esc(teams[0].stats[key])}</td><td>${esc(key)}</td><td>${esc(teams[1].stats[key])}</td></tr>`).join('');
       return `<section class="box"><h2>${title}</h2><table class="metrics">
         <thead><tr><th class="a0">${esc(teams[0].name)}</th><th>${Locale.en?"Metric":"指标"}</th><th class="a1">${esc(teams[1].name)}</th></tr></thead>
-        <tbody>${body}</tbody></table>${tail}</section>`;
+        <tbody>${summary}${body}</tbody></table>${tail}</section>`;
     }
     if (!keys.includes((Locale.en?"Opening budget":"开局预算"))) return table((Locale.en?"Match statistics":"对战统计"), keys);
-    const mass = `<p><small>${Locale.en?"Income excludes the starting budget. Costs include pending orders, charged when placed.":"新增收入不含开局预算。增援在下单时扣款，未完工订单也计入支出。"}</small></p>
+    const mass = `<p><small>${Locale.en?"Budget utilization divides total spending by starting funds plus income. Post-opening utilization excludes the opening roster from both totals. Reinforcements are charged when queued.":"经济利用率为总支出占开局预算与新增收入之和的比例。开局后资金利用率扣除初始配兵，统计增援与维修支出。增援下单即扣款。"}</small></p>
       <section class="mass"><b>${esc(both50Seconds)} ${Locale.en?"s":"秒"}</b><div>${Locale.en?"Time with both teams fielding at least ":"双方均有至少"} 50 ${Locale.en?" units":"个单位在场的累计时间"}</div></section>`;
-    return `<div class="pair">${table((Locale.en?"Match statistics":"对战统计"), keys.filter(k => !finances.includes(k)))}${table((Locale.en?"Economy":"资金收支"), finances.filter(k=>keys.includes(k)), mass)}</div>`;
+    return `<div class="pair">${table((Locale.en?"Match statistics":"对战统计"), keys.filter(k => !finances.includes(k)))}${table((Locale.en?"Economy":"资金收支"), finances.filter(k=>keys.includes(k)), mass, economyRows(teams))}</div>`;
   }
 
   function forceTables(forces,designs) {
@@ -11341,6 +11429,7 @@ const BattleReport = (() => {
   .pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}article{min-width:0;overflow-wrap:anywhere}
   table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}tr{break-inside:avoid}th,td{text-align:left;border-top:1px solid var(--line);padding:7px 4px;white-space:nowrap}
   th{font-size:12px;font-weight:500}td.detail{white-space:normal;min-width:120px}.metrics th,.metrics td{text-align:center}
+  .utilization b,.utilization small{display:block}.utilization b{font-size:17px}.utilization small,.utilization th{white-space:normal}
   .metrics{table-layout:fixed}.metrics td:first-child{font-weight:650;color:var(--c0)}.metrics td:last-child{font-weight:650;color:var(--c1)}
   .metrics tr>:nth-child(2){width:42%}.pair .box{min-width:0}.mass{padding-top:12px;border-top:1px solid var(--line)}.mass b{color:var(--c0);font-size:24px}
   .files{display:block;font:12px/1.6 Menlo,monospace;margin:6px 0 14px}.times{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
@@ -11395,7 +11484,7 @@ const BattleReport = (() => {
       ${eventLog(report)}</section>
       </main></body></html>`;
   }
-  return { build, stream, html };
+  return { build, stream, html, economy, economyRows };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = BattleReport;
 
@@ -12023,7 +12112,36 @@ function onUnitDeployed(e) {
   else setCover(e.id, PREFER);
   attack(e.id, memory.push ? BASE : MID);
 }`;
-  return {drill,flank,line,siege,groups,aware,cover,mass:'league(200);\n'+flank,reserve:'league(200);\n'+line};
+  const engineering=`muster(GUNNER, TOP, 35);
+muster(GUNNER, MID, 34);
+muster(GUNNER, BOTTOM, 35);
+muster(SUPPLY, TOP, 4);
+muster(SUPPLY, MID, 4);
+muster(SUPPLY, BOTTOM, 4);
+muster(ENGINEER, MID, 4);
+function onMatchStarted() {
+  repair(ENGINEER, AUTO);
+  attack(GUNNER, TOP, TOP);
+  attack(GUNNER, BOTTOM, BOTTOM);
+  defend(GUNNER, MID, MID);
+  every("reserve", 1);
+}
+function onTimerFired() {
+  if (!deployReady || funds < 40) return;
+  if (engineers < 4 && enemyNearBase) deploy(ENGINEER, MID);
+  else if (carriers < 8) deploy(SUPPLY, MID);
+  else deploy(GUNNER, MID);
+}
+function onUnitDeployed(e) {
+  if (e.type === GUNNER) attack(e.id, BASE);
+}
+function onBaseThreatDetected() {
+  defend(GUNNER, ENEMY, MID);
+}
+function onBaseThreatCleared() {
+  attack(GUNNER, BASE, MID);
+}`;
+  return {engineering,drill,flank,line,siege,groups,aware,cover,mass:'league(200);\n'+flank,reserve:'league(200);\n'+line};
 })();
 if(typeof module!=='undefined')module.exports=Tactics;
 
@@ -12044,6 +12162,8 @@ if(typeof module!=='undefined')module.exports=Tactics;
   const combat=[
     ['Gunner · GUNNER','Cost 10, training 0.8 s, HP 160, speed 39, range 164, sight 212. Carries 48 rounds. Six shots per 0.8 s burst, two ticks apart, 4 damage each. Range and line of sight are checked for every shot.'],
     ['Supplier · SUPPLY','Cost 14, training 1.2 s, HP 130, speed 55, sight 152. Pistol range 76, 12 rounds, 7 damage once per second. Carries 144 separate MG rounds. Neither weapon shoots through cover.'],
+    ['Engineer · ENGINEER','Cost 20, training 1.6 s, HP 140, speed 48, sight 152. Pistol only, range 76, 12 rounds, 7 damage once per second. Crossed dots show pistol ammo. Return to base when empty.'],
+    ['Repairs','Each engineer within 64 of a living allied tower or base with clear line of sight restores 1 HP every 0.2 s for 1 credit. Workers stack. No spending at full HP. Work pauses without funds. Destroyed buildings stay destroyed.'],
     ['Read the dots','Cyan and orange are gunners. Green and yellow are suppliers. Fill shows remaining MG rounds or cargo. A hollow dot is empty. Firing flashes preserve the fill level. Hover for pistol ammo.'],
     ['Deliveries','Suppliers seek gunners at 24 rounds or less. Up to 24 per delivery, within 48, clear line of sight, at least 0.4 s between transfers. Look for green links.'],
     ['Reloading','Empty cargo or pistol sends a supplier home. An empty gunner looks within 185 for a supplier, returning if none is found or after 4 s. Stay within 96 of home for 1.5 s to reload and resume orders. Returning units do not shoot. Posts do not supply ammo.'],
@@ -12075,10 +12195,12 @@ if(typeof module!=='undefined')module.exports=Tactics;
     ['Roster and orders',[
       ['Constants',Commander.constants.join(', ')+'. Quote custom names only.'],
       ['league(200);','Large requires this on both sides. Standard omits it. Standard has 1,500 funds and 120 slots, default 108 gunners plus 12 suppliers. Large has 2,500 and 200 slots, default 180 plus 20.'],
-      ['muster(GUNNER,TOP,36);','Optional opening declaration. If used, declare the whole starting roster. GUNNER or SUPPLY, TOP / MID / BOTTOM, positive integer count. Use literals only.'],
+      ['muster(GUNNER,TOP,36);','Optional opening declaration. If used, declare the whole starting roster. GUNNER, SUPPLY or ENGINEER, TOP / MID / BOTTOM, positive integer count. Use literals only.'],
       ['deploy(SUPPLY,MID), quote(GUNNER)','Only first valid order per round is accepted. Pay now, reserve slot, train up to four in sequence. quote returns cost, buildTime, hp, pace, damage, range, vision, ammo, reloadTime and more. Read deployReady and check funds before ordering.'],
       ['createGroup("Vanguard",12,GUNNER,TOP)','Name, size, optional role (default ALL), optional spawn lane. Keeps eligible members and fills from unassigned soldiers. One group per soldier. Name 1–24 characters, trimmed, no reserved names.'],
       ['setGroup("Guard",[a.id,b.id]), joinGroup("Guard",id), leaveGroup(id), disbandGroup("Guard")','Replace roster, join, leave or disband. New groups can receive orders immediately. group("Guard") reads the starting snapshot, or an empty array. New reinforcements are unassigned.'],
+      ['repair(ENGINEER,AUTO)','Select a unit ID, group, type or ALL. Only engineers respond. Default and defend(ENGINEER,BASE) repair the damaged base first, then the nearest damaged tower. Use repair(id,BASE) to guard home or repair(ENGINEER,myTowers[0].id) to guard a specific tower if present. Falls back to automatic work when destroyed.'],
+      ['Repair orders','Other movement or attack missions interrupt repairs. Pause spending with holdPosition(ENGINEER), resume with repair(ENGINEER). Respond to onTowerDamaged and onBaseDamaged. Check funds, engineers and enemyEngineers (visible only). Friendly repairId is the assigned building ID or 0. quote(ENGINEER) includes repairRange, repairRate (HP/s) and repairCost (per HP).'],
       ['attack(ALL,BASE), defend(GUNNER,MID,TOP)','First argument for tactical orders is ALL, role, own ID or group name. Target TOP, MID, BOTTOM, BASE or ENEMY. Optional third argument filters spawn lane. Attack pushes after capture, defense stays. BASE means enemy for attack and home for defense.'],
       ['advance(ALL,x,y), retreat(ALL), moveTo(id,x,y), holdPosition(id), retreatUnit(id), resupply(id)','Rally, pull back, move precisely, hold, return or refill. Orders persist.'],
       ['attackUnit(id,targetId), follow(id,allyId), setFormation(ids,LINE)','Focus a visible target, follow a friendly unit or arrange by ordered IDs. Shapes LINE, COLUMN, WEDGE and SPREAD.'],
@@ -12123,6 +12245,8 @@ const Handbook={
     ['个体差异','默认每局独立生成行为种子。士兵自主行军步速在标称值上下 2.5% 内周期变化，自主站位每轴最多偏移 4，机枪兵首次开火准备时间最多偏移 2 帧。自动选敌时对评分相近的目标有轻微偏好。属性、连射间隔和射程固定，指定攻击目标、精确移动和停火指令仍优先执行。'],
     ['机枪兵 GUNNER','造价 10，训练 0.8 秒，耐久 160，移速 39，射程 164。携弹 48 发，每 0.8 秒一轮 6 连射，逐发消耗，间隔 2 帧，每发伤害 4。每发检查射界与射程。'],
     ['补给兵 SUPPLY','造价 14，训练 1.2 秒，耐久 130，移速 55。只用手枪自卫，携弹 12 发，射程 76，每秒一发，伤害 7。另携 144 发机枪弹。两种枪都不能穿透掩体。'],
+    ['工兵 ENGINEER','造价 20，训练 1.6 秒，耐久 140，移速 48，视野 152。只有手枪，12 发，射程 76，每秒一发，伤害 7。十字圆点显示手枪弹量，弹尽自动回基地装填。'],
+    ['协同维修','工兵默认在家待修。距己方存活机枪塔或基地中心 64 内且无遮挡，每人每 0.2 秒修复 1 点耐久并消耗 1 资金。多人叠加，按实际修复量付费，资金不足暂停。满血不扣款，已摧毁的建筑不能复活。'],
     ['弹药标记','圆内填充高度代表剩余弹量，满弹为实心，耗尽为空心，开枪时短暂变亮。机枪兵显示自身弹药（蓝方青色，橙方橙色），补给兵显示可送出的机枪弹（蓝方绿色，橙方黄色）。悬停补给兵可另查手枪余弹。'],
     ['送弹','机枪兵余弹不超过 24 时，补给兵会前往送弹。距离 48 以内且无遮挡时，每次最多转交 24 发，间隔至少 0.4 秒。绿色短线表示送弹。'],
     ['返程','货物或手枪弹用完，补给兵自动回己方基地。弹尽的机枪兵寻找 185 内的补给兵，找不到或等待 4 秒仍未获补给则自行回基地。进入基地中心 96 以内连续装填 1.5 秒后补满并恢复任务。返程装填期间停火。据点不补弹。'],
@@ -12132,9 +12256,9 @@ const Handbook={
   reference:[
     ['编制与生产',[
       ['league(200);','可选。双方必须同规模。标准局各 1500 资金和 120 人上限，默认 108 名机枪兵、12 名补给兵。大规模各 2500 资金和 200 人上限，默认 180 名机枪兵、20 名补给兵。'],
-      ['muster(GUNNER, TOP, 36);','可选。只要写一条 muster，所有开局兵力都要自己声明。仅 GUNNER 和 SUPPLY 可用，路线 TOP、MID、BOTTOM。按声明顺序从前向后部署，单路位置有限。双方兵种属性固定。'],
+      ['muster(GUNNER, TOP, 36);','可选。只要写一条 muster，所有开局兵力都要自己声明。可用 GUNNER、SUPPLY、ENGINEER，路线 TOP、MID、BOTTOM。按声明顺序从前向后部署，单路位置有限。双方兵种属性固定。'],
       ['deploy(SUPPLY, MID);','每轮接受第一条可执行订单。立即扣款并占名额，队列最多 4 人，依次训练。阵亡释放名额，不退款。'],
-      ['quote(GUNNER) / quote(SUPPLY)','可读 cost,buildTime（本图实际秒数）,damage,hp,range,pace,vision,reloadTime,ammo 等。']
+      ['quote(GUNNER) / quote(SUPPLY) / quote(ENGINEER)','可读 cost,buildTime（本图实际秒数）,damage,hp,range,pace,vision,reloadTime,ammo 等。']
     ]],
     ['命名分组与单兵控制',[
       ['createGroup("先锋", 12, GUNNER, TOP)','按人数编组。兵种与出生路线可省略，默认 ALL 和任意路线。优先保留符合条件的原成员，按 myUnits 顺序从未分组的士兵中补足，人数不足时只编入可用士兵。重复下令可补入新兵或缩编。'],
@@ -12145,6 +12269,8 @@ const Handbook={
       ['事件函数内示例','createGroup("突击队", 12, GUNNER); attack("突击队", BASE); setStance("突击队", ASSAULT); const squad = group("突击队"); if (squad.length && squad[0].ammo === 0) resupply(squad[0].id);']
     ]],
     ['指挥与自主行动',[
+      ['repair(ENGINEER, AUTO)','可指定单兵 ID、组名、兵种或 ALL，只影响工兵。自动模式优先修受损基地，再找最近的受损塔。repair(id, BASE) 驻守基地，repair(ENGINEER, myTowers[0].id) 驻守指定塔，先检查塔是否存在。塔被毁后自动转修。'],
+      ['维修调度','出场默认自动维修。defend(ENGINEER, BASE) 也启用自动维修。其他移动或攻击任务会中断维修，可用 holdPosition(ENGINEER) 暂停支出，repair(ENGINEER) 恢复。可响应 onTowerDamaged、onBaseDamaged，检查 funds。己方士兵 repairId 为当前维修目标 ID 或 0。quote(ENGINEER) 提供 repairRange、repairRate（每秒）、repairCost（每点）。'],
       ['attack(ALL, TOP, MID), defend(GUNNER, BASE)','第一参为 ALL、兵种、组名或单兵 ID，第二参为路线、BASE 或 ENEMY。第三参可选，按出生路线筛选。attack 夺点后向敌方基地推进，defend 留守目标。BASE 分别指敌方和己方基地。'],
       ['advance(ALL,x,y), retreat(ALL)','调往指定位置或撤回己方基地。命令持续生效，同一士兵的冲突按优先级处理。新兵需要重新下达分组命令。'],
       ['setStance(兵种或单位ID, 姿态, 可选原路线)','也可对 ALL 使用。BALANCED 均衡，CAUTIOUS 提前找掩护，ASSAULT 优先推进，MANUAL 关闭自主调动。送弹范围内仍能交付，弹尽仍会补给。'],
@@ -12158,7 +12284,7 @@ const Handbook={
     ['只读战场数据 · 数值',[
       ['time, funds, capacity, income','已过秒数、资金、可用名额、每秒收入'],
       ['baseHP, enemyBaseHP, posts, enemyPosts','双方基地剩余耐久、各自占领据点数'],
-      ['units, enemyUnits, gunners, enemyGunners, carriers, enemyCarriers','双方总人数、机枪兵人数、补给兵人数。敌军仅统计可见目标'],
+      ['units, enemyUnits, gunners, enemyGunners, carriers, enemyCarriers, engineers, enemyEngineers','双方总人数、机枪兵人数、补给兵人数、工兵人数。敌军仅统计可见目标'],
       ['lowAmmo, emptyAmmo, cargo, returning','己方余弹 ≤24 的机枪兵人数（含空弹）、空弹机枪兵人数、剩余携行机枪弹总量、返程或装填人数'],
       ['frontX, frontY','己方最前方单位坐标']
     ]],
@@ -12255,22 +12381,22 @@ registerGame({
   summary:p=>(Locale.en?"Opening  ":"开局 ")+p.plan.total+' / '+(p.large?200:120)+(Locale.en?" units · Cost  ":" 人 · 花费 ")+p.plan.cost+' / '+(p.large?2500:1500)+(Locale.en?" · Balance  ":" · 余额 ")+((p.large?2500:1500)-p.plan.cost),
   previewTicks:182,inspect:Paint.inspectArmy,camera:true,
   report:BattleReport,meter:p=>p.baseHP/p.baseMax*100,metric:(Locale.en?"Base HP":"基地耐久"),
-  detail:p=>(Locale.en?"Units  ":"部队 ")+p.units+'/'+p.limit+(Locale.en?"  Towers  ":"　塔 ")+p.towers+(Locale.en?"  Supply  ":"　补给兵 ")+p.carriers+(Locale.en?"  Low ammo  ":"　缺弹 ")+p.lowAmmo+(Locale.en?"  Funds  ":"　资金 ")+p.funds+'　'+p.phase,
-  strategyCheck:(Locale.en?"Use only  GUNNER  gunners  SUPPLY  supply units with fixed stats. Check your budget, training times, ammo and cover. Adapt to intelligence, resources and losses. Use  phase  for transitions and , note  for reasoning. Verify alerts against current observations.":"仅可使用 GUNNER 机枪兵和 SUPPLY 补给兵，双方属性固定。检查编制、增援工期与携弹量，注意掩体和补给距离。根据缺弹、损失和侦察改变攻防，用 phase 标记阶段、note 说明调兵理由。区域事件可能滞后，先核对当前战力，避免失联后盲目追击。"),
+  detail:p=>(Locale.en?"Units  ":"部队 ")+p.units+'/'+p.limit+(Locale.en?"  Towers  ":"　塔 ")+p.towers+(Locale.en?"  Supply  ":"　补给兵 ")+p.carriers+(p.engineers?(Locale.en?"  Engineer ":"　工兵 ")+p.engineers:'')+(Locale.en?"  Low ammo  ":"　缺弹 ")+p.lowAmmo+(Locale.en?"  Funds  ":"　资金 ")+p.funds+'　'+p.phase,
+  strategyCheck:(Locale.en?"Use only  GUNNER, SUPPLY  and  ENGINEER,  with fixed stats. Check your budget, training times, ammo and cover. Adapt to intelligence, resources and losses. Use  phase  for transitions and , note  for reasoning. Verify alerts against current observations.":"仅可使用 GUNNER、SUPPLY 和 ENGINEER，双方属性固定。检查编制、增援工期与携弹量，注意掩体和补给距离。根据缺弹、损失和侦察改变攻防，用 phase 标记阶段、note 说明调兵理由。区域事件可能滞后，先核对当前战力，避免失联后盲目追击。"),
   strategyNotes:()=>[
     (Locale.en?"Blue base  (165,405), Orange base  (1275,405). A / TOP, B / MID, C / BOTTOM  centers  (720,182), (720,405), (720,628), radius  ":"蓝方基地在 (165,405)，橙方基地在 (1275,405)。A / TOP、B / MID、C / BOTTOM 中心依次为 (720,182)、(720,405)、(720,628)，半径 ")+RTS.postRadius+(Locale.en?". Contested capture resets progress. The previous owner keeps earning until ownership changes.":"。中断独占重置进度，易主前原占领方继续收款。"),
-    (Locale.en?"Gunner vision  212, Supply vision  152. Vision is shared within each team. Enemy counts include only visible troops. Cover blocks all gunfire. No friendly fire.":"机枪兵视野 212，补给兵视野 152。双方共享各自队友的视野。敌方数量仅含可见士兵。手枪与机枪都受掩体阻挡，无友伤。")
+    (Locale.en?"Gunner vision  212, Supplier and engineer vision  152. Vision is shared within each team. Enemy counts include only visible troops. Cover blocks all gunfire. No friendly fire.":"机枪兵视野 212，补给兵与工兵视野 152。双方共享各自队友的视野。敌方数量仅含可见士兵。手枪与机枪都受掩体阻挡，无友伤。")
   ],
   starter:{intro:(Locale.en?"Standard match, each side gets  1500  funds and a  120  unit cap. Each lane starts with  36  gunners, 4  supply units, leaving  252  funds for reinforcements.":"标准局双方各有 1500 资金和 120 人上限。默认每路 36 名机枪兵、4 名补给兵，余下 252 资金用于增援。"),
     code:Tactics.drill,tip:(Locale.en?"Command lanes, groups or individuals. Both sides must select the same match size.":"可调动整路部队，也可逐人下令。两侧须使用相同规模才能开赛。")},
-  tip:(Locale.en?"Eliminate all enemy towers before attacking the base. Cyan and orange dots are gunners, green and yellow are suppliers. Fill shows MG ammo. A flash means firing. Green lines mark deliveries. Low ammo means at most  24  rounds remaining.A, B, C  provide income and increase base damage. Hover to inspect, click to pin, scroll to zoom and drag to pan.":"先拆掉对方全部机枪塔，再摧毁基地。蓝方机枪兵为青色，补给兵为绿色。橙方机枪兵为橙色，补给兵为黄色。圆内填充高度表示剩余机枪弹，空心表示已耗尽。开枪时短暂变亮，绿色连线表示送弹。缺弹统计剩余弹药不超过 24 发的机枪兵。A、B、C 提供资金并提高攻城伤害。悬停士兵或兵团标注查看决策，点选固定，滚轮缩放，拖动平移。"),
+  tip:(Locale.en?"Dots with crosses are engineers. Moving green crosses show active repairs. ":"十字圆点是工兵，维修时出现绿色十字光点。")+(Locale.en?"Eliminate all enemy towers before attacking the base. Cyan and orange dots are gunners, green and yellow are suppliers. Fill shows MG ammo. A flash means firing. Green lines mark deliveries. Low ammo means at most  24  rounds remaining.A, B, C  provide income and increase base damage. Hover to inspect, click to pin, scroll to zoom and drag to pan.":"先拆掉对方全部机枪塔，再摧毁基地。蓝方机枪兵为青色，补给兵为绿色。橙方机枪兵为橙色，补给兵为黄色。圆内填充高度表示剩余机枪弹，空心表示已耗尽。开枪时短暂变亮，绿色连线表示送弹。缺弹统计剩余弹药不超过 24 发的机枪兵。A、B、C 提供资金并提高攻城伤害。悬停士兵或兵团标注查看决策，点选固定，滚轮缩放，拖动平移。"),
   table:()=>(Locale.en?"<h3>Unit stats</h3><div class=\"dataWrap\"><table><thead><tr><th>Unit</th><th>Cost</th><th>HP</th><th>Damage</th><th>Range</th><th>Ammo</th><th>Speed</th></tr></thead><tbody>":"<h3>步兵参数</h3><div class=\"dataWrap\"><table><thead><tr><th>兵种</th><th>造价</th><th>耐久</th><th>单发伤害</th><th>射程</th><th>弹药</th><th>移速</th></tr></thead><tbody>")+
     Object.values(BattleOps.book).map(u=>'<tr>'+[u.name,u.cost,u.hp,u.damage,u.range,u.ammo,u.pace].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+
     '</tbody></table></div>'+Handbook.combat.map(([title,body])=>'<p><b>'+title+'</b>　'+body+'</p>').join(''),
   presets:[
     {name:(Locale.en?"Flank pressure":"两翼压制"),code:Tactics.flank},{name:(Locale.en?"Three-lane defense":"三线布防"),code:Tactics.line},
     {name:(Locale.en?"Flank pressure · 200":"两翼压制 · 200"),code:Tactics.mass},{name:(Locale.en?"Three-lane defense · 200":"三线布防 · 200"),code:Tactics.reserve},
-    {name:(Locale.en?"Mid breakthrough":"中路突破"),code:Tactics.siege},{name:(Locale.en?"Basic orders":"基础调度"),code:Tactics.drill},{name:(Locale.en?"Squad command":"分组作战"),code:Tactics.groups},{name:(Locale.en?"Adaptive reserve":"态势增援"),code:Tactics.aware},{name:(Locale.en?"Cover advance":"掩体推进"),code:Tactics.cover}
+    {name:(Locale.en?"Mid breakthrough":"中路突破"),code:Tactics.siege},{name:(Locale.en?"Basic orders":"基础调度"),code:Tactics.drill},{name:(Locale.en?"Squad command":"分组作战"),code:Tactics.groups},{name:(Locale.en?"Adaptive reserve":"态势增援"),code:Tactics.aware},{name:(Locale.en?"Cover advance":"掩体推进"),code:Tactics.cover},{name:(Locale.en?"Fortification defense":"工事防卫"),code:Tactics.engineering}
   ],reference:Handbook.reference
 });
 
@@ -12408,13 +12534,15 @@ const Mechanics=(()=>{
     ['02  Territory and resources',[
       ['A, B and C','Hold the top, middle or bottom post uncontested for one second. A contested or empty post resets capture progress. The old owner keeps earning until ownership changes.'],
       ['Income','Earn 14 per second, or 20 with boosted income, plus 4 per owned post. Posts also increase damage against the base. Points are for review only.'],
+      ['Engineers','Use Fortification defense to try four engineers. A cross marks each pistol-only engineer. Each costs 20 and restores 5 HP/s within 64 of an unobstructed allied tower or base. Four can restore 20 HP/s for 20 credits/s. They stop at full HP or when funds run out. Destroyed structures cannot be rebuilt.'],
+      ['Budget utilization','Compare spending against the opening budget plus income. Post-opening utilization compares reinforcement and repair costs against funds left after the initial roster plus income. A dash means no funds were available. Spending more does not guarantee victory.'],
       ['Training','Standard starts with 1,500 credits and 120 slots. Large starts with 2,500 and 200. Opening troops cost money. Up to four reinforcements train in order. Each reserves a slot and costs credits immediately. Fast training uses two thirds of normal time rounded up to the next decision round.']
     ]],
     ['03  Weapons and logistics',Handbook.combat],
     ['04  Who makes the decisions?',[
       ['Commander','Orders persist until replaced. Per-unit orders normally beat group orders, which beat team orders. Script priority can override this. Movement, stance, fire, cover and formation compete separately.'],
       ['Soldiers','Gunners can shoot on the move. They choose targets, avoid fire and peek if they can reach cover and a firing position. Cover only blocks intersecting rays. Suppliers prioritize deliveries.'],
-      ['Information','Gunners see 212 units, suppliers 152. Allies share vision. The base radar sees through cover out to 300. A lost contact is retained for 12 seconds, with no live updates.'],
+      ['Information','Gunners see 212 units, suppliers and engineers 152. Allies share vision. The base radar sees through cover out to 300. A lost contact is retained for 12 seconds, with no live updates.'],
       ['Spectating','Use Orders and hover or pin a unit to inspect its mission, action and source. Zoom with the wheel or pinch. Read the decision chains in a report to see which callback issued an order.']
     ]],
     ['05  When do events arrive?',[
@@ -12433,13 +12561,15 @@ const Mechanics=(()=>{
     ['02　据点、收入与兵力',[
       ['A、B、C 有什么用','依次对应上、中、下路据点。只有一方在圈内连续驻留 1 秒才能占领。双方同时在场或全部离开会重置进度。易手前，原占领方仍获得收入。'],
       ['资金与攻城','基础收入每秒 14，加速补给时为 20。每占一处，每秒多 4 资金，还能提高对基地的伤害。击杀和占点积分仅供复盘。'],
+      ['工兵与维修','选择「工事防卫」模板可体验四名工兵。带十字的圆点是工兵，每人造价 20，只配手枪。距离己方基地或机枪塔中心 64 内且无遮挡时，每人每秒修复 5 点，每点花费 1 资金。四人协作每秒最多修复 20 点。资金不足暂停，满血停修，摧毁后无法重建。'],
+      ['经济利用率','总支出 ÷（开局预算＋新增收入）。开局后资金利用率只看（增援开销＋维修开销）÷（开局余额＋新增收入）。无可用资金时显示横线。高利用率只说明投入比例高，还要结合战损和修复量判断效果。'],
       ['为什么不能无限出兵','标准局每方 1500 资金、120 个名额，大规模局 2500 资金、200 个名额。开局配兵也扣款。增援排队时立即扣款并占用名额，最多排 4 人，依次训练。快速动员工期乘 2/3，向上取整到 0.2 秒。']
     ]],
     ['03　武器、掩体与后勤',Handbook.combat],
     ['04　谁在做决定',[
       ['指挥层','指令持续生效。默认单兵指令优先于兵团，兵团优先于全军或兵种。脚本可以调整优先级。移动、姿态、开火、掩体和队形各自判断冲突。'],
       ['单兵层','机枪兵可边走边打。自主行动时会分配目标，受威胁时寻找能挡住来火且有探身射界的位置。掩体只挡穿过它的射线，侧翼仍可命中。补给兵优先送弹。'],
-      ['情报层','机枪兵视野 212，补给兵 152。友军共享所见，基地 300 范围内的雷达能穿透掩体。失联后保留 12 秒旧情报，期间看不到实时位置。'],
+      ['情报层','机枪兵视野 212，补给兵和工兵 152。友军共享所见，基地 300 范围内的雷达能穿透掩体。失联后保留 12 秒旧情报，期间看不到实时位置。'],
       ['观战与复盘','打开决策标注，悬停或点击士兵可看任务、当前动作和来源。滚轮或双指缩放。战报里的决策链可追查触发事件与指令行号。']
     ]],
     ['05　从观察到下令',[
@@ -12743,6 +12873,8 @@ reloadResources();
       <div>${teamName(1)}<small>${esc(right.strategyName)}</small><b class="a1">${right.baseHP??right.score}</b></div></div>
       <div class="muted">${r.game==='rts'?(Locale.en?"Base HP remaining  /  ":"双方基地剩余耐久　/　"):''}${game.title}　/　${room.rule.name}　/　${Locale.en?"Map seed":"地图种子"} ${seedText(room.seed)}　/　${Locale.en?"Behavior seed":"行为种子"} ${r.behaviorSeed}</div>
       <div class="chainSummary">${r.teams.map((v,i)=>`<span class="a${i}">${Object.values(v.events.counts).reduce((n,k)=>n+k,0)} ${Locale.en?"callbacks":"次响应"} · ${v.events.stopped} ${Locale.en?"stopped":"次中止"}</span>`).join((Locale.en?"<b>Event dispatch</b>":"<b>事件调度</b>"))}</div>
+      <table>${game.report.economyRows(r.teams)}</table>
+      <small class="fundNote">${Locale.en?"Spent":"已用资金"} / ${Locale.en?"Available. Post-opening figures exclude the initial roster from both spending and available funds.":"可用资金。开局后只算增援与维修，分母扣除开局配兵费用。"}</small>
       <table>${stats}</table>
       <div class="insights">${r.teams.map((v,i)=>`<p>${teamName(i)}${esc(v.advice[0]||(Locale.en?"See the full report for details.":"查看详细战报以分析策略。"))}</p>`).join('')}</div>
       <small>${Locale.en?"Includes decision chains, timeline, metrics and line numbers. Source code stays private.":"导出包含事件决策链、对局时间线、双方统计与指令行号，不含策略源码。"}</small>`,
@@ -13047,7 +13179,7 @@ reloadResources();
         controls();return lobby();
       }
       results.push({seed,behaviorSeed,rule:s.rule.extra,blue:order[0],winner:s.winner<0?-1:order[s.winner],seconds:+(s.tick/RTS.hz).toFixed(2),
-        players:order.map(j=>({hp:s.bases[j].hp,funds:s.players[j].funds,...s.players[j].stats,...s.players[j].metrics}))});
+        players:order.map(j=>({hp:s.bases[j].hp,economy:game.report.economy(s.rule.budget,s.players[j].stats,s.players[j].metrics.repairCost),funds:s.players[j].funds,...s.players[j].stats,...s.players[j].metrics}))});
     }
     const wins=sides.map(i=>results.filter(r=>r.winner===i).length);
     const data={apiVersion:EventCatalog.version,teams:teams.slice(),strategies:files.map(f=>f.name),files:files.map(f=>f.file),limit:files[0].program.large?200:120,wins,draws:6-wins[0]-wins[1],results};

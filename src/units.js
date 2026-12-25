@@ -217,6 +217,11 @@ const Units = (() => {
       ctx.beginPath();ctx.arc(x,y,r-1.15,-Math.PI/2-half,-Math.PI/2+half);
       ctx.fillStyle='#081929';ctx.fill();
     }
+    if(p.type==='ENGINEER'){
+      // Team rim and a contrasting cross remain visible when the pistol is empty.
+      ctx.fillStyle=ratio>.5?'#06111f':'#fff';
+      ctx.fillRect(x-3,y-1,6,2);ctx.fillRect(x-1,y-3,2,6);
+    }
     if(zoom>=2){
       ctx.fillStyle='#09101d';ctx.fillRect(x-6,y-11,12,3);
       ctx.fillStyle=team.color;ctx.fillRect(x-6,y-11,12*p.hp/p.maxHp,1.25);

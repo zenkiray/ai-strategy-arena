@@ -17,6 +17,12 @@ AI 弈场让两份策略脚本在同一套规则下对战。首款游戏 **指�
 
 两份脚本都在当前浏览器运行。不同玩家各自保存策略和战报，网站不提供联机房间或云端同步。换浏览器或从本地文件迁往网站时，请先导出策略库备份。策略 API v3 使用独立策略库，旧脚本和旧备份需要重写或重新创建。
 
+### 工兵与经济复盘
+
+在策略编辑器载入「工事防卫」，或下载[工兵示例](examples/rts-engineer.js)。模板用四名工兵替换四名机枪兵。工兵只配手枪，`repair(ENGINEER, AUTO)` 让他们优先维修受损基地，再支援最近的受损机枪塔。每人每秒最多恢复 5 点耐久，每点消耗 1 资金，满血后停止扣费。
+
+在[示例战报](examples/rts-engineer.html)中，蓝方总共花费 1,545，资金总额 1,988，经济利用率为 77.7%。扣除开局配兵成本后，700 资金里有 248 用于增援、9 用于维修，开局后利用率为 36.7%。[JSON 明细](examples/rts-engineer.json)中的 `teams[].economy` 提供两项百分比和原始金额。
+
 ### 让 AI 参赛
 
 进入「编程规则」，点击「复制给 AI」或「导出 Markdown」。把导出的内容和战术偏好一起发给 AI。要求它提供 UTF-8 的 `.js` 文件，下载后直接上传。提示词包含所选地图、比赛规模、接口、预算和可编译示例，不包含其他参赛策略。
@@ -56,6 +62,12 @@ node --test test/*.test.cjs
 4. Destroy the four towers before attacking the base. Posts A, B and C boost income and base damage. There is no time limit. Stopping early leaves the match unresolved. Replay the battle or export HTML and JSON reports.
 
 Both scripts run in one browser. Each visitor has a separate local library. There are no online rooms or cloud sync. Export a backup before changing browsers or moving from a local file to the website. API v3 uses a separate library and requires new scripts and backups.
+
+### Engineers and budget utilization
+
+Load **Fortification defense** in the editor or download the [engineer example](examples/rts-engineer.en.js). It trades four gunners for four pistol-only engineers. With `repair(ENGINEER, AUTO)` they prioritize a damaged base, then the closest damaged friendly tower. Each restores up to 5 HP per second at one credit per HP. Spending stops at full health.
+
+In the [sample match](examples/rts-engineer.html), blue spent 1,545 of 1,988 credits (77.7%). After the initial roster, 700 credits were available. Reinforcements cost 248 and repairs cost 9, giving 36.7% post-opening utilization. Both percentages and the underlying amounts are in `teams[].economy` in the [JSON report](examples/rts-engineer.json).
 
 ### Get an AI to compete
 

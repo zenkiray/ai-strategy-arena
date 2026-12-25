@@ -96,12 +96,15 @@ try{
   assert.match(await p.innerText('#dialogBody'),/基地被摧毁/);
   for(const team of report.teams){
     assert.equal(team.stats['开局兵力'],120);
+    assert.equal(team.economy.remaining,team.stats['剩余资金']);
+    assert.equal(team.economy.utilizationPct,Math.round(team.stats['总支出']*1000/team.economy.available)/10);
+    assert((await p.innerText('#dialogBody')).includes(team.economy.utilizationPct.toFixed(1)+'%'));
     assert.equal(team.stats['峰值兵力'],120);
     assert.equal(team.stats['开局预算']+team.stats['新增收入'],team.stats['总支出']+team.stats['剩余资金']);
     assert.equal(team.forces.filter(u=>u.initial).length,2);
     assert(team.forces.filter(u=>u.initial).every(u=>u.shots>0 && u.directDamage>0));
     assert(team.metrics.supplies>0 && team.metrics.depotLoads>0);
-    assert.deepEqual(team.forces.map(u=>u.type),['GUNNER','SUPPLY']);
+    assert.deepEqual(team.forces.map(u=>u.type),['GUNNER','SUPPLY','ENGINEER']);
   }
   console.log('both teams >=50, seconds', report.both50Seconds,'events',report.timeline.length);
   await p.click('#replay');await p.click('#zoomIn');

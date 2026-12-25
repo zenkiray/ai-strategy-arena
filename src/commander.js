@@ -3,9 +3,9 @@
 const Commander=(()=>{
   const dispatcher=typeof BattleEvents==='undefined'?require('./events.js'):BattleEvents;
   const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
-  const constants='GUNNER SUPPLY FORT BASE ALL TOP MID BOTTOM ENEMY AUTO HOLD RETURN_FIRE LINE COLUMN WEDGE SPREAD BALANCED ASSAULT CAUTIOUS MANUAL PREFER OFF'.split(' ');
-  const sensors='time tick side seed funds income capacity deployReady baseHP enemyBaseHP units enemyUnits posts enemyPosts gunners enemyGunners carriers enemyCarriers lowAmmo emptyAmmo cargo returning frontX frontY enemyNearBase memory home enemyBase myTowers enemyTowers myUnits enemies objectives terrain queue contacts unitLimit'.split(' ');
-  const commands={createGroup:[2,3,4],setGroup:2,joinGroup:2,leaveGroup:1,disbandGroup:1,setStance:[2,3],deploy:2,attack:[2,3],defend:[2,3],retreat:1,advance:3,moveTo:3,attackUnit:2,holdPosition:1,follow:2,retreatUnit:1,setFormation:2,setFireMode:2,setCover:2,resupply:1,phase:1};
+  const constants='GUNNER SUPPLY ENGINEER FORT BASE ALL TOP MID BOTTOM ENEMY AUTO HOLD RETURN_FIRE LINE COLUMN WEDGE SPREAD BALANCED ASSAULT CAUTIOUS MANUAL PREFER OFF'.split(' ');
+  const sensors='time tick side seed funds income capacity deployReady baseHP enemyBaseHP units enemyUnits posts enemyPosts gunners enemyGunners carriers enemyCarriers engineers enemyEngineers lowAmmo emptyAmmo cargo returning frontX frontY enemyNearBase memory home enemyBase myTowers enemyTowers myUnits enemies objectives terrain queue contacts unitLimit'.split(' ');
+  const commands={createGroup:[2,3,4],setGroup:2,joinGroup:2,leaveGroup:1,disbandGroup:1,setStance:[2,3],deploy:2,attack:[2,3],defend:[2,3],retreat:1,advance:3,moveTo:3,attackUnit:2,holdPosition:1,follow:2,retreatUnit:1,setFormation:2,setFireMode:2,setCover:2,resupply:1,repair:[1,2],phase:1};
   const queries={...dispatcher.field.api,group:1,findCover:[2,3],distance:2,nearest:2,clearLine:4,nextStep:4,quote:1,random:0,byId:1};
   const math='min max abs sqrt sin cos tan atan2 hypot floor ceil round pow sign log exp'.split(' ');
   const valueSet=new Set([...constants,...sensors,'undefined','PI']);
@@ -42,7 +42,7 @@ const Commander=(()=>{
     if(n.type==='Literal'&&!n.regex&&!n.bigint)return check(n.value,l);
     if(n.type==='Identifier'&&constants.includes(n.name))return n.name;
     if(n.type==='UnaryExpression'&&n.operator==='-'&&n.argument.type==='Literal'&&typeof n.argument.value==='number')return check(-n.argument.value,l);
-    fail(l,'编制与规模只接受 GUNNER、SUPPLY、路线常量和数字');
+    fail(l,'编制与规模只接受 GUNNER、SUPPLY、ENGINEER、路线常量和数字');
   }
   function checkpoint(mem){
     let size=0;
@@ -86,7 +86,7 @@ const Commander=(()=>{
         if(call.arguments.length!==1||literal(call.arguments[0],l)!==200)fail(l,'大规模对局使用 league(200)');
         large=true;continue;
       }
-      if(name==='design')fail(l,'步兵对抗暂不支持自定义兵种，只可使用 GUNNER 和 SUPPLY');
+      if(name==='design')fail(l,'步兵对抗暂不支持自定义兵种，只可使用 GUNNER、SUPPLY 和 ENGINEER');
       if(name==='muster'){
         if(call.arguments.length!==3)fail(l,name+' 需要 3 个参数');
         const [a,b,c]=call.arguments.map(x=>literal(x,l));

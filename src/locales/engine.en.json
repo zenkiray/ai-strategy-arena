@@ -259,5 +259,16 @@
   "函数局部变量过多": "Too many locals",
   "每轮运算超过": "Operation budget exceeded ",
   "步，请缩小搜索范围": " steps. Reduce search scope",
-  "每轮临时存储超过": "Temporary storage limit"
+  "每轮临时存储超过": "Temporary storage limit",
+  "工兵": "Engineer",
+  "维修中": "Repairing",
+  "前往维修": "Moving to repair",
+  "等待维修资金": "Awaiting funds",
+  "驻守待修": "On standby",
+  "维修": "Repair",
+  "维修距离": "Repair range",
+  "每秒修复": "HP per second",
+  "工事防卫": "Fortification defense",
+  "补给兵与工兵视野": "Supplier and engineer vision ",
+  "十字圆点是工兵，维修时出现绿色十字光点。": "Dots with crosses are engineers. Moving green crosses show active repairs. "
 }

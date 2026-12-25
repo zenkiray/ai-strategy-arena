@@ -19,6 +19,8 @@ const Handbook={
     ['个体差异','默认每局独立生成行为种子。士兵自主行军步速在标称值上下 2.5% 内周期变化，自主站位每轴最多偏移 4，机枪兵首次开火准备时间最多偏移 2 帧。自动选敌时对评分相近的目标有轻微偏好。属性、连射间隔和射程固定，指定攻击目标、精确移动和停火指令仍优先执行。'],
     ['机枪兵 GUNNER','造价 10，训练 0.8 秒，耐久 160，移速 39，射程 164。携弹 48 发，每 0.8 秒一轮 6 连射，逐发消耗，间隔 2 帧，每发伤害 4。每发检查射界与射程。'],
     ['补给兵 SUPPLY','造价 14，训练 1.2 秒，耐久 130，移速 55。只用手枪自卫，携弹 12 发，射程 76，每秒一发，伤害 7。另携 144 发机枪弹。两种枪都不能穿透掩体。'],
+    ['工兵 ENGINEER','造价 20，训练 1.6 秒，耐久 140，移速 48，视野 152。只有手枪，12 发，射程 76，每秒一发，伤害 7。十字圆点显示手枪弹量，弹尽自动回基地装填。'],
+    ['协同维修','工兵默认在家待修。距己方存活机枪塔或基地中心 64 内且无遮挡，每人每 0.2 秒修复 1 点耐久并消耗 1 资金。多人叠加，按实际修复量付费，资金不足暂停。满血不扣款，已摧毁的建筑不能复活。'],
     ['弹药标记','圆内填充高度代表剩余弹量，满弹为实心，耗尽为空心，开枪时短暂变亮。机枪兵显示自身弹药（蓝方青色，橙方橙色），补给兵显示可送出的机枪弹（蓝方绿色，橙方黄色）。悬停补给兵可另查手枪余弹。'],
     ['送弹','机枪兵余弹不超过 24 时，补给兵会前往送弹。距离 48 以内且无遮挡时，每次最多转交 24 发，间隔至少 0.4 秒。绿色短线表示送弹。'],
     ['返程','货物或手枪弹用完，补给兵自动回己方基地。弹尽的机枪兵寻找 185 内的补给兵，找不到或等待 4 秒仍未获补给则自行回基地。进入基地中心 96 以内连续装填 1.5 秒后补满并恢复任务。返程装填期间停火。据点不补弹。'],
@@ -28,9 +30,9 @@ const Handbook={
   reference:[
     ['编制与生产',[
       ['league(200);','可选。双方必须同规模。标准局各 1500 资金和 120 人上限，默认 108 名机枪兵、12 名补给兵。大规模各 2500 资金和 200 人上限，默认 180 名机枪兵、20 名补给兵。'],
-      ['muster(GUNNER, TOP, 36);','可选。只要写一条 muster，所有开局兵力都要自己声明。仅 GUNNER 和 SUPPLY 可用，路线 TOP、MID、BOTTOM。按声明顺序从前向后部署，单路位置有限。双方兵种属性固定。'],
+      ['muster(GUNNER, TOP, 36);','可选。只要写一条 muster，所有开局兵力都要自己声明。可用 GUNNER、SUPPLY、ENGINEER，路线 TOP、MID、BOTTOM。按声明顺序从前向后部署，单路位置有限。双方兵种属性固定。'],
       ['deploy(SUPPLY, MID);','每轮接受第一条可执行订单。立即扣款并占名额，队列最多 4 人，依次训练。阵亡释放名额，不退款。'],
-      ['quote(GUNNER) / quote(SUPPLY)','可读 cost,buildTime（本图实际秒数）,damage,hp,range,pace,vision,reloadTime,ammo 等。']
+      ['quote(GUNNER) / quote(SUPPLY) / quote(ENGINEER)','可读 cost,buildTime（本图实际秒数）,damage,hp,range,pace,vision,reloadTime,ammo 等。']
     ]],
     ['命名分组与单兵控制',[
       ['createGroup("先锋", 12, GUNNER, TOP)','按人数编组。兵种与出生路线可省略，默认 ALL 和任意路线。优先保留符合条件的原成员，按 myUnits 顺序从未分组的士兵中补足，人数不足时只编入可用士兵。重复下令可补入新兵或缩编。'],
@@ -41,6 +43,8 @@ const Handbook={
       ['事件函数内示例','createGroup("突击队", 12, GUNNER); attack("突击队", BASE); setStance("突击队", ASSAULT); const squad = group("突击队"); if (squad.length && squad[0].ammo === 0) resupply(squad[0].id);']
     ]],
     ['指挥与自主行动',[
+      ['repair(ENGINEER, AUTO)','可指定单兵 ID、组名、兵种或 ALL，只影响工兵。自动模式优先修受损基地，再找最近的受损塔。repair(id, BASE) 驻守基地，repair(ENGINEER, myTowers[0].id) 驻守指定塔，先检查塔是否存在。塔被毁后自动转修。'],
+      ['维修调度','出场默认自动维修。defend(ENGINEER, BASE) 也启用自动维修。其他移动或攻击任务会中断维修，可用 holdPosition(ENGINEER) 暂停支出，repair(ENGINEER) 恢复。可响应 onTowerDamaged、onBaseDamaged，检查 funds。己方士兵 repairId 为当前维修目标 ID 或 0。quote(ENGINEER) 提供 repairRange、repairRate（每秒）、repairCost（每点）。'],
       ['attack(ALL, TOP, MID), defend(GUNNER, BASE)','第一参为 ALL、兵种、组名或单兵 ID，第二参为路线、BASE 或 ENEMY。第三参可选，按出生路线筛选。attack 夺点后向敌方基地推进，defend 留守目标。BASE 分别指敌方和己方基地。'],
       ['advance(ALL,x,y), retreat(ALL)','调往指定位置或撤回己方基地。命令持续生效，同一士兵的冲突按优先级处理。新兵需要重新下达分组命令。'],
       ['setStance(兵种或单位ID, 姿态, 可选原路线)','也可对 ALL 使用。BALANCED 均衡，CAUTIOUS 提前找掩护，ASSAULT 优先推进，MANUAL 关闭自主调动。送弹范围内仍能交付，弹尽仍会补给。'],
@@ -54,7 +58,7 @@ const Handbook={
     ['只读战场数据 · 数值',[
       ['time, funds, capacity, income','已过秒数、资金、可用名额、每秒收入'],
       ['baseHP, enemyBaseHP, posts, enemyPosts','双方基地剩余耐久、各自占领据点数'],
-      ['units, enemyUnits, gunners, enemyGunners, carriers, enemyCarriers','双方总人数、机枪兵人数、补给兵人数。敌军仅统计可见目标'],
+      ['units, enemyUnits, gunners, enemyGunners, carriers, enemyCarriers, engineers, enemyEngineers','双方总人数、机枪兵人数、补给兵人数、工兵人数。敌军仅统计可见目标'],
       ['lowAmmo, emptyAmmo, cargo, returning','己方余弹 ≤24 的机枪兵人数（含空弹）、空弹机枪兵人数、剩余携行机枪弹总量、返程或装填人数'],
       ['frontX, frontY','己方最前方单位坐标']
     ]],

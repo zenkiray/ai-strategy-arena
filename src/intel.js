@@ -44,7 +44,7 @@ const FieldIntel=(()=>{
   }
   function power(u){
     if(!u.ammo||u.reloading||u.fireMode==='HOLD'||u.returning)return 0;
-    const burst=u.type==='SUPPLY'?1:Math.min(u.ammo,6);
+    const burst=u.type==='SUPPLY'||u.type==='ENGINEER'?1:Math.min(u.ammo,6);
     return u.damage*burst/u.reloadTime;
   }
   // Integrate exposure along edges instead of choosing a safe endpoint only.

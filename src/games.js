@@ -11,21 +11,21 @@ registerGame({
   summary:p=>'开局 '+p.plan.total+' / '+(p.large?200:120)+' 人 · 花费 '+p.plan.cost+' / '+(p.large?2500:1500)+' · 余额 '+((p.large?2500:1500)-p.plan.cost),
   previewTicks:182,inspect:Paint.inspectArmy,camera:true,
   report:BattleReport,meter:p=>p.baseHP/p.baseMax*100,metric:'基地耐久',
-  detail:p=>'部队 '+p.units+'/'+p.limit+'　塔 '+p.towers+'　补给兵 '+p.carriers+'　缺弹 '+p.lowAmmo+'　资金 '+p.funds+'　'+p.phase,
-  strategyCheck:'仅可使用 GUNNER 机枪兵和 SUPPLY 补给兵，双方属性固定。检查编制、增援工期与携弹量，注意掩体和补给距离。根据缺弹、损失和侦察改变攻防，用 phase 标记阶段、note 说明调兵理由。区域事件可能滞后，先核对当前战力，避免失联后盲目追击。',
+  detail:p=>'部队 '+p.units+'/'+p.limit+'　塔 '+p.towers+'　补给兵 '+p.carriers+(p.engineers?'　工兵 '+p.engineers:'')+'　缺弹 '+p.lowAmmo+'　资金 '+p.funds+'　'+p.phase,
+  strategyCheck:'仅可使用 GUNNER、SUPPLY 和 ENGINEER，双方属性固定。检查编制、增援工期与携弹量，注意掩体和补给距离。根据缺弹、损失和侦察改变攻防，用 phase 标记阶段、note 说明调兵理由。区域事件可能滞后，先核对当前战力，避免失联后盲目追击。',
   strategyNotes:()=>[
     '蓝方基地在 (165,405)，橙方基地在 (1275,405)。A / TOP、B / MID、C / BOTTOM 中心依次为 (720,182)、(720,405)、(720,628)，半径 '+RTS.postRadius+'。中断独占重置进度，易主前原占领方继续收款。',
-    '机枪兵视野 212，补给兵视野 152。双方共享各自队友的视野。敌方数量仅含可见士兵。手枪与机枪都受掩体阻挡，无友伤。'
+    '机枪兵视野 212，补给兵与工兵视野 152。双方共享各自队友的视野。敌方数量仅含可见士兵。手枪与机枪都受掩体阻挡，无友伤。'
   ],
   starter:{intro:'标准局双方各有 1500 资金和 120 人上限。默认每路 36 名机枪兵、4 名补给兵，余下 252 资金用于增援。',
     code:Tactics.drill,tip:'可调动整路部队，也可逐人下令。两侧须使用相同规模才能开赛。'},
-  tip:'先拆掉对方全部机枪塔，再摧毁基地。蓝方机枪兵为青色，补给兵为绿色。橙方机枪兵为橙色，补给兵为黄色。圆内填充高度表示剩余机枪弹，空心表示已耗尽。开枪时短暂变亮，绿色连线表示送弹。缺弹统计剩余弹药不超过 24 发的机枪兵。A、B、C 提供资金并提高攻城伤害。悬停士兵或兵团标注查看决策，点选固定，滚轮缩放，拖动平移。',
+  tip:'十字圆点是工兵，维修时出现绿色十字光点。'+'先拆掉对方全部机枪塔，再摧毁基地。蓝方机枪兵为青色，补给兵为绿色。橙方机枪兵为橙色，补给兵为黄色。圆内填充高度表示剩余机枪弹，空心表示已耗尽。开枪时短暂变亮，绿色连线表示送弹。缺弹统计剩余弹药不超过 24 发的机枪兵。A、B、C 提供资金并提高攻城伤害。悬停士兵或兵团标注查看决策，点选固定，滚轮缩放，拖动平移。',
   table:()=>'<h3>步兵参数</h3><div class="dataWrap"><table><thead><tr><th>兵种</th><th>造价</th><th>耐久</th><th>单发伤害</th><th>射程</th><th>弹药</th><th>移速</th></tr></thead><tbody>'+
     Object.values(BattleOps.book).map(u=>'<tr>'+[u.name,u.cost,u.hp,u.damage,u.range,u.ammo,u.pace].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+
     '</tbody></table></div>'+Handbook.combat.map(([title,body])=>'<p><b>'+title+'</b>　'+body+'</p>').join(''),
   presets:[
     {name:'两翼压制',code:Tactics.flank},{name:'三线布防',code:Tactics.line},
     {name:'两翼压制 · 200',code:Tactics.mass},{name:'三线布防 · 200',code:Tactics.reserve},
-    {name:'中路突破',code:Tactics.siege},{name:'基础调度',code:Tactics.drill},{name:'分组作战',code:Tactics.groups},{name:'态势增援',code:Tactics.aware},{name:'掩体推进',code:Tactics.cover}
+    {name:'中路突破',code:Tactics.siege},{name:'基础调度',code:Tactics.drill},{name:'分组作战',code:Tactics.groups},{name:'态势增援',code:Tactics.aware},{name:'掩体推进',code:Tactics.cover},{name:'工事防卫',code:Tactics.engineering}
   ],reference:Handbook.reference
 });

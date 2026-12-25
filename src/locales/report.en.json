@@ -127,5 +127,13 @@
   "不限时": "Untimed",
   "基地耐久变化": "Base HP over time",
   "得分走势": "Points over time",
-  "事件时间线": "Timeline"
+  "事件时间线": "Timeline",
+  "维修开销": "Repair cost",
+  "经济利用率": "Budget utilization",
+  "开局后资金利用率": "Post-opening utilization",
+  "基地修复耐久": "Base HP restored",
+  "机枪塔修复耐久": "Tower HP restored",
+  "已用资金": "Spent",
+  "可用资金。开局后只算增援与维修，分母扣除开局配兵费用。": "Available. Post-opening figures exclude the initial roster from both spending and available funds.",
+  "经济利用率为总支出占开局预算与新增收入之和的比例。开局后资金利用率扣除初始配兵，统计增援与维修支出。增援下单即扣款。": "Budget utilization divides total spending by starting funds plus income. Post-opening utilization excludes the opening roster from both totals. Reinforcements are charged when queued."
 }

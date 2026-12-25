@@ -70,7 +70,7 @@ const RTS = (() => {
       const {metrics,serial}=s.players[i];
       u.ai={stats:metrics,serial,variation:UnitAI.variation(s.behaviorSeed,i,serial)};u.action='MARCH';u.stance='BALANCED';
     }
-    u.order={name:'attack',args:[type,lane],line};
+    u.order=type==='ENGINEER'?{name:'repair',args:[type,'AUTO'],line}:{name:'attack',args:[type,lane],line};
     s.units.push(u);
     return u;
   }
@@ -163,7 +163,8 @@ const RTS = (() => {
     };
     if(s.v2){
       const g=a.own.filter(u=>u.type==='GUNNER'),h=b.own.filter(u=>u.type==='GUNNER');
-      return {...result,gunners:g.length,carriers:a.total-g.length,enemyGunners:h.length,enemyCarriers:b.total-h.length,
+      return {...result,gunners:g.length,carriers:a.own.filter(u=>u.type==='SUPPLY').length,enemyGunners:h.length,enemyCarriers:b.own.filter(u=>u.type==='SUPPLY').length,
+        engineers:a.own.filter(u=>u.type==='ENGINEER').length,enemyEngineers:b.own.filter(u=>u.type==='ENGINEER').length,
         lowAmmo:g.filter(u=>u.ammo<=24).length,emptyAmmo:g.filter(u=>!u.ammo).length,
         cargo:a.own.reduce((n,u)=>n+u.cargo,0),returning:a.own.filter(u=>u.ai.home).length};
     }
@@ -666,7 +667,7 @@ const RTS = (() => {
       posts:s.posts.map(p => ({...p})),
       players:s.players.map((p,i) => ({
         score:p.score,line:p.line,funds:p.funds,income:revenue(s,i),baseHP:s.bases[i].hp,baseMax:s.bases[i].maxHp,
-        ...(s.v2?{carriers:s.units.filter(u=>u.i===i&&u.type==='SUPPLY').length,
+        ...(s.v2?{engineers:s.units.filter(u=>u.i===i&&u.type==='ENGINEER').length,carriers:s.units.filter(u=>u.i===i&&u.type==='SUPPLY').length,
           lowAmmo:s.units.filter(u=>u.i===i&&u.type==='GUNNER'&&u.ammo<=24).length,
           cargo:s.units.reduce((n,u)=>n+(u.i===i?u.cargo:0),0),queue:p.queue.length,phase:p.phase,limit:s.rule.limit,visible:s.units.filter(u=>u.i!==i&&s.intel[i].has(u.id)).length,towers:s.forts.filter(f=>f.i===i).length}:{}),units:s.units.filter(u => u.i===i).length
       }))

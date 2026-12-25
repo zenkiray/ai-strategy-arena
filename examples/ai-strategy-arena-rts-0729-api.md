@@ -10,7 +10,7 @@
 摧毁敌方基地是唯一胜利条件。对战不限时，计时从零开始。只有双方基地同帧被摧毁才判平局。
 标准局双方各有 1500 资金和 120 人上限。默认每路 36 名机枪兵、4 名补给兵，余下 252 资金用于增援。
 蓝方基地在 (165,405)，橙方基地在 (1275,405)。A / TOP、B / MID、C / BOTTOM 中心依次为 (720,182)、(720,405)、(720,628)，半径 80。中断独占重置进度，易主前原占领方继续收款。
-机枪兵视野 212，补给兵视野 152。双方共享各自队友的视野。敌方数量仅含可见士兵。手枪与机枪都受掩体阻挡，无友伤。
+机枪兵视野 212，补给兵与工兵视野 152。双方共享各自队友的视野。敌方数量仅含可见士兵。手枪与机枪都受掩体阻挡，无友伤。
 
 ## 编写顺序
 
@@ -129,7 +129,7 @@
 
 ### 写给策略作者的速查表
 
-- `常量，直接使用，不加引号`　GUNNER、SUPPLY、FORT、BASE、ALL、TOP、MID、BOTTOM、ENEMY、AUTO、HOLD、RETURN_FIRE、LINE、COLUMN、WEDGE、SPREAD、BALANCED、ASSAULT、CAUTIOUS、MANUAL、PREFER、OFF。组名、阶段名、信号名和任务名用引号。地图左右镜像，建议从 home 和 enemyBase 推导方向。
+- `常量，直接使用，不加引号`　GUNNER、SUPPLY、ENGINEER、FORT、BASE、ALL、TOP、MID、BOTTOM、ENEMY、AUTO、HOLD、RETURN_FIRE、LINE、COLUMN、WEDGE、SPREAD、BALANCED、ASSAULT、CAUTIOUS、MANUAL、PREFER、OFF。组名、阶段名、信号名和任务名用引号。地图左右镜像，建议从 home 和 enemyBase 推导方向。
 - `读写边界`　全局数据都是快照。仅 memory、自己创建的对象和数组可写。不要直接修改 myUnits、group() 的返回值或事件参数。未赋值字段先用 ?? 给默认值，byId 可能返回 null。
 - `API 调用`　位置参数按顺序传入，示例里的中文占位符要替换。命令没有可供决策的成功返回值。新兵入场用 onUnitDeployed 接管，开局士兵由 onMatchStarted 统一指挥。
 - `预算分配`　一轮可能收到数百条受击或阵亡事件。单兵回调只记计数和 ID，按组或定时做一次全局分析。不要为每个士兵重复遍历所有人或重复查路径。地形查询 findCover 每次 3000 步，findSafePath 每次 22000 步另计地图成本。
@@ -157,6 +157,8 @@
 - `个体差异`　默认每局独立生成行为种子。士兵自主行军步速在标称值上下 2.5% 内周期变化，自主站位每轴最多偏移 4，机枪兵首次开火准备时间最多偏移 2 帧。自动选敌时对评分相近的目标有轻微偏好。属性、连射间隔和射程固定，指定攻击目标、精确移动和停火指令仍优先执行。
 - `机枪兵 GUNNER`　造价 10，训练 0.8 秒，耐久 160，移速 39，射程 164。携弹 48 发，每 0.8 秒一轮 6 连射，逐发消耗，间隔 2 帧，每发伤害 4。每发检查射界与射程。
 - `补给兵 SUPPLY`　造价 14，训练 1.2 秒，耐久 130，移速 55。只用手枪自卫，携弹 12 发，射程 76，每秒一发，伤害 7。另携 144 发机枪弹。两种枪都不能穿透掩体。
+- `工兵 ENGINEER`　造价 20，训练 1.6 秒，耐久 140，移速 48，视野 152。只有手枪，12 发，射程 76，每秒一发，伤害 7。十字圆点显示手枪弹量，弹尽自动回基地装填。
+- `协同维修`　工兵默认在家待修。距己方存活机枪塔或基地中心 64 内且无遮挡，每人每 0.2 秒修复 1 点耐久并消耗 1 资金。多人叠加，按实际修复量付费，资金不足暂停。满血不扣款，已摧毁的建筑不能复活。
 - `弹药标记`　圆内填充高度代表剩余弹量，满弹为实心，耗尽为空心，开枪时短暂变亮。机枪兵显示自身弹药（蓝方青色，橙方橙色），补给兵显示可送出的机枪弹（蓝方绿色，橙方黄色）。悬停补给兵可另查手枪余弹。
 - `送弹`　机枪兵余弹不超过 24 时，补给兵会前往送弹。距离 48 以内且无遮挡时，每次最多转交 24 发，间隔至少 0.4 秒。绿色短线表示送弹。
 - `返程`　货物或手枪弹用完，补给兵自动回己方基地。弹尽的机枪兵寻找 185 内的补给兵，找不到或等待 4 秒仍未获补给则自行回基地。进入基地中心 96 以内连续装填 1.5 秒后补满并恢复任务。返程装填期间停火。据点不补弹。
@@ -166,9 +168,9 @@
 ### 编制与生产
 
 - `league(200);`　可选。双方必须同规模。标准局各 1500 资金和 120 人上限，默认 108 名机枪兵、12 名补给兵。大规模各 2500 资金和 200 人上限，默认 180 名机枪兵、20 名补给兵。
-- `muster(GUNNER, TOP, 36);`　可选。只要写一条 muster，所有开局兵力都要自己声明。仅 GUNNER 和 SUPPLY 可用，路线 TOP、MID、BOTTOM。按声明顺序从前向后部署，单路位置有限。双方兵种属性固定。
+- `muster(GUNNER, TOP, 36);`　可选。只要写一条 muster，所有开局兵力都要自己声明。可用 GUNNER、SUPPLY、ENGINEER，路线 TOP、MID、BOTTOM。按声明顺序从前向后部署，单路位置有限。双方兵种属性固定。
 - `deploy(SUPPLY, MID);`　每轮接受第一条可执行订单。立即扣款并占名额，队列最多 4 人，依次训练。阵亡释放名额，不退款。
-- `quote(GUNNER) / quote(SUPPLY)`　可读 cost,buildTime（本图实际秒数）,damage,hp,range,pace,vision,reloadTime,ammo 等。
+- `quote(GUNNER) / quote(SUPPLY) / quote(ENGINEER)`　可读 cost,buildTime（本图实际秒数）,damage,hp,range,pace,vision,reloadTime,ammo 等。
 
 ### 命名分组与单兵控制
 
@@ -181,6 +183,8 @@
 
 ### 指挥与自主行动
 
+- `repair(ENGINEER, AUTO)`　可指定单兵 ID、组名、兵种或 ALL，只影响工兵。自动模式优先修受损基地，再找最近的受损塔。repair(id, BASE) 驻守基地，repair(ENGINEER, myTowers[0].id) 驻守指定塔，先检查塔是否存在。塔被毁后自动转修。
+- `维修调度`　出场默认自动维修。defend(ENGINEER, BASE) 也启用自动维修。其他移动或攻击任务会中断维修，可用 holdPosition(ENGINEER) 暂停支出，repair(ENGINEER) 恢复。可响应 onTowerDamaged、onBaseDamaged，检查 funds。己方士兵 repairId 为当前维修目标 ID 或 0。quote(ENGINEER) 提供 repairRange、repairRate（每秒）、repairCost（每点）。
 - `attack(ALL, TOP, MID), defend(GUNNER, BASE)`　第一参为 ALL、兵种、组名或单兵 ID，第二参为路线、BASE 或 ENEMY。第三参可选，按出生路线筛选。attack 夺点后向敌方基地推进，defend 留守目标。BASE 分别指敌方和己方基地。
 - `advance(ALL,x,y), retreat(ALL)`　调往指定位置或撤回己方基地。命令持续生效，同一士兵的冲突按优先级处理。新兵需要重新下达分组命令。
 - `setStance(兵种或单位ID, 姿态, 可选原路线)`　也可对 ALL 使用。BALANCED 均衡，CAUTIOUS 提前找掩护，ASSAULT 优先推进，MANUAL 关闭自主调动。送弹范围内仍能交付，弹尽仍会补给。
@@ -189,13 +193,13 @@
 - `COVER、HIDDEN、PEEK`　依次为移向掩体、到达隐蔽位置、探出寻找射界，随后恢复原任务。己方单位 coverMode 表示偏好，coverPoint 表示该阶段的目标坐标，未执行掩护时为 null。onUnitCoverReached 和 onUnitPeekStarted 含 id、group、type、x、y，后者是开始探身，不保证已开火。
 - `findCover(unitOrId, threatOrId, radius)`　以己方士兵和可见敌兵或敌方机枪塔为参数，返回可直接到达且能遮挡该威胁的 {x,y,peek}，peek 为附近能射击的 {x,y}，补给兵不探身，peek 为 null。无合适位置或目标不可见则返回 null。半径默认 96，大于 0 且最多 160，每次消耗 3000 步。此查询不会下令或预留位置。
 - `己方单位反馈`　mission 当前命令名、missionTarget、missionY 分别为第二、第三参数或 null，returning 表示返程装填、stance 姿态、supplyId 正在服务的机枪兵 ID 或 0、action 上轮行动。
-- `action 可选值`　MARCH 执行调动、CAPTURE 争夺据点、GUARD 据点布防、ENGAGE 机枪压制、COVER 移向掩体、HIDDEN 隐蔽避火、PEEK 探身射击、FLANK 寻找射界、SIEGE 攻击基地、BREACH 拆除机枪塔、DIRECT 直接指挥、AMBUSH 隐蔽待命、ESCORT 随队补给、DELIVER 前送弹药、REFILL 接取弹药、RETURN 回撤取弹、LOAD 基地装填、PISTOL 手枪自卫
+- `action 可选值`　MARCH 执行调动、CAPTURE 争夺据点、GUARD 据点布防、ENGAGE 机枪压制、COVER 移向掩体、HIDDEN 隐蔽避火、PEEK 探身射击、FLANK 寻找射界、SIEGE 攻击基地、BREACH 拆除机枪塔、DIRECT 直接指挥、AMBUSH 隐蔽待命、ESCORT 随队补给、DELIVER 前送弹药、REFILL 接取弹药、RETURN 回撤取弹、LOAD 基地装填、PISTOL 手枪自卫、REPAIR 维修中、APPROACH 前往维修、WAIT_FUNDS 等待维修资金、STANDBY 驻守待修
 
 ### 只读战场数据 · 数值
 
 - `time, funds, capacity, income`　已过秒数、资金、可用名额、每秒收入
 - `baseHP, enemyBaseHP, posts, enemyPosts`　双方基地剩余耐久、各自占领据点数
-- `units, enemyUnits, gunners, enemyGunners, carriers, enemyCarriers`　双方总人数、机枪兵人数、补给兵人数。敌军仅统计可见目标
+- `units, enemyUnits, gunners, enemyGunners, carriers, enemyCarriers, engineers, enemyEngineers`　双方总人数、机枪兵人数、补给兵人数、工兵人数。敌军仅统计可见目标
 - `lowAmmo, emptyAmmo, cargo, returning`　己方余弹 ≤24 的机枪兵人数（含空弹）、空弹机枪兵人数、剩余携行机枪弹总量、返程或装填人数
 - `frontX, frontY`　己方最前方单位坐标
 
@@ -349,6 +353,6 @@ function onBaseThreatDetected() {
 
 - 逐项检查指令名称、大小写、参数数量和类型。替换全部占位符，至少写一条有效指令。UTF-8 文件最多 128 KiB，每次决策最多 120000 运算步、512 条命令、12000 项临时存储。
 - 检查所有条件分支，避免读取未赋值变量、除零和无效开方。发现问题先修正，再导出完整脚本。
-- 仅可使用 GUNNER 机枪兵和 SUPPLY 补给兵，双方属性固定。检查编制、增援工期与携弹量，注意掩体和补给距离。根据缺弹、损失和侦察改变攻防，用 phase 标记阶段、note 说明调兵理由。区域事件可能滞后，先核对当前战力，避免失联后盲目追击。
+- 仅可使用 GUNNER、SUPPLY 和 ENGINEER，双方属性固定。检查编制、增援工期与携弹量，注意掩体和补给距离。根据缺弹、损失和侦察改变攻防，用 phase 标记阶段、note 说明调兵理由。区域事件可能滞后，先核对当前战力，避免失联后盲目追击。
 - 脚本只包含可执行的策略源码和可选的 // 单行注释。不要加入 Markdown 代码围栏、解释、伪代码或自检报告。
 - 请实际创建并提供可下载的 `rts-0729-strategy.js` 附件。若当前环境无法生成附件，直接回复完整纯源码，不要虚构下载链接。
