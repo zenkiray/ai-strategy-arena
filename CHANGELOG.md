@@ -2,6 +2,18 @@
 
 [AI 弈场 · AI Strategy Arena](README.md)
 
+## v3.2.0 · 2026-12-25
+
+**中文**
+
+- 自动返程的机枪兵可以沿途接弹，补到 24 发即恢复作战。补给兵优先照顾空弹士兵，分配送弹目标时避免重复派遣。机枪兵会根据距离、行进方向、库存和受击情况选择补给兵。
+- resupply 改为智能补给，新增 returnToBase 强制回基地装填。补给指令独立于作战任务，完成后恢复最新任务。沿用策略 API v5 和本地策略库。
+
+**English**
+
+- Gunners can receive ammo on the way home and resume combat at 24 rounds. Suppliers prioritize empty weapons and coordinate destinations. Gunners consider distance, direction of travel, stock and recent hits when choosing a supplier.
+- resupply now requests smart replenishment. Use returnToBase for a mandatory depot trip. Logistics commands preserve the latest combat mission. API v5 and the local strategy library remain in use.
+
 ## v3.1.2 · 2026-12-25
 
 **中文**

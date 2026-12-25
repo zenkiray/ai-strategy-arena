@@ -152,7 +152,7 @@ const BattleOps=(()=>{
     return {id:u.id,type:u.type,model:u.model||u.type,x:u.x,y:u.y,vx:(u.dx||0)*hz,vy:(u.dy||0)*hz,
       ...(u.type==='BASE'?{protected:u.protected}:{}),
       ...(u.type==='FORT'?{reloadLeft:Math.max(0,(u.reloadAt-s.tick)/hz),reloading:!!u.reloadAt}:{}),
-      ...(u.i===i&&u.lane?{group:u.group||'',stance:u.stance,coverMode:u.coverMode||'AUTO',coverPoint:u.ai.hide?point(u.dest.x,u.dest.y):null,action:u.action,mission:u.order.name,missionTarget:u.order.args[1]??null,missionY:u.order.args[2]??null,returning:!!u.ai.home,supplyId:u.ai.client||0,rebuildId:u.ai.site?.destroyed?u.ai.site.id:0}:{}),
+      ...(u.i===i&&u.lane?{group:u.group||'',stance:u.stance,coverMode:u.coverMode||'AUTO',coverPoint:u.ai.hide?point(u.dest.x,u.dest.y):null,action:u.action,mission:u.order.name,missionTarget:u.order.args[1]??null,missionY:u.order.args[2]??null,returning:!!u.ai.home,supplyOrder:u.ai.request?.name||'',supplyId:u.ai.client||u.ai.courier||0,rebuildId:u.ai.site?.destroyed?u.ai.site.id:0}:{}),
       lane:u.lane||'MID',hp:u.hp,maxHp:u.maxHp,speed:a.pace||0,armor:a.armor,damage:a.damage,
       vision:a.vision,range:a.range,minRange:a.minRange||0,reloadTime:a.reload,cooldown:Math.max(0,(u.ready-s.tick)/hz),
       ammo:u.ammo??-1,maxAmmo:a.ammo??-1,cargo:u.cargo||0,maxCargo:a.cargo||0,direction:u.angle,aim:u.aim,fireMode:u.fireMode||'AUTO',
@@ -259,12 +259,14 @@ const BattleOps=(()=>{
         previousTasks.set(u,{order:u.order,decision:u.decision,rank:prior});
       }
       ranks[channel]={level,stamp,until:s.tick+(o.lease||period)};
-      if(channel==='task'){
+      if(channel==='task'||channel==='supply'){
         const source=o.source,info=source.data;
         // Snapshot only the winning order, not the full event or player data.
-        u.decision=o.decision??={line:o.line,at:s.tick/hz,rank:level,kind:info.kind,chain:source.chain.id,
+        const decision=o.decision??={line:o.line,at:s.tick/hz,rank:level,kind:info.kind,chain:source.chain.id,
           subject:info.name||info.group||info.lane||'',note:source.note||'',
           target:typeof a==='number'?'单兵':p.groups.has(a)?a:a==='ALL'?'全军':book[a]?.name||'编队'};
+        if(channel==='supply')u.ai.request={name:o.name,decision};
+        else u.decision=decision;
       }
       winners.set(key,o);
       return true;
@@ -342,6 +344,14 @@ const BattleOps=(()=>{
       else if(validModel(a))selected=ownUnits.filter(u=>u.type===a);
       else if(p.groups.has(a))selected=ownUnits.filter(u=>u.group===a);
       else error();
+      // Logistics temporarily overrides movement without replacing the mission.
+      if(name==='resupply'||name==='returnToBase'){
+        for(const u of selected){
+          if(name==='resupply'&&u.ammo===u.spec.ammo&&(!u.spec.cargo||u.cargo===u.spec.cargo))continue;
+          accept(u,'supply',order);
+        }
+        continue;
+      }
       if(name==='rebuild'){
         selected=selected.filter(u=>u.type==='ENGINEER');
         if(args.length===4||args.length===2&&b!=='AUTO'){
@@ -430,7 +440,7 @@ const BattleOps=(()=>{
     }else if(name==='moveTo'){
       d.x=b;d.y=c;
     }else if(name==='holdPosition')Object.assign(d,at);
-    else if(name==='resupply'||name==='retreatUnit'){
+    else if(name==='retreatUnit'){
       d.x=ally.x+(u.i?-1:1)*65;d.y=ally.y+(u.slot%5-2)*19;
     }else if(['attackUnit','follow'].includes(name)){
       if(!v||name==='attackUnit'&&!s.intel[u.i].has(b)){

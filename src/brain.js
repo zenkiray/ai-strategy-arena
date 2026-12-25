@@ -5,13 +5,13 @@ const UnitAI=(()=>{
     DELIVER:'前送弹药',REFILL:'接取弹药',RETURN:'回撤取弹',LOAD:'基地装填',PISTOL:'手枪自卫',REBUILD:'重建机枪塔',APPROACH:'前往塔址',WAIT_FUNDS:'等待重建资金',STANDBY:'驻守待建'});
   const states=stateLabels();
   const actions=Object.keys(states),stances=['BALANCED','ASSAULT','CAUTIOUS','MANUAL'];
-  const taskLabels=()=>['待命','进攻 A','进攻 B','进攻 C','攻击基地','追击敌军','防守 A','防守 B','防守 C','守卫基地','拦截敌军','集结','撤退','移动','定点攻击','原地守卫','跟随','撤退','补给','重建'];
+  const taskLabels=()=>['待命','进攻 A','进攻 B','进攻 C','攻击基地','追击敌军','防守 A','防守 B','防守 C','守卫基地','拦截敌军','集结','撤退','移动','定点攻击','原地守卫','跟随','撤退','补给','重建','强制回基地'];
   const tasks=taskLabels();
   function refreshLanguage(){
     Object.assign(states,stateLabels());
     tasks.splice(0,tasks.length,...taskLabels());
   }
-  const verbs=['advance','retreat','moveTo','attackUnit','holdPosition','follow','retreatUnit','resupply','rebuild'];
+  const verbs=['advance','retreat','moveTo','attackUnit','holdPosition','follow','retreatUnit','resupply','rebuild','returnToBase'];
   const sq=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
   const sign=u=>u.i?-1:1;
   const automatic=u=>u.stance!=='MANUAL'&&['attack','defend','advance'].includes(u.order.name);
@@ -62,7 +62,7 @@ const UnitAI=(()=>{
     for(const f of s.forts)if(f.i!==i)seen.push(f);
     for(const u of own)(u.type==='SUPPLY'?pack:u.type==='ENGINEER'?engineers:guns).push(u);
     const reserved=own.filter(u=>u.ai.hide).map(u=>u.ai.hide);
-    return {guns,pack,engineers,seen,reserved,visible:new Map(seen.map(v=>[v.id,v])),claimed:new Map(),served:new Set(),base:s.bases[1-i]};
+    return {guns,pack,engineers,seen,reserved,visible:new Map(seen.map(v=>[v.id,v])),claimed:new Map(),served:new Map(),base:s.bases[1-i]};
   }
   function choose(s,u,g){
     const a=u.spec;
@@ -195,11 +195,30 @@ const UnitAI=(()=>{
     if(ai.flank?.id!==v.id||ai.flank.until<=s.tick)return false;
     goto(u,ai.flank.x,ai.flank.y);return true;
   }
+  const box=24,reach=48,baseRadius=96,seekRadius=185,dispatchRadius=275;
+  const forced=u=>u.ai.request?.name==='returnToBase';
+  const atBase=(s,u)=>sq(u,s.bases[u.i])<=baseRadius**2;
+  const available=u=>u.cargo>0&&u.ammo>0&&!u.ai.home&&!u.ai.request;
+  function needsDelivery(s,u){
+    if(forced(u)||u.ai.home&&atBase(s,u))return false;
+    return u.ammo<=box||u.ai.request?.name==='resupply'&&u.ammo<u.spec.ammo;
+  }
+  // Use the same empty-first rule for routing and for the actual handoff.
+  function higherNeed(a,score,current,best){
+    if(!current)return true;
+    if((a.ammo===0)!==(current.ammo===0))return a.ammo===0;
+    return score<best;
+  }
+  function finishSupply(u){
+    const ai=u.ai;
+    ai.home=false;ai.loading=0;ai.drySince=null;ai.request=null;ai.courier=0;
+    u.waypoint=null;
+  }
   function depot(s,u){
     if(!u.ai.home)u.ai.stats.supplyRuns++;
     u.ai.hide=null;u.ai.home=true;u.ai.client=0;u.preferred=null;u.focus=null;u.direct=false;u.volley=null;
     const b=s.bases[u.i];
-    if(sq(u,b)<=96**2){
+    if(atBase(s,u)){
       goto(u,u.x,u.y);u.action='LOAD';
     }else{
       goto(u,b.x+sign(u)*48,b.y+(u.ai.serial%7-3)*14);u.action='RETURN';
@@ -208,23 +227,27 @@ const UnitAI=(()=>{
   function dispatch(s,u,g){
     const ai=u.ai,prior=ai.client;
     ai.client=0;
-    if(ai.home||!u.cargo||!u.ammo||(u.order.name==='resupply'&&(u.cargo<u.spec.cargo||u.ammo<u.spec.ammo)))return depot(s,u);
+    if(!available(u))return depot(s,u);
     if(!automatic(u)){ai.hide=null;u.action='DIRECT';return;}
     let patient=null,escort=null,best=Infinity,near=Infinity;
     for(const a of g.guns){
-      if(a.ai.home)continue;
       const dd=sq(u,a);
-      if(dd>275**2)continue;
+      if(dd>dispatchRadius**2)continue;
       const lane=a.lane===u.lane,score=dd+(lane?0:9500);
-      if(a.ammo<=24&&!g.served.has(a.id)){
-        const need=score+a.ammo*540-(a.id===prior?7500:0);
-        if(need<best){best=need;patient=a;}
+      if(needsDelivery(s,a)&&!g.served.has(a.id)){
+        // Empty weapons outrank top-ups. Among peers prefer a nearby,
+        // exposed soldier or an assignment already in progress.
+        const need=score+a.ammo*540-(a.id===prior?7500:0)-(a.alertUntil>s.tick?5000:0);
+        if(higherNeed(a,need,patient,best)){
+          best=need;patient=a;
+        }
       }
+      if(a.ai.home||forced(a))continue;
       const route=score+sq(a,u.dest)*.09;
       if(route<near){near=route;escort=a;}
     }
     if(patient){
-      ai.hide=null;g.served.add(patient.id);ai.client=patient.id;
+      ai.hide=null;g.served.set(patient.id,u);ai.client=patient.id;
       if(sq(u,patient)<=37**2&&Geo.clear(s.map,u,patient))goto(u,u.x,u.y);
       else goto(u,patient.x-sign(u)*12,patient.y);
       u.action='DELIVER';
@@ -239,7 +262,7 @@ const UnitAI=(()=>{
   function engineer(s,u){
     const {ai,order}=u,construction=BattleOps.construction;
     ai.site=null;
-    if(ai.home||!u.ammo||order.name==='resupply'&&u.ammo<u.spec.ammo)return depot(s,u);
+    if(ai.home||!u.ammo||ai.request)return depot(s,u);
     u.action=u.preferred?'PISTOL':'DIRECT';
     if(order.name!=='rebuild')return;
     const site=construction.target(s,u);
@@ -252,25 +275,47 @@ const UnitAI=(()=>{
       u.action=!site.work&&s.players[u.i].funds<construction.cost?'WAIT_FUNDS':'REBUILD';
     }
   }
+  function findCourier(s,u,g){
+    let best=Infinity,chosen=null,immediate=false;
+    for(const v of g.pack){
+      if(!available(v))continue;
+      const dd=sq(u,v);
+      if(dd>seekRadius**2)continue;
+      const clear=Geo.clear(s.map,u,v);
+      const ready=clear&&dd<=reach**2&&!(v.ai.nextDrop>s.tick);
+      if(ready){
+        if(!immediate||dd<best){chosen=v;best=dd;immediate=true;}
+        continue;
+      }
+      if(immediate)continue;
+      // Predict half a second of travel. Do not pursue a fleeing or
+      // exposed courier if another one can meet us sooner.
+      const dx=v.x-u.x+RTS.hz*.5*(v.dx||0),dy=v.y-u.y+RTS.hz*.5*(v.dy||0);
+      const score=Math.sqrt(dx*dx+dy*dy)+(clear?0:70)+(v.alertUntil>s.tick?40:0)+
+        (v.cargo<box?24:0)+(v.ai.client&&v.ai.client!==u.id?35:0)+
+        Math.max(0,(v.ai.nextDrop||0)-s.tick)-(g.served.get(u.id)===v?20:0);
+      if(score<best){best=score;chosen=v;}
+    }
+    return chosen;
+  }
   function gunner(s,u,g){
     const ai=u.ai;
-    if(ai.home||u.order.name==='resupply'&&u.ammo<u.spec.ammo)return depot(s,u);
-    if(!u.ammo){
-      // Do not chase a disappearing or stalled courier forever.
-      ai.hide=null;ai.drySince??=s.tick;
-      let pack=null,best=Infinity;
-      for(const v of g.pack){
-        if(!v.cargo||v.ai.home)continue;
-        const dd=sq(u,v);
-        if(dd<185**2&&dd<best){pack=v;best=dd;}
-      }
-      if(!pack||s.tick-ai.drySince>=120)return depot(s,u);
-      u.focus=null;u.direct=false;
-      if(best<35**2&&Geo.clear(s.map,u,pack))goto(u,u.x,u.y);
+    ai.courier=0;
+    if(forced(u)||ai.home&&atBase(s,u))return depot(s,u);
+    if(!u.ammo||ai.request||ai.home||ai.drySince!=null){
+      // The four-second pursuit budget is shared across changes of courier.
+      // After timeout, keep walking home but still accept a passing delivery.
+      ai.hide=null;
+      if(ai.drySince!=null&&s.tick-ai.drySince>=4*RTS.hz)return depot(s,u);
+      const pack=findCourier(s,u,g);
+      if(!pack)return depot(s,u);
+      ai.drySince??=s.tick;
+      ai.courier=pack.id;ai.home=false;ai.loading=0;
+      u.focus=null;u.direct=false;u.preferred=null;u.volley=null;
+      if(sq(u,pack)<=reach**2&&Geo.clear(s.map,u,pack))goto(u,u.x,u.y);
       else goto(u,pack.x,pack.y);
       u.action='REFILL';return;
     }
-    ai.drySince=null;
     if(!automatic(u)){ai.hide=null;u.action='DIRECT';return;}
     const {name,args}=u.order,target=u.preferred,assault=u.stance==='ASSAULT';
     const post=s.posts.find(p=>p.lane===args[1]),station=post&&!u.direct;
@@ -301,8 +346,8 @@ const UnitAI=(()=>{
           const cycle=(ai.variation.phase+Math.floor(s.tick/6))%60;
           ai.stride=automatic(u)&&!ai.home?1+.025*(Math.abs(cycle-30)/15-1):1;
         }
-        u.task=task(u.order);ai.blocked=null;
-        u.preferred=u.focus||ai.home?null:choose(s,u,g);
+        u.task=task(ai.request||u.order);ai.blocked=null;
+        u.preferred=u.focus||ai.home||ai.request?null:choose(s,u,g);
       }
       for(const u of g.engineers)engineer(s,u);
       for(const u of g.pack)dispatch(s,u,g);
@@ -316,33 +361,35 @@ const UnitAI=(()=>{
     for(const u of s.units){
       const m=u.ai.stats;
       if(u.ai.home){
-        u.ai.loading=sq(u,s.bases[u.i])<=96**2?(u.ai.loading||0)+1:0;
+        u.ai.loading=atBase(s,u)?(u.ai.loading||0)+1:0;
         if(u.ai.loading>=45){
           if(u.type==='SUPPLY'){m.depotLoads++;m.pistolLoads+=u.spec.ammo-u.ammo;}
           else if(u.type==='ENGINEER')m.pistolLoads+=u.spec.ammo-u.ammo;
           else m.gunnerLoads++;
           u.ammo=u.spec.ammo;u.cargo=u.spec.cargo||0;
-          u.ai.loading=0;u.ai.home=false;u.ai.drySince=null;
+          finishSupply(u);
           s.events.push({kind:'restock',i:u.i,type:u.type,id:u.id,point:{x:u.x,y:u.y}});
         }
-      }else if(u.type==='GUNNER'&&u.ammo<=24)guns[u.i].push(u);
+      }
+      if(u.type==='GUNNER'&&needsDelivery(s,u))guns[u.i].push(u);
     }
     if(s.tick%BattleOps.period)return;
     for(const u of s.units){
-      if(u.type!=='SUPPLY'||!u.cargo||!u.ammo||u.ai.home||u.ai.nextDrop>s.tick)continue;
+      if(u.type!=='SUPPLY'||!available(u)||u.ai.nextDrop>s.tick)continue;
       let target=null,best=Infinity;
       for(const a of guns[u.i]){
-        if(a.ammo>24||a.ai.lastDrop===s.tick)continue;
+        if(a.ai.lastDrop===s.tick)continue;
         const dd=sq(u,a);
-        if(dd>48**2||!Geo.clear(s.map,u,a))continue;
+        if(dd>reach**2||!Geo.clear(s.map,u,a))continue;
         const score=dd+a.ammo*120-(a.id===u.ai.client?600:0);
-        if(score<best){target=a;best=score;}
+        if(higherNeed(a,score,target,best)){target=a;best=score;}
       }
       if(!target)continue;
-      const amount=Math.min(24,u.cargo,target.spec.ammo-target.ammo);
+      const amount=Math.min(box,u.cargo,target.spec.ammo-target.ammo);
       u.cargo-=amount;
       if(!u.cargo)s.players[u.i].inbox.push({kind:'cargoEmpty',id:u.id,type:u.type,time:s.tick/30});
-      target.ammo+=amount;target.ai.lastDrop=s.tick;target.ai.drySince=null;
+      target.ammo+=amount;target.ai.lastDrop=s.tick;
+      if(target.ammo>=box&&(target.ai.home||target.ai.request||target.ai.drySince!=null))finishSupply(target);
       u.ai.stats.supplies+=amount;u.ai.stats.deliveries++;u.ai.nextDrop=s.tick+12;
       s.events.push({kind:'supply',i:u.i,id:u.id,type:u.type,to:target.id,amount,
         point:{x:u.x,y:u.y},end:{x:target.x,y:target.y}});

@@ -491,7 +491,7 @@ const Paint = (() => {
     if(u.decision?.reason)return u.decision.reason;
     switch(u.action){
       case 'DELIVER':return '附近队友缺弹';
-      case 'REFILL':return '弹药耗尽，靠近补给兵';
+      case 'REFILL':return '靠近补给兵取弹';
       case 'RETURN':case 'LOAD':return u.type==='SUPPLY'&&!u.cargo?'携行弹药耗尽':!u.ammo?'个人弹药耗尽':'执行补给任务';
       case 'FLANK':return '目标受掩体阻挡';
       case 'COVER':return '避开敌军火力';

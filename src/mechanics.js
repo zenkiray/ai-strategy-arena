@@ -17,8 +17,9 @@ const Mechanics=(()=>{
     ['持续生产','常规、加速补给、快速动员的每秒收入分别为 9 + 7 × 据点数、11 + 7 × 据点数、12 + 9 × 据点数。满产每秒平均消耗 13.33–15，快速动员为 18.33–20。零据点消耗储备，占一处可维持满产。每秒结算，订单预付，需另留排队和重建资金。'],
     ['换址重建','基地和存活的机枪塔均不能维修。塔被毁后，rebuild(ENGINEER, AUTO) 让工兵自动另选位置，也可用 rebuild(ENGINEER, id, x, y) 指定新址。开工后锁定位置。施工时工兵与塔址的距离不超过 64 且无遮挡。开工一次扣 150，余额不足等待。单人需 30 秒，人数翻倍耗时减半。无人施工时保留进度，复工免费。完工后原编号机枪塔满血满弹，被毁可再次重建，次数不限。'],
     ['弹药标记','圆内填充高度代表剩余弹量，满弹为实心，耗尽为空心，开枪时短暂变亮。机枪兵显示自身弹药（蓝方青色，橙方橙色），补给兵显示可送出的机枪弹（蓝方绿色，橙方黄色）。悬停补给兵可另查手枪余弹。'],
-    ['送弹','机枪兵余弹不超过 24 时，补给兵会前往送弹。距离 48 以内且无遮挡时，每次最多转交 24 发，间隔至少 0.4 秒。绿色短线表示送弹。'],
-    ['返程','货物或手枪弹用完，补给兵自动回己方基地。弹尽的机枪兵寻找 185 内的补给兵，找不到或等待 4 秒仍未获补给则自行回基地。进入基地中心 96 以内连续装填 1.5 秒后补满并恢复任务。返程装填期间停火。据点不补弹。'],
+    ['送弹','自主补给兵在 275 范围内分配送弹目标，优先照顾空弹机枪兵。余弹不超过 24 发时，路过的补给兵也能交弹。距离 48 以内且无遮挡，每次最多转交 24 发，同一补给兵间隔至少 0.4 秒。绿色短线表示送弹。'],
+    ['返程','货物或手枪弹用完，补给兵自动回己方基地。空弹机枪兵在 185 范围内根据距离、移动方向、库存、掩体和受击情况选择补给兵。找不到就边回基地边搜索，追赶达 4 秒后继续回基地，途中仍能接弹。接弹后达到 24 发就恢复任务。进入基地中心 96 以内连续装填 1.5 秒后补满。返程装填期间停火。据点不补弹。'],
+    ['补给命令','resupply(id) 让机枪兵就近补弹，工兵和补给兵回基地补满缺少的弹药或物资。returnToBase(id) 强制回基地装填。强制返程和已在基地装填的士兵不接收野外补给。补给完成后自动执行最新的作战任务。'],
     ['基地防御','基地无武器，开局即可直接攻击。attack(GUNNER, BASE) 让机枪兵推进并在射程内优先打基地。attackUnit(id, enemyBase.id) 让指定单位只打基地。基地耐久标准局 3150，大规模局 5250。对基地伤害扣除护甲 1 后乘 min(1, 0.58 + 0.2 × 攻方据点数)，四舍五入。'],
     ['机枪塔 FORT','存活期间不能移动。标准局耐久 1440，大规模局 2400，分别为机枪兵的 9 倍和 15 倍。重建后恢复到对应的满耐久。射程 '+tower.range+'，受掩体阻挡，每 '+tower.reload+' 秒一轮 '+tower.burst+' 连射，每发伤害 '+tower.damage+'。弹匣 '+tower.ammo+' 发，打空后停火 '+tower.reloadTicks/EventCatalog.hz+' 秒自动装弹，不消耗补给兵弹药。双方塔的位置、耐久、弹量和装弹状态公开。']
   ];
@@ -40,7 +41,7 @@ const Mechanics=(()=>{
     ]],
     ['03  Weapons and logistics',combat],
     ['04  Who makes the decisions?',[
-      ['Commander','Orders persist until replaced. Per-unit orders normally beat group orders, which beat team orders. Script priority can override this. Movement, stance, fire, cover and formation compete separately.'],
+      ['Commander','Orders persist until replaced. Per-unit orders normally beat group orders, which beat team orders. Script priority can override this. Movement, logistics, stance, fire, cover and formation compete separately. resupply(id) requests smart replenishment. returnToBase(id) forces a full reload at home. Both resume the latest mission afterward.'],
       ['Soldiers','Gunners can shoot on the move. They choose targets, avoid fire and peek if they can reach cover and a firing position. Cover only blocks intersecting rays. Suppliers prioritize deliveries.'],
       ['Information','Gunners see 212 units, suppliers and engineers 152. Allies share vision. The base radar sees through cover out to 300. A lost contact is retained for 12 seconds, with no live updates.'],
       ['Spectating','Use Orders and hover or pin a unit to inspect its mission, action and source. Zoom with the wheel or pinch. Read the decision chains in a report to see which callback issued an order.']
@@ -69,7 +70,7 @@ const Mechanics=(()=>{
     ]],
     ['03　武器、掩体与后勤',combat],
     ['04　谁在做决定',[
-      ['指挥层','指令持续生效。默认单兵指令优先于兵团，兵团优先于全军或兵种。脚本可以调整优先级。移动、姿态、开火、掩体和队形各自判断冲突。'],
+      ['指挥层','指令持续生效。默认单兵指令优先于兵团，兵团优先于全军或兵种。脚本可以调整优先级。移动、补给、姿态、开火、掩体和队形各自判断冲突。'],
       ['单兵层','机枪兵可边走边打。自主行动时会分配目标，受威胁时寻找能挡住来火且有探身射界的位置。掩体只挡穿过它的射线，侧翼仍可命中。补给兵优先送弹。'],
       ['情报层','机枪兵视野 212，补给兵和工兵 152。友军共享所见，基地 300 范围内的雷达能穿透掩体。失联后保留 12 秒旧情报，期间看不到实时位置。'],
       ['观战与复盘','打开决策标注，悬停或点击士兵可看任务、当前动作和来源。滚轮或双指缩放。战报里的决策链可追查触发事件与指令行号。']

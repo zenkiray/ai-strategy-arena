@@ -26,7 +26,7 @@ const Guide=(()=>{
       'Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=720 and y=182,405,628 respectively. Radius '+game.engine.postRadius+'. Contested capture resets progress. The owner earns income until ownership changes. No friendly fire.','',
       '## Design and validation','',
       '1. Use unitLimit for both sizes. Decide how many engineers to muster or produce. Manage the factory queue, post income, supply and rebuilding costs. No template or switch required. Verify opening costs and slots including suppliers. Never rely on score to win.',
-      '2. Set initial missions in onMatchStarted. Only subscribe to events you use. Prefer group orders, reserve management and staged attacks. Units already handle targeting and supply.',
+      '2. Set initial missions in onMatchStarted. Only subscribe to events you use. Prefer group orders, reserve management and staged attacks. Units handle targeting and supply. Use resupply(id) to seek ammo or returnToBase(id) to force a depot trip. Both are one-time requests and preserve combat orders.',
       '3. Recheck current visibility before reacting. Use memory for phases and cooldowns. Plan for empty ammo, lost contacts, direct attacks on your base, reinforcements, resuming after defense and breaking stalemates.',
       '4. Use only the API below. Check event names, arities, argument types, null results, resource costs and per-round budgets. No direct handler calls. Timers and signals use e.name. Do not repeat full-map queries inside per-unit callbacks.','',
       ...sections(game.reference),...sections(syntax),

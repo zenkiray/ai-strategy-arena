@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front | Game mechanics
 
-Game v3.1.2 · Strategy API v5 · 73 system events plus custom signals.
+Game v3.2.0 · Strategy API v5 · 73 system events plus custom signals.
 
 [Strategy API](STRATEGY.en.md) · [中文](MECHANICS.md)
 
@@ -42,9 +42,9 @@ Game v3.1.2 · Strategy API v5 · 73 system events plus custom signals.
 
 **Read the dots**　Cyan and orange are gunners. Green and yellow are suppliers. Fill shows remaining MG rounds or cargo. A hollow dot is empty. Firing flashes preserve the fill level. Hover for pistol ammo.
 
-**Deliveries**　Suppliers seek gunners at 24 rounds or less. Up to 24 per delivery, within 48, clear line of sight, at least 0.4 s between transfers. Look for green links.
+**Deliveries**　Automatic suppliers coordinate within 275 and prioritize empty gunners over top-ups. Gunners with 24 rounds or fewer can receive ammo even on the way back. A passing supplier can deliver regardless of movement orders. Requires cargo, pistol ammo, clear sight and distance at most 48. Each delivery transfers up to 24 rounds. One recipient per supplier every 0.4 s, at most one delivery per gunner per 0.2 s round.
 
-**Reloading**　Empty cargo or pistol sends a supplier home. An empty gunner looks within 185 for a supplier, returning if none is found or after 4 s. Stay within 96 of home for 1.5 s to reload and resume orders. Returning units do not shoot. Posts do not supply ammo.
+**Reloading**　Empty cargo or pistol sends a supplier home. An empty gunner searches within 185, weighing travel direction, stock, cooldown, recent fire and cover. Without a supplier it heads home and keeps looking. After 4 s of pursuit it continues home but can still accept deliveries. A delivery bringing ammo to 24 or more ends the trip. Forced returns and units already loading cannot accept deliveries. Stay within 96 of home for 1.5 s to reload. Returning units do not shoot. Posts do not supply ammo.
 
 **Base**　Base HP 3,150 or 5,250 for large. Vulnerable from the start. attack(GUNNER, BASE) pushes past towers and prioritizes the base in range. attackUnit(id, enemyBase.id) focuses it exclusively. Towers keep firing. Subtract 1 armor, multiply by min(1, 0.58 + 0.2 × owned posts) and round to the nearest integer, minimum 1.
 
@@ -54,7 +54,7 @@ Game v3.1.2 · Strategy API v5 · 73 system events plus custom signals.
 
 ## 04  Who makes the decisions?
 
-**Commander**　Orders persist until replaced. Per-unit orders normally beat group orders, which beat team orders. Script priority can override this. Movement, stance, fire, cover and formation compete separately.
+**Commander**　Orders persist until replaced. Per-unit orders normally beat group orders, which beat team orders. Script priority can override this. Movement, logistics, stance, fire, cover and formation compete separately. resupply(id) requests smart replenishment. returnToBase(id) forces a full reload at home. Both resume the latest mission afterward.
 
 **Soldiers**　Gunners can shoot on the move. They choose targets, avoid fire and peek if they can reach cover and a firing position. Cover only blocks intersecting rays. Suppliers prioritize deliveries.
 

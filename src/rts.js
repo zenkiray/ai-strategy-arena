@@ -676,7 +676,7 @@ const RTS = (() => {
     const goals=s.v2?new Uint32Array(s.units.length):null;
     const cargo=s.v2?Uint8Array.from(s.units,u=>u.cargo):null;
     const groups=s.v2&&s.players.some(p=>p.groups.size)?s.units.map(u=>u.group):null;
-    const orders=s.v2?s.units.map(u=>u.decision):null;
+    const orders=s.v2?s.units.map(u=>u.ai.request?.decision||u.decision):null;
     const data=unitSnapshot(s.units,s,goals),profile=s.profile;
     const sites=s.v2&&s.forts.length<BattleOps.construction.rules.maxTowers*s.players.length?s.players.flatMap(p=>p.sites.filter(site=>site.destroyed).map(BattleOps.construction.snapshot)):[];
     const forts=s.forts?.map(f=>({...snapshot(f),spec:f.spec,ammo:f.ammo,reloadLeft:Math.max(0,f.reloadAt-s.tick),spotted:true}));
