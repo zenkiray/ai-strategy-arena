@@ -132,7 +132,7 @@ const Paint = (() => {
       details:'可直接攻击 · 机枪塔 '+frame.forts.filter(v=>v.i===unit.i).length+'/'+BattleOps.construction.rules.maxTowers,
       range:'绿圈补弹 · 黄圈之间可布塔'};
     if(unit.type==='FORT')return {side:unit.i,title:'机枪塔 #'+unit.id,hp:unit.hp+'/'+unit.maxHp,
-      details:unit.reloadLeft?'装弹中 · 剩余 '+(unit.reloadLeft/RTS.hz).toFixed(1)+' 秒':'弹量 '+unit.ammo+'/'+spec.ammo+' · 打空后自动装弹 3 秒',
+      details:unit.reloadLeft?'装弹中 · 剩余 '+(unit.reloadLeft/RTS.hz).toFixed(1)+' 秒':'弹量 '+unit.ammo+'/'+spec.ammo+' · 打空后自动装弹 '+spec.reloadTicks/RTS.hz+' 秒',
       range:'射程 '+spec.range+' · 每发 '+spec.damage+' · '+spec.burst+' 连射'};
     const squad=intel&&squads.get(unit.i+':'+unit.group);
     const order=unit.decision,why=reason(unit);

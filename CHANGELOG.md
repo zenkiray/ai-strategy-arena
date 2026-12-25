@@ -2,6 +2,16 @@
 
 [AI 弈场 · AI Strategy Arena](README.md)
 
+## v3.1.2 · 2026-12-25
+
+**中文**
+
+- 机枪塔单发伤害由 6 提高到 8，每轮由 6 发增加到 8 发，射程由 202 增至 220。弹匣从 36 发扩至 120 发，打空后停火 4 秒自动装弹。每轮间隔仍为 0.6 秒。初始塔与重建塔使用相同参数。
+
+**English**
+
+- Machine gun towers now fire eight rounds per burst for 8 damage each, with range increased from 202 to 220. Magazines hold 120 rounds and reload automatically in 4 seconds. The burst interval stays at 0.6 seconds. Rebuilt towers use the same weapon.
+
 ## v3.1.1 · 2026-12-25
 
 **中文**

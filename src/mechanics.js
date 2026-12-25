@@ -8,6 +8,7 @@ const Mechanics=(()=>{
       return {...e,label,description};
     })
   }));
+  const tower=BattleOps.tower;
   const combat=en?Handbook.combat:[
     ['个体差异','默认每局独立生成行为种子。士兵自主行军步速在标称值上下 2.5% 内周期变化，自主站位每轴最多偏移 4，机枪兵首次开火准备时间最多偏移 2 帧。自动选敌时对评分相近的目标有轻微偏好。属性、连射间隔和射程固定，指定攻击目标、精确移动和停火指令仍优先执行。'],
     ['机枪兵 GUNNER','造价 11，训练 0.8 秒，耐久 160，移速 39，射程 164。携弹 48 发，每 0.8 秒一轮 6 连射，逐发消耗，间隔 2 帧，每发伤害 4。每发检查射界与射程。'],
@@ -19,7 +20,7 @@ const Mechanics=(()=>{
     ['送弹','机枪兵余弹不超过 24 时，补给兵会前往送弹。距离 48 以内且无遮挡时，每次最多转交 24 发，间隔至少 0.4 秒。绿色短线表示送弹。'],
     ['返程','货物或手枪弹用完，补给兵自动回己方基地。弹尽的机枪兵寻找 185 内的补给兵，找不到或等待 4 秒仍未获补给则自行回基地。进入基地中心 96 以内连续装填 1.5 秒后补满并恢复任务。返程装填期间停火。据点不补弹。'],
     ['基地防御','基地无武器，开局即可直接攻击。attack(GUNNER, BASE) 让机枪兵推进并在射程内优先打基地。attackUnit(id, enemyBase.id) 让指定单位只打基地。基地耐久标准局 3150，大规模局 5250。对基地伤害扣除护甲 1 后乘 min(1, 0.58 + 0.2 × 攻方据点数)，四舍五入。'],
-    ['机枪塔 FORT','存活期间不能移动。标准局耐久 1440，大规模局 2400，分别为机枪兵的 9 倍和 15 倍。重建后恢复到对应的满耐久。射程 202，受掩体阻挡，每 0.6 秒一轮 6 连射，每发伤害 6。弹匣 36 发，打空后停火 3 秒自动装弹，不消耗补给兵弹药。双方塔的位置、耐久、弹量和装弹状态公开。']
+    ['机枪塔 FORT','存活期间不能移动。标准局耐久 1440，大规模局 2400，分别为机枪兵的 9 倍和 15 倍。重建后恢复到对应的满耐久。射程 '+tower.range+'，受掩体阻挡，每 '+tower.reload+' 秒一轮 '+tower.burst+' 连射，每发伤害 '+tower.damage+'。弹匣 '+tower.ammo+' 发，打空后停火 '+tower.reloadTicks/EventCatalog.hz+' 秒自动装弹，不消耗补给兵弹药。双方塔的位置、耐久、弹量和装弹状态公开。']
   ];
   const title=en?'AI Strategy Arena · Command Front | Game mechanics':'AI 弈场 · 指令前线｜游戏机制手册';
   const summary=en?'Game v'+GameVersion+' · Strategy API v'+version+' · '+systemCount+' system events plus custom signals.':'游戏 v'+GameVersion+' · 策略 API v'+version+' · '+systemCount+' 种系统事件，另有自定义信号。';

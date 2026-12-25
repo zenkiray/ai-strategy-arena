@@ -12,8 +12,8 @@ const BattleOps=(()=>{
     ENGINEER:Object.freeze({type:'ENGINEER',model:'ENGINEER',get name(){return '工兵';},cost:24,hp:140,armor:0,damage:7,range:76,vision:152,
       pace:48,radius:5,reload:1,velocity:720,traverse:420,muzzle:6,ammo:12,buildTicks:48,rebuildRange:construction.range,rebuildCost:construction.cost,rebuildTime:construction.seconds})
   }));
-  const tower=Object.freeze({type:'FORT',get name(){return '机枪塔';},hp:1440,armor:0,damage:6,range:202,vision:235,
-    radius:15,reload:.6,burst:6,burstGap:2,velocity:810,traverse:360,muzzle:19,ammo:36,reloadTicks:90});
+  const tower=Object.freeze({type:'FORT',get name(){return '机枪塔';},hp:1440,armor:0,damage:8,range:220,vision:235,
+    radius:15,reload:.6,burst:8,burstGap:2,velocity:810,traverse:360,muzzle:19,ammo:120,reloadTicks:4*hz});
   const models=Object.keys(book);
   function opening(large){
     return lanes.flatMap((lane,j)=>[

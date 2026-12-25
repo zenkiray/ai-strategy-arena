@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front · API v5
 
-Game v3.1.1
+Game v3.1.2
 
 Write a complete legal strategy for one side in the restricted JavaScript dialect below. It must work on either side. Deliver a downloadable UTF-8 file named `ai-strategy-arena-rts-200-0729-strategy.js`.
 Keep API identifiers in English. Follow the player’s language for custom names, messages, tactical orders and notes. Chinese is allowed in these values.
@@ -191,7 +191,7 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 - `Deliveries` — Suppliers seek gunners at 24 rounds or less. Up to 24 per delivery, within 48, clear line of sight, at least 0.4 s between transfers. Look for green links.
 - `Reloading` — Empty cargo or pistol sends a supplier home. An empty gunner looks within 185 for a supplier, returning if none is found or after 4 s. Stay within 96 of home for 1.5 s to reload and resume orders. Returning units do not shoot. Posts do not supply ammo.
 - `Base` — Base HP 3,150 or 5,250 for large. Vulnerable from the start. attack(GUNNER, BASE) pushes past towers and prioritizes the base in range. attackUnit(id, enemyBase.id) focuses it exclusively. Towers keep firing. Subtract 1 armor, multiply by min(1, 0.58 + 0.2 × owned posts) and round to the nearest integer, minimum 1.
-- `MG tower · FORT` — Public and stationary while alive. HP 1,440 in standard matches or 2,400 in large matches, including rebuilt towers. Destroying a full tower takes 360 or 600 gunner hits respectively. Cover blocks shots in both directions. Range 202. Six rounds per 0.6 s burst, 6 damage each, 36 per magazine. Automatic reload takes 3 s. No field supplies required.
+- `MG tower · FORT` — Public and stationary while alive. HP 1,440 in standard matches or 2,400 in large matches, including rebuilt towers. Destroying a full tower takes 360 or 600 gunner hits respectively. Cover blocks shots in both directions. Range 220. Fires 8 rounds every 0.6 s, 2 ticks apart, 8 damage each. A full magazine holds 120 rounds. When empty the tower stops shooting for 4 s to reload automatically. No field supplies required.
 - `Variation` — Automatic stride varies by up to 2.5%, positioning by 4 per axis, first burst by up to 2 ticks. Target choices can vary. Weapon stats and precise orders stay fixed.
 
 ### Roster and orders
@@ -238,7 +238,7 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 - `objectives` — One entry per lane. owner and capturer are 1 for your side, -1 for the opponent and 0 for neutral or inactive. progress is a fraction from 0 to 1.
 - `Globals` — time, tick, side, seed, funds, income, economy, capacity, deployReady, baseHP, enemyBaseHP, units, enemyUnits, posts, enemyPosts, gunners, enemyGunners, carriers, enemyCarriers, engineers, enemyEngineers, lowAmmo, emptyAmmo, cargo, returning, frontX, frontY, enemyNearBase, memory, home, enemyBase, myTowers, enemyTowers, myUnits, enemies, objectives, terrain, towerRules, myTowerSites, queue, factory, contacts, unitLimit. Read directly. time is seconds. 30 ticks per second. side 0 starts left, 1 right. capacity is free slots, unitLimit is total cap. seed identifies terrain. Enemy unit counts only include visible soldiers.
 - `Coordinates` — Map 1440 × 810, origin top left. Movement x 65–1375, y 82–728. terrain is an array of polygons with {x,y} vertices. objectives contains lane,x,y,owner,capturer,progress. queue holds model,lane,remaining.
-- `myUnits, enemies, home, enemyBase, myTowers, enemyTowers` — Unit fields id,type,model,lane,x,y,vx,vy,hp,maxHp,speed,armor,damage,vision,range,minRange,reloadTime,cooldown,ammo,maxAmmo,cargo,maxCargo,direction,aim,fireMode,targetId. Angular values in radians. Base protected is always false. Tower reloading and reloadLeft are public.
+- `myUnits, enemies, home, enemyBase, myTowers, enemyTowers` — Unit fields id,type,model,lane,x,y,vx,vy,hp,maxHp,speed,armor,damage,vision,range,minRange,reloadTime,cooldown,ammo,maxAmmo,cargo,maxCargo,direction,aim,fireMode,targetId. Angular values in radians. Base protected is always false. For towers, reloadTime is the burst interval. Check reloading and reloadLeft (seconds) on myTowers or enemyTowers for the current magazine reload. Recheck on delivery of onTowerReloadStarted because the alert is delayed.
 - `Your units` — rebuildId, group, stance, coverMode, coverPoint, mission, missionTarget, missionY, returning, supplyId, action. Actions · MARCH, CAPTURE, GUARD, ENGAGE, COVER, HIDDEN, PEEK, FLANK, SIEGE, BREACH, DIRECT, AMBUSH, ESCORT, DELIVER, REFILL, RETURN, LOAD, PISTOL, REBUILD, APPROACH, WAIT_FUNDS, STANDBY
 - `contacts` — Last observed id,type,x,y,vx,vy,hp,time for unseen enemies up to 12 s. No confirmed kill. Vision is shared. Base radar reaches 300 through cover.
 - `byId(id), nearest(u,array), distance(a,b)` — Use coordinates for distance. Missing lookups return null.

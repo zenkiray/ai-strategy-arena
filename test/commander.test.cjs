@@ -220,24 +220,56 @@ test('mixed roster by ID, group release, disbanding, replenishment and invalid t
     assert.throws(()=>run(battle(one+invalid),1),e=>e.line===1&&e.side===0);
   }
 });
-test('four symmetric towers defend a vulnerable base, and an empty magazine takes 90 ticks with no supplier',()=>{
+test('four symmetric towers defend a vulnerable base, and an empty magazine takes four seconds with no supplier',()=>{
   const s=battle(idle+'setFireMode(ALL,HOLD);memory.t=enemyTowers.length;memory.b=enemyBase.protected;');
   assert.equal(s.forts.length,8);
   const f=s.forts.find(u=>u.i===1);
-  assert.equal(f.ammo,36);assert.equal(s.bases[1].protected,false);
+  assert.equal(f.ammo,120);assert.equal(s.bases[1].protected,false);
   Object.assign(s.units[0],{x:f.x-70,y:f.y-70});
   f.ammo=1;f.aim=5*Math.PI/4;RTS.step(s);
   assert.equal(s.players[0].memory.t,4);assert.equal(s.players[0].memory.b,false);
-  assert.equal(f.ammo,0);assert.equal(f.reloadAt,s.tick+90);
+  assert.equal(f.ammo,0);assert.equal(f.reloadAt,s.tick+120);
   const saved=RTS.frame(s);const start=s.tick;
-  for(let j=1;j<90;j++){
+  for(let j=1;j<120;j++){
     RTS.step(s);
     assert.equal(f.ammo,0);assert(!s.events.some(e=>e.kind==='shot'&&(e.id===f.id||e.type==='BASE')));
   }
   s.units[0].x=720;RTS.step(s);
-  assert.equal(s.tick,start+90);assert.equal(f.ammo,36);assert.equal(f.reloadAt,0);
-  assert.equal(saved.forts.find(t=>t.id===f.id).reloadLeft,90);
+  assert.equal(s.tick,start+120);assert.equal(f.ammo,120);assert.equal(f.reloadAt,0);
+  assert.equal(saved.forts.find(t=>t.id===f.id).reloadLeft,120);
   assert.equal(s.players[1].metrics.towerLoads,1);assert.equal(s.players[1].metrics.supplies,0);
+});
+test('at maximum range a tower fires 15 eight-shot bursts and leaves a four-second opening',()=>{
+  const quiet=one+`function onMatchStarted(){holdPosition(ALL);setFireMode(ALL,HOLD)}
+    function onTowerReloadStarted(e){
+      if(e.ally)return;
+      const t=byId(e.id);
+      memory.reload=[t.maxAmmo,t.ammo,t.damage,t.range,t.reloading,t.reloadLeft];
+    }
+    function onTowerReloaded(e){if(!e.ally)memory.ready=e.id}`;
+  const plan=BattleOps.compile(quiet);
+  const s=RTS.create({seed:729,walls:[],clearance:12},[plan,plan],0,120);
+  const f=s.forts[0],target=s.units[1];
+  // Keep one stationary target alive for a complete magazine and reload.
+  Object.assign(target,{x:f.x+221,y:f.y,hp:5000,maxHp:5000});
+  run(s,6);
+  assert.equal(f.ammo,120);
+  target.x=f.x+220;
+  const shots=[];
+  for(let tick=0;tick<=386;tick++){
+    RTS.step(s);
+    for(const e of s.events)if(e.kind==='shot'&&e.id===f.id)shots.push(tick);
+  }
+  assert.equal(shots.length,121);
+  for(let j=0;j<120;j++)assert.equal(shots[j],Math.floor(j/8)*18+j%8*2);
+  assert.equal(shots[120]-shots[119],4*RTS.hz);
+  assert.equal(5000-target.hp,960);
+  assert.equal(f.ammo,119);
+  const {memory}=s.players[1];
+  assert.deepEqual(memory.reload.slice(0,5),[120,0,8,220,true]);
+  assert(memory.reload[5]>3&&memory.reload[5]<4);
+  run(s,30);
+  assert.equal(s.players[1].memory.ready,f.id);
 });
 test('a ten-gunner squad needs sustained fire to take down a full tower',()=>{
   const rush='muster(GUNNER,MID,10);function onMatchStarted(){attackUnit(ALL,enemyTowers[0].id)}';
@@ -265,7 +297,7 @@ test('both assault and focus fire can win with four live enemy towers',()=>{
     run(s,30);
     assert.equal(base.hp,0);assert.equal(s.winner,0);
     assert.equal(s.forts.length,8);
-    assert(s.forts.some(f=>f.i===1&&f.ammo<36));
+    assert(s.forts.some(f=>f.i===1&&f.ammo<f.spec.ammo));
   }
 });
 test('an assault moves through the tower firing zone before the base is in range',()=>{
@@ -413,7 +445,7 @@ test('repeatable full replacements do not re-shield an exposed base',()=>{
     run(s,400);
     const rebuilt=s.forts.find(f=>f.id===tower.id);
     assert.ok(rebuilt&&rebuilt!==old);
-    assert.equal(rebuilt.hp,tower.maxHp);assert.equal(rebuilt.ammo,36);
+    assert.equal(rebuilt.hp,tower.maxHp);assert.equal(rebuilt.ammo,120);
     assert.equal(base.protected,false);assert.equal(p.metrics.rebuildCost,n*150);
     assert.equal(p.sites[0].count,n);old=rebuilt;
   }
@@ -447,12 +479,12 @@ test('cover blocks real tower and gunner fire in both directions and stops an ac
   const s=RTS.create(coveredMap,plans),tower=s.forts[0],gun=s.units[1];
   Object.assign(gun,{x:365,y:327});
   run(s,18);
-  assert.equal(tower.ammo,36);assert.equal(gun.ammo,48);
+  assert.equal(tower.ammo,tower.spec.ammo);assert.equal(gun.ammo,48);
   assert.equal(tower.hp,tower.maxHp);assert.equal(gun.hp,160);
   Object.assign(gun,{x:282,y:327});
   run(s,9);
   assert(tower.volley);
-  assert(tower.ammo<36&&gun.ammo<48);
+  assert(tower.ammo<tower.spec.ammo&&gun.ammo<48);
   const ammo=tower.ammo;
   Object.assign(gun,{x:365,y:327});
   run(s,8);

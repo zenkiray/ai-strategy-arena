@@ -14,6 +14,7 @@ const Handbook=(()=>{
       ['PI, '+Commander.math.join(', '),'Call math functions directly. Angles in radians. random() gives a map-seeded number in [0,1). Soldier variation uses an independent seed.']
     ]]
   ];
+  const tower=BattleOps.tower;
   const combat=[
     ['Individual variation','A separate behavior seed varies autonomous marching speed by up to 2.5%, formation offsets by up to 4 units per axis and initial gunner readiness by up to 2 ticks. Use behavior seed 0 to disable variation.'],
     ['Gunner · GUNNER','Cost 11, training 0.8 s, HP 160, speed 39, range 164, sight 212. Carries 48 rounds. Six shots per 0.8 s burst, two ticks apart, 4 damage each. Range and line of sight are checked for every shot.'],
@@ -25,7 +26,7 @@ const Handbook=(()=>{
     ['Deliveries','Suppliers seek gunners at 24 rounds or less. Up to 24 per delivery, within 48, clear line of sight, at least 0.4 s between transfers. Look for green links.'],
     ['Reloading','Empty cargo or pistol sends a supplier home. An empty gunner looks within 185 for a supplier, returning if none is found or after 4 s. Stay within 96 of home for 1.5 s to reload and resume orders. Returning units do not shoot. Posts do not supply ammo.'],
     ['Base','Base HP 3,150 or 5,250 for large. Vulnerable from the start. attack(GUNNER, BASE) pushes past towers and prioritizes the base in range. attackUnit(id, enemyBase.id) focuses it exclusively. Towers keep firing. Subtract 1 armor, multiply by min(1, 0.58 + 0.2 × owned posts) and round to the nearest integer, minimum 1.'],
-    ['MG tower · FORT','Public and stationary while alive. HP 1,440 in standard matches or 2,400 in large matches, including rebuilt towers. Destroying a full tower takes 360 or 600 gunner hits respectively. Cover blocks shots in both directions. Range 202. Six rounds per 0.6 s burst, 6 damage each, 36 per magazine. Automatic reload takes 3 s. No field supplies required.'],
+    ['MG tower · FORT','Public and stationary while alive. HP 1,440 in standard matches or 2,400 in large matches, including rebuilt towers. Destroying a full tower takes 360 or 600 gunner hits respectively. Cover blocks shots in both directions. Range '+tower.range+'. Fires '+tower.burst+' rounds every '+tower.reload+' s, '+tower.burstGap+' ticks apart, '+tower.damage+' damage each. A full magazine holds '+tower.ammo+' rounds. When empty the tower stops shooting for '+tower.reloadTicks/EventCatalog.hz+' s to reload automatically. No field supplies required.'],
     ['Variation','Automatic stride varies by up to 2.5%, positioning by 4 per axis, first burst by up to 2 ticks. Target choices can vary. Weapon stats and precise orders stay fixed.']
   ];
   const signature=fields=>Object.entries(fields).map(([k,v])=>k+': '+v).join(', ');
@@ -108,7 +109,7 @@ const Handbook=(()=>{
 
       ['Globals',Commander.sensors.join(', ')+'. Read directly. time is seconds. 30 ticks per second. side 0 starts left, 1 right. capacity is free slots, unitLimit is total cap. seed identifies terrain. Enemy unit counts only include visible soldiers.'],
       ['Coordinates','Map 1440 × 810, origin top left. Movement x 65–1375, y 82–728. terrain is an array of polygons with {x,y} vertices. objectives contains lane,x,y,owner,capturer,progress. queue holds model,lane,remaining.'],
-      ['myUnits, enemies, home, enemyBase, myTowers, enemyTowers','Unit fields id,type,model,lane,x,y,vx,vy,hp,maxHp,speed,armor,damage,vision,range,minRange,reloadTime,cooldown,ammo,maxAmmo,cargo,maxCargo,direction,aim,fireMode,targetId. Angular values in radians. Base protected is always false. Tower reloading and reloadLeft are public.'],
+      ['myUnits, enemies, home, enemyBase, myTowers, enemyTowers','Unit fields id,type,model,lane,x,y,vx,vy,hp,maxHp,speed,armor,damage,vision,range,minRange,reloadTime,cooldown,ammo,maxAmmo,cargo,maxCargo,direction,aim,fireMode,targetId. Angular values in radians. Base protected is always false. For towers, reloadTime is the burst interval. Check reloading and reloadLeft (seconds) on myTowers or enemyTowers for the current magazine reload. Recheck on delivery of onTowerReloadStarted because the alert is delayed.'],
       ['Your units','rebuildId, group, stance, coverMode, coverPoint, mission, missionTarget, missionY, returning, supplyId, action. Actions · '+UnitAI.actions.join(', ')],
       ['contacts','Last observed id,type,x,y,vx,vy,hp,time for unseen enemies up to 12 s. No confirmed kill. Vision is shared. Base radar reaches 300 through cover.'],
       ['byId(id), nearest(u,array), distance(a,b)','Use coordinates for distance. Missing lookups return null.'],

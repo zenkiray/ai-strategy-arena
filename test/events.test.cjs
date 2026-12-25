@@ -141,7 +141,7 @@ test('every subscribed event can share the same 200 v 200 replay, with repeatabl
   function simulate(pair){
     const s=RTS.create(Geo.battlefield(729),pair.map(BattleOps.compile),0,200);
     assert.equal(s.units.length,400);
-    until(s,7200);
+    until(s,300*RTS.hz);
     assert(s.done);
     return s.players.map((p,i)=>{
       assert(p.bus.stats.counts.onUnitDamaged>0);
