@@ -43,6 +43,8 @@ const StrategicIntel=(()=>{
       economicUtilization:ratio(stats.spent,available)??0,supplyPressure:env.gunners?env.lowAmmo/env.gunners:0,
       casualties:stats.initial+stats.built-env.units,reinforcements:stats.built,
       damageDealt:stats.damageDealt,damageReceived:stats.damageReceived,structureDamage:stats.structureDamage,
+      ownFactoryCost:metrics.factorySpent??0,activeFactories:env.factory?.activeCount??0,
+      enemyFactories:(env.enemyFactories||[]).filter(f=>f.online).length,
       ownRebuildCost:metrics.rebuildCost,enemyRebuiltHP:stats.enemyRebuiltHP??0,production:metrics.production,...strength(env,positions)
     };
   }
@@ -91,6 +93,7 @@ const StrategicIntel=(()=>{
         casualties:diff('casualties'),reinforcements:diff('reinforcements'),units:now.units,enemyUnits:now.enemyUnits,
         attrition:ratio(diff('casualties'),prev.units+diff('reinforcements'))??0,supplyPressure:now.supplyPressure,
         damageDealt:diff('damageDealt'),damageReceived:diff('damageReceived'),structureDamage:diff('structureDamage'),siegeSeconds:diff('siegeSeconds'),
+        ownFactoryCost:diff('ownFactoryCost'),activeFactories:now.activeFactories,enemyFactories:now.enemyFactories,
         enemyTowerNetDamage,enemyBaseNetDamage,enemyRebuiltHP:diff('enemyRebuiltHP'),
         forceRatio:ratio(now.allyPower,now.enemyPower),posts:now.posts,fronts
       };

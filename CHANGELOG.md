@@ -2,6 +2,18 @@
 
 [AI 弈场 · AI Strategy Arena](README.md)
 
+## v3.4.0 · 2026-12-25
+
+**中文**
+
+- 新增可攻击的兵工厂，每方最多 3 座。工兵付费施工、协作加速、到场即拆。每座投产后提高基础队列产速，厂全毁后恢复基础速度，保留订单进度。
+- 三厂连续满产时，各兵种和混编队列的长期花费等于全占三据点的总收入。开局 4 座机枪塔，工兵可增建至 6 座。新增工业扩张示例、战报建厂费用和建筑状态 API。
+
+**English**
+
+- Build up to three attackable field factories. Engineers share construction and can dismantle on arrival. Losing all factories restores base speed while preserving prepaid work.
+- With three factories, continuous training of any mix costs the full three-post income. Engineers can expand four opening towers to six. Added Industrial expansion, building observations and separate investment totals in reports.
+
 ## v3.3.0 · 2026-12-25
 
 **中文**

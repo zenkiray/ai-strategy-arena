@@ -1,14 +1,15 @@
 // Strategy interpreter. Acorn only parses syntax. Player text never becomes
 // native JS. Calls resolve to a closed table, data has no prototype access.
 const Commander=(()=>{
+  const Industry=typeof FieldIndustry==='undefined'?require('./industry.js'):FieldIndustry;
   const State=typeof CommandState==='undefined'?require('./command-state.js'):CommandState;
   const checkTimers=typeof timerWarnings==='undefined'?require('./timer-check.js'):timerWarnings;
   const dispatcher=typeof BattleEvents==='undefined'?require('./events.js'):BattleEvents;
   const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
-  const constants='GUNNER SUPPLY ENGINEER FORT BASE ALL TOP MID BOTTOM ENEMY AUTO HOLD RETURN_FIRE LINE COLUMN WEDGE SPREAD BALANCED ASSAULT CAUTIOUS MANUAL PREFER OFF'.split(' ');
-  const sensors='time tick side seed funds income economy capacity deployReady baseHP enemyBaseHP units enemyUnits posts enemyPosts gunners enemyGunners carriers enemyCarriers engineers enemyEngineers lowAmmo emptyAmmo cargo returning frontX frontY enemyNearBase memory home enemyBase myTowers enemyTowers myUnits enemies objectives terrain towerRules myTowerSites queue factory contacts unitLimit'.split(' ');
-  const commands={createGroup:[2,3,4],setGroup:2,joinGroup:2,leaveGroup:1,disbandGroup:1,...State.commands,setStance:[2,3],deploy:2,produce:2,cancelProduction:1,attack:[2,3],defend:[2,3],retreat:1,advance:3,moveTo:3,attackUnit:2,holdPosition:1,follow:2,retreatUnit:1,setFormation:2,setFireMode:2,setCover:2,resupply:1,returnToBase:1,setTowerLayout:1,rebuild:[1,2,4],phase:1};
-  const queries={...dispatcher.field.api,getStrategicReport:[0,1],group:1,getCommandState:0,canPlaceTower:3,findTowerSite:[1,3],findCover:[2,3],distance:2,nearest:2,clearLine:4,nextStep:4,quote:1,random:0,byId:1};
+  const constants='GUNNER SUPPLY ENGINEER FORT FACTORY BASE ALL TOP MID BOTTOM ENEMY AUTO HOLD RETURN_FIRE LINE COLUMN WEDGE SPREAD BALANCED ASSAULT CAUTIOUS MANUAL PREFER OFF'.split(' ');
+  const sensors='time tick side seed funds income economy capacity deployReady baseHP enemyBaseHP units enemyUnits posts enemyPosts gunners enemyGunners carriers enemyCarriers engineers enemyEngineers lowAmmo emptyAmmo cargo returning frontX frontY enemyNearBase memory home enemyBase myTowers enemyTowers myUnits enemies objectives terrain factoryRules myFactories enemyFactories towerRules myTowerSites queue factory contacts unitLimit'.split(' ');
+  const commands={createGroup:[2,3,4],setGroup:2,joinGroup:2,leaveGroup:1,disbandGroup:1,...State.commands,...Industry.commands,setStance:[2,3],deploy:2,produce:2,cancelProduction:1,attack:[2,3],defend:[2,3],retreat:1,advance:3,moveTo:3,attackUnit:2,holdPosition:1,follow:2,retreatUnit:1,setFormation:2,setFireMode:2,setCover:2,resupply:1,returnToBase:1,setTowerLayout:1,rebuild:[1,2,4],phase:1};
+  const queries={...Industry.queries,...dispatcher.field.api,getStrategicReport:[0,1],group:1,getCommandState:0,canPlaceTower:3,findTowerSite:[1,3],findCover:[2,3],distance:2,nearest:2,clearLine:4,nextStep:4,quote:1,random:0,byId:1};
   const math='min max abs sqrt sin cos tan atan2 hypot floor ceil round pow sign log exp'.split(' ');
   const valueSet=new Set([...constants,...sensors,'undefined','PI']);
   const arity=(n,w)=>Array.isArray(w)?w.includes(n):n===w;
@@ -265,7 +266,7 @@ const Commander=(()=>{
             const a=values(c);
             if(name==='setTowerLayout'){
               const points=a[0];
-              a[0]=Array.isArray(points)&&points.length===c.env.towerRules.maxTowers
+              a[0]=Array.isArray(points)&&points.length===c.env.towerRules.openingTowers
                 ?points.map(p=>({x:p?.x,y:p?.y})):[];
             }else if(name==='setGroup'||name==='setFormation'&&Array.isArray(a[0])){
               const k=name==='setGroup'?1:0;

@@ -121,7 +121,7 @@ const RTS = (() => {
       for(const shift of [0,-28,28,-56,56,-84,84]) {
         const at={x:i?1440-x:x,y:cy+shift};
         if (distance(at,s.bases[i])<77 || distance(at,Geo.resolve(s.map,at))>.01) continue;
-        if(s.v2&&s.forts.some(f=>distance(f,at)<32))continue;
+        if(s.v2&&(s.forts.some(f=>distance(f,at)<32)||s.factories.some(f=>distance(f,at)<36)))continue;
         if(s.units.every(u=>distance(u,at)>=(s.programs[i].book||stats)[type].radius+specOf(u).radius+3))
           return spawn(s,i,type,lane,x,at.y,line);
       }
@@ -554,7 +554,7 @@ const RTS = (() => {
     for (const [u,total] of damage) {
       if(s.v2){
         // Cap simultaneous hits at remaining HP. Private hits never confirm an unseen soldier.
-        const loss=Math.min(u.hp,total),attacker=1-u.i,publicTarget=u.type==='BASE'||u.type==='FORT';
+        const loss=Math.min(u.hp,total),attacker=1-u.i,publicTarget=u.type==='BASE'||u.type==='FORT'||u.type==='FACTORY';
         s.players[u.i].stats.damageReceived+=loss;
         if(publicTarget||s.intel[attacker].has(u.id))s.players[attacker].stats.damageDealt+=loss;
         if(publicTarget)s.players[attacker].stats.structureDamage+=loss;
@@ -564,6 +564,7 @@ const RTS = (() => {
       s.events.push({kind:'boom',i:u.i,type:u.type,model:u.model,point:xy(u),line:u.order?.line||0,id:u.id});
       if (u.type==='BASE') continue;
       if(s.v2){
+        if(u.type==='FACTORY'){BattleOps.industry.remove(s,u);continue;}
         if(u.type==='FORT'){BattleOps.construction.destroy(s,u);continue;}
       }
       const winner=s.players[1-u.i];
@@ -619,6 +620,7 @@ const RTS = (() => {
     control(s);
     if(s.v2){
       UnitAI.transfer(s);
+      BattleOps.industry.advance(s);
       BattleOps.construction.advance(s,BattleOps.tower);
       for(const e of s.events){
         if(e.kind==='impact')for(const h of e.hits)s.players[1-e.i].inbox.push({kind:'hit',id:h.id,x:h.x,y:h.y,group:s.identities.get(h.id)?.group,damage:h.damage,type:e.type,time:s.tick/hz});
@@ -679,15 +681,16 @@ const RTS = (() => {
     const orders=s.v2?s.units.map(u=>u.ai.request?.decision||u.ai.support?.decision||u.decision):null;
     const data=unitSnapshot(s.units,s,goals),profile=s.profile;
     const sites=s.v2&&s.forts.length<BattleOps.construction.rules.maxTowers*s.players.length?s.players.flatMap(p=>p.sites.filter(site=>site.destroyed).map(BattleOps.construction.snapshot)):[];
+    const factories=s.factories?.map(f=>({...BattleOps.industry.snapshot(f),spec:f.spec,spotted:true}));
     const forts=s.forts?.map(f=>({...snapshot(f),spec:f.spec,ammo:f.ammo,reloadLeft:Math.max(0,f.reloadAt-s.tick),spotted:true}));
     return {
-      tick:s.tick,events:s.events,sites,get units(){return unpack(data,profile,goals,cargo,groups,orders);},bases:s.bases.map(b=>({...snapshot(b),spec:b.spec,protected:b.protected})),forts,
+      tick:s.tick,events:s.events,sites,factories,get units(){return unpack(data,profile,goals,cargo,groups,orders);},bases:s.bases.map(b=>({...snapshot(b),spec:b.spec,protected:b.protected})),forts,
       posts:s.posts.map(p => ({...p})),
       players:s.players.map((p,i) => ({
         score:p.score,line:p.line,funds:p.funds,income:revenue(s,i),baseHP:s.bases[i].hp,baseMax:s.bases[i].maxHp,
         ...(s.v2?{engineers:s.units.filter(u=>u.i===i&&u.type==='ENGINEER').length,carriers:s.units.filter(u=>u.i===i&&u.type==='SUPPLY').length,
           lowAmmo:s.units.filter(u=>u.i===i&&u.type==='GUNNER'&&u.ammo<=24).length,
-          cargo:s.units.reduce((n,u)=>n+(u.i===i?u.cargo:0),0),queue:p.queue.length,training:p.queue[0]?.model,trainingTime:p.queue.length?Math.max(0,p.queue[0].at-s.tick)/hz:0,phase:p.phase,limit:s.rule.limit,visible:s.units.filter(u=>u.i!==i&&s.intel[i].has(u.id)).length,towers:s.forts.filter(f=>f.i===i).length}:{}),units:s.units.filter(u => u.i===i).length
+          cargo:s.units.reduce((n,u)=>n+(u.i===i?u.cargo:0),0),activeFactories:p.activeFactories,queue:p.queue.length,training:p.queue[0]?.model,trainingTime:p.queue.length?Math.max(0,p.queue[0].at-s.tick)/hz:0,phase:p.phase,limit:s.rule.limit,visible:s.units.filter(u=>u.i!==i&&s.intel[i].has(u.id)).length,towers:s.forts.filter(f=>f.i===i).length}:{}),units:s.units.filter(u => u.i===i).length
       }))
     };
   }

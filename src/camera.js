@@ -105,6 +105,10 @@ const Camera=(()=>{
     }
     for(const p of frame.bases){map.fillStyle=colors[p.i];map.fillRect(p.x-32,p.y-32,64,64);}
     for(const u of frame.forts||[]){map.strokeStyle=colors[u.i];map.lineWidth=6;map.strokeRect(u.x-13,u.y-13,26,26);}
+    for(const f of frame.factories||[]){
+      map.fillStyle=f.online?colors[f.i]:'#ffd376';
+      map.fillRect(f.x-21,f.y-21,42,42);
+    }
     for(const u of frame.units){map.fillStyle=colors[u.i];map.fillRect(u.x-9,u.y-9,18,18);}
     const x=clamp(-view.originX/view.scale,0,1440),y=clamp(-view.originY/view.scale,0,810);
     const right=clamp((layout.w-view.originX)/view.scale,0,1440);

@@ -31,11 +31,13 @@ AI 弈场让两份策略脚本在同一套规则下对战。首款游戏 **指�
 
 ### 工兵与经济复盘
 
-持续满产时，无据点会消耗储备，占一处即可收支有余。常规地图持有 0 / 1 / 2 / 3 个据点每秒收入为 9 / 16 / 23 / 30，加速补给为 11 / 18 / 25 / 32，快速动员为 12 / 21 / 30 / 39。每秒到账，订单预付。脚本可监听 `onMatchIncomeChanged(e)`，读取 `economy.canSustain` 和 `economy.reserveSeconds`，用 `quote(type).costPerSecond` 估算不同兵种的开销。
+基础产速下持续满产时，无据点会消耗储备，占一处即可收支有余。常规地图持有 0 / 1 / 2 / 3 个据点每秒收入为 9 / 16 / 23 / 30，加速补给为 11 / 18 / 25 / 32，快速动员为 12 / 21 / 30 / 39。每秒到账，订单预付。脚本可监听 `onMatchIncomeChanged(e)`，读取 `economy.canSustain` 和 `economy.reserveSeconds`，用 `quote(type).costPerSecond` 估算不同兵种的开销。
 
 [工兵示例](examples/rts-engineer.js)演示如何在失点时反攻，收入充足时为重建预留资金。开局在 `onMatchStarted` 中用 `setTowerLayout` 布置四座塔。塔心距基地 80～200，塔位间距至少 60，半径 23 内不能有掩体或越出边界。掩体双向挡弹。塔毁后，`rebuild(ENGINEER, AUTO)` 让工兵自动换址，也可用 `findTowerSite` 搜索并用 `rebuild(ENGINEER, id, x, y)` 指定位置。开工扣 150，单人 30 秒，可多人协作，中断保留进度。重建不限次数。开工后不能换址。存活的塔和基地不可维修。
 
-每方一座兵工厂。`produce(ENGINEER, MID)` 预付费用并占用一个名额。含在训者最多四单，只有队首在训练。`cancelProduction(queue[0].id)` 取消队首，按剩余工时退款。取消等待中的订单全额退款。可选用 `onFactoryCompleted(e)` 指挥新兵，`e.id` 为新兵编号。详见[策略 API](STRATEGY.md)。
+[工业扩张示例](examples/rts-industry.js)用 `findFactorySite` 选址，派工兵执行 `buildFactory`。开局没有兵工厂，每方最多建 3 座，每座 450 资金、90 工秒，最多 5 人协作。在建和投产工厂都能被攻击。工兵用 `demolishFactory` 到场即拆，不退款。三厂连续满产的开销等于该图全占三据点的总收入。机枪塔开局 4 座，用 `buildTower` 可增建至 6 座。
+
+每方有一条基础生产队列。`produce(ENGINEER, MID)` 预付费用并占用一个名额。含在训者最多四单，只有队首在训练。`cancelProduction(queue[0].id)` 取消队首，按剩余工时退款。取消等待中的订单全额退款。可选用 `onFactoryCompleted(e)` 指挥新兵，`e.id` 为新兵编号。详见[策略 API](STRATEGY.md)。
 
 训练时间保持不变。两种规模的[首波补员对照](examples/production-benchmark.md)列出了出厂数量、最长补员间隔和低余额采样。
 
@@ -93,11 +95,13 @@ Use `watchCommand` to tune thresholds, `getStrategicReport` to read trends and `
 
 ### Engineers and budget utilization
 
-Full production drains reserves with no posts. One post covers the maximum sustained training cost. Holding 0 / 1 / 2 / 3 posts earns 9 / 16 / 23 / 30 per second on standard maps, 11 / 18 / 25 / 32 with boosted income and 12 / 21 / 30 / 39 with rapid training. Income arrives each second and orders are prepaid. Monitor `onMatchIncomeChanged(e)`, check `economy.canSustain` and `economy.reserveSeconds` and compare `quote(type).costPerSecond`.
+At base speed, full production drains reserves with no posts. One post covers the maximum sustained training cost. Holding 0 / 1 / 2 / 3 posts earns 9 / 16 / 23 / 30 per second on standard maps, 11 / 18 / 25 / 32 with boosted income and 12 / 21 / 30 / 39 with rapid training. Income arrives each second and orders are prepaid. Monitor `onMatchIncomeChanged(e)`, check `economy.canSustain` and `economy.reserveSeconds` and compare `quote(type).costPerSecond`.
 
 The [engineer example](examples/rts-engineer.en.js) reacts to lost income and budgets for rebuilding. Use `setTowerLayout` in `onMatchStarted` to place four towers. Keep centers 80–200 from home and at least 60 apart. Each site needs a radius of 23 clear of walls and map edges. Cover blocks fire both ways. After a loss use `rebuild(ENGINEER, AUTO)` to relocate automatically or `findTowerSite` and `rebuild(ENGINEER, id, x, y)` to choose a position. Pay 150 once per project. One engineer needs 30 seconds. Multiple engineers share work and progress survives interruptions. Rebuild after any loss. Bases and standing towers cannot be repaired. Payment locks the position.
 
-Each side has one factory. `produce(ENGINEER, MID)` prepays and reserves a slot. Up to four orders share one production line. `cancelProduction(queue[0].id)` refunds the remaining fraction of training. Waiting orders refund in full. Optionally use `onFactoryCompleted(e)` and `e.id` to command a recruit. See the [strategy API](STRATEGY.en.md).
+[Industrial expansion](examples/rts-industry.en.js) uses `findFactorySite` and `buildFactory`. Start with no field factories. Build up to three at 450 credits and 90 worker-seconds each, with up to five engineers. Sites are vulnerable even during construction. A nearby engineer can use `demolishFactory` immediately without a refund. With three factories, continuous training costs exactly the income from holding all posts. Use `buildTower` to expand from four towers to six.
+
+Each side has one permanent training queue. `produce(ENGINEER, MID)` prepays and reserves a slot. Up to four orders share one production line. `cancelProduction(queue[0].id)` refunds the remaining fraction of training. Waiting orders refund in full. Optionally use `onFactoryCompleted(e)` and `e.id` to command a recruit. See the [strategy API](STRATEGY.en.md).
 
 Training times are unchanged. The [first-wave comparison](examples/production-benchmark.md) covers production, gaps and low balances at both sizes.
 

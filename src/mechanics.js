@@ -14,7 +14,8 @@ const Mechanics=(()=>{
     ['机枪兵 GUNNER','造价 11，训练 0.8 秒，耐久 160，移速 39，射程 164。携弹 48 发，每 0.8 秒一轮 6 连射，逐发消耗，间隔 2 帧，每发伤害 4。每发检查射界与射程。'],
     ['补给兵 SUPPLY','造价 16，训练 1.2 秒，耐久 130，移速 55。只用手枪自卫，携弹 12 发，射程 76，每秒一发，伤害 7。另携 144 发机枪弹。两种枪都不能穿透掩体。'],
     ['工兵 ENGINEER','造价 24，训练 1.6 秒，耐久 140，移速 48，视野 152。只有手枪，12 发，射程 76，每秒一发，伤害 7。十字圆点显示手枪弹量，弹尽自动回基地装填。'],
-    ['持续生产','常规、加速补给、快速动员的每秒收入分别为 9 + 7 × 据点数、11 + 7 × 据点数、12 + 9 × 据点数。满产每秒平均消耗 13.33–15，快速动员为 18.33–20。零据点消耗储备，占一处可维持满产。每秒结算，订单预付，需另留排队和重建资金。'],
+    ['持续生产','常规、加速补给、快速动员的每秒收入分别为 9 + 7 × 据点数、11 + 7 × 据点数、12 + 9 × 据点数。没有增建兵工厂时，满产每秒平均消耗 13.33–15，快速动员为 18.33–20。零据点消耗储备，占一处可维持基础满产。每秒结算，订单预付，需另留排队和重建资金。'],
+    ['兵工厂 FACTORY','开局没有兵工厂。每座造价 450，单人建造 90 秒，最多 5 人同时施工，最快 18 秒。每方最多 3 座，在建也占名额。常规耐久 1800，大规模为 3000。工兵到场开工扣费，离开后保留进度。施工期间就能被敌军攻击。工兵也可以到场立即拆除己方工厂，不退款。'],
     ['换址重建','基地和存活的机枪塔均不能维修。塔被毁后，rebuild(ENGINEER, AUTO) 让工兵自动另选位置，也可用 rebuild(ENGINEER, id, x, y) 指定新址。开工后锁定位置。施工时工兵与塔址的距离不超过 64 且无遮挡。开工一次扣 150，余额不足等待。单人需 30 秒，人数翻倍耗时减半。无人施工时保留进度，复工免费。完工后原编号机枪塔满血满弹，被毁可再次重建，次数不限。'],
     ['弹药标记','圆内填充高度代表剩余弹量，满弹为实心，耗尽为空心，开枪时短暂变亮。机枪兵显示自身弹药（蓝方青色，橙方橙色），补给兵显示可送出的机枪弹（蓝方绿色，橙方黄色）。悬停补给兵可另查手枪余弹。'],
     ['送弹','自主补给兵在 275 范围内分配送弹目标，优先照顾空弹机枪兵。余弹不超过 24 发时，路过的补给兵也能交弹。距离 48 以内且无遮挡，每次最多转交 24 发，同一补给兵间隔至少 0.4 秒。绿色短线表示送弹。'],
@@ -28,16 +29,18 @@ const Mechanics=(()=>{
   const opening=en?[
     ['01  What wins a match?',[
       ['Destroy the enemy base','Attack directly or take out the most dangerous towers first. Towers provide covering fire. There is no time limit. Only simultaneous destruction is a draw. An early stop leaves the match unresolved.'],
-      ['Tower placement','Choose four positions at the opening with setTowerLayout. Tower centers must be 80–200 from home and at least 60 apart, including ruined sites. Keep a radius of 23 inside the map and clear of cover. Hover over the base to see the yellow limits.'],
+      ['Tower placement','Choose four positions at the opening with setTowerLayout. Engineers can add two more for 150 each using buildTower. Keep tower centers 60 from factories. Tower centers must be 80–200 from home and at least 60 apart, including ruined sites. Keep a radius of 23 inside the map and clear of cover. Hover over the base to see the yellow limits.'],
       ['How to play','In Match setup, load a template for each side or import two strategy files. Both must use the same force limit. Simulation runs locally in one browser. There is no online matchmaking.'],
       ['Map and fairness','Both sides share mirrored terrain. Reuse map seed, behavior seed, scripts and side order for comparisons. Seed 0 for behavior disables individual variation. Swap sides to compare starting positions.']
     ]],
     ['02  Territory and resources',[
       ['A, B and C','Hold the top, middle or bottom post uncontested for one second. A contested or empty post resets capture progress. The old owner keeps earning until ownership changes.'],
-      ['Income','Income per second is 9 + 7 per post on standard maps, 11 + 7 per post with boosted income and 12 + 9 per post with rapid training. Full production averages 13.33–15 credits/s or 18.33–20 with rapid training. Holding one post sustains production. Losing all posts drains reserves. Income arrives once a second. Keep cash for prepaid orders and rebuilding. Posts also increase damage against the base. Points are for review only.'],
+      ['Income','Income per second is 9 + 7 per post on standard maps, 11 + 7 per post with boosted income and 12 + 9 per post with rapid training. With no field factories, full production averages 13.33–15 credits/s or 18.33–20 with rapid training. One post sustains the base rate. Losing all posts drains reserves. Income arrives once a second. Keep cash for prepaid orders and rebuilding. Posts also increase damage against the base. Points are for review only.'],
       ['Engineers','Pistol-only engineers cost 24 and have a cross marker. Bases and standing towers cannot be repaired. After a loss use rebuild(ENGINEER, AUTO) for automatic relocation or rebuild(ENGINEER, id, x, y) to choose a site. Payment locks the position. Engineers must be within 64 with clear line of sight. Work starts when 150 credits are available and charges once. One engineer takes 30 seconds, two take 15. Progress survives interruptions. The tower returns with its original ID, full HP and ammo. Repeat after each loss.'],
-      ['Budget utilization','Compare spending against the opening budget plus income. Post-opening utilization compares reinforcement and rebuilding costs against funds left after the initial roster plus income. A dash means no funds were available. Spending more does not guarantee victory.'],
-      ['Training','Standard starts with 1,500 credits and 120 slots. Large starts with 2,500 and 200. Opening troops cost money. One factory per side trains one unit at a time with up to four prepaid orders. Cancel waiting orders for a full refund, active orders for the untrained fraction rounded down. Each reserves a slot and costs credits immediately. Fast training uses two thirds of normal time rounded up to the next decision round.']
+      ['Budget utilization','Compare spending against the opening budget plus income. Post-opening utilization compares reinforcement and building costs against funds left after the initial roster plus income. A dash means no funds were available. Spending more does not guarantee victory.'],
+      ['Factory expansion','Load Industrial expansion to try it. Start with zero factories. Engineers choose positions for up to three, including unfinished sites. Cost 450, solo time 90 s, up to five builders. Each active factory closes one third of the gap between base throughput and three-post income. Three factories spend 30, 32 or 39 credits/s at continuous production. Destroying all factories restores base speed without erasing progress.'],
+      ['Factory combat','Factory centers must clear cover by 26, either base by 84, posts by 80 and towers or factories by 60. All sites are public targets. HP 1800 or 3000 in large games. A friendly engineer within 64 and clear sight can instantly dismantle a building without refund.'],
+      ['Training','Standard starts with 1,500 credits and 120 slots. Large starts with 2,500 and 200. Opening troops cost money. A permanent queue on each side trains one unit at a time with up to four prepaid orders. Cancel waiting orders for a full refund, active orders for the untrained fraction rounded down. Each reserves a slot and costs credits immediately. Fast training uses two thirds of normal time rounded up to the next decision round.']
     ]],
     ['03  Weapons and logistics',combat],
     ['04  Who makes the decisions?',[
@@ -57,16 +60,18 @@ const Mechanics=(()=>{
   ]:[
     ['01　怎样赢得一局',[
       ['摧毁敌方基地','开局就能直攻基地，也可先拆威胁最大的机枪塔。守塔会持续还击。摧毁敌方基地即可获胜，双方基地同帧被毁才算平局。没有倒计时，提前停止只生成未决战报。'],
-      ['机枪塔选址','每方最多 4 座。开局可用 setTowerLayout 一次安排四座塔。塔心距己方基地中心 80～200，各塔位间距至少 60，含被毁塔位。以塔心为圆心、半径 23 的范围不能压住掩体或越界。悬停基地可查看两条黄色范围线。'],
+      ['机枪塔选址','每方最多 6 座，开局 4 座。工兵用 buildTower 增建，每座 150 资金、单人 30 秒。塔心离兵工厂至少 60。开局可用 setTowerLayout 一次安排四座塔。塔心距己方基地中心 80～200，各塔位间距至少 60，含被毁塔位。以塔心为圆心、半径 23 的范围不能压住掩体或越界。悬停基地可查看两条黄色范围线。'],
       ['谁在对战','在对战准备中分别载入模板或上传策略，双方人数上限须一致。两份脚本在同一浏览器里对战。分享网址后，每位访客各自运行游戏，策略库也各自保存。'],
       ['怎样公平比较','地图左右镜像。复盘时固定地图种子、行为种子、策略和阵营顺序。行为种子设为 0 可关闭个体差异。换边评测让两份策略在相同条件下互换出生侧。']
     ]],
     ['02　据点、收入与兵力',[
       ['A、B、C 有什么用','依次对应上、中、下路据点。只有一方在圈内连续驻留 1 秒才能占领。双方同时在场或全部离开会重置进度。易手前，原占领方仍获得收入。'],
-      ['资金与攻城','常规、加速补给、快速动员的每秒收入分别为 9 + 7 × 据点数、11 + 7 × 据点数、12 + 9 × 据点数。满产每秒平均消耗 13.33–15，快速动员为 18.33–20。零据点消耗储备，占一处可维持满产。每秒结算，订单预付，需另留排队和重建资金。据点还能提高对基地的伤害。积分仅供复盘。'],
+      ['资金与攻城','常规、加速补给、快速动员的每秒收入分别为 9 + 7 × 据点数、11 + 7 × 据点数、12 + 9 × 据点数。没有增建兵工厂时，满产每秒平均消耗 13.33–15，快速动员为 18.33–20。零据点消耗储备，占一处可维持基础满产。每秒结算，订单预付，需另留排队和重建资金。据点还能提高对基地的伤害。积分仅供复盘。'],
       ['工兵与重建','工兵造价 24，配手枪，用十字标记。基地和存活的机枪塔均不能维修。塔被毁后，rebuild(ENGINEER, AUTO) 让工兵自动另选位置，也可用 rebuild(ENGINEER, id, x, y) 指定新址。开工后锁定位置。施工时工兵与塔址的距离不超过 64 且无遮挡。开工一次扣 150，余额不足等待。单人需 30 秒，人数翻倍耗时减半。无人施工时保留进度，复工免费。完工后原编号机枪塔满血满弹，被毁可再次重建，次数不限。'],
-      ['经济利用率','总支出 ÷（开局预算＋新增收入）。开局后资金利用率只看（增援开销＋重建开销）÷（开局余额＋新增收入）。无可用资金时显示横线。高利用率只说明投入比例高，还要结合战损和重建次数判断效果。'],
-      ['为什么不能无限出兵','标准局每方 1500 资金、120 个名额，大规模局 2500 资金、200 个名额。开局配兵也扣款。增援排队时立即扣款并占用名额，每方一座兵工厂，含在训者共 4 个订单，依次训练。取消等待订单全退，在训按剩余工时比例退款并向下取整。快速动员工期乘 2/3，向上取整到 0.2 秒。']
+      ['经济利用率','总支出 ÷（开局预算＋新增收入）。开局后资金利用率只看（增援开销＋重建开销＋兵工厂开销）÷（开局余额＋新增收入）。无可用资金时显示横线。高利用率只说明投入比例高，还要结合战损和重建次数判断效果。'],
+      ['扩建兵工厂','载入「工业扩张」体验。每方从零开始，最多 3 座，在建也占名额。工兵到场开工扣 450，单人需 90 秒，最多 5 人合作。每座投产后，持续训练开销向全占三据点的收入提高三分之一差额。三厂满产时，常规、加速补给、快速动员分别消耗 30、32、39 资金/秒。厂全毁后回到基础速度，保留已付订单和训练进度。'],
+      ['建厂与拆厂','由策略选址。厂心距掩体和边界至少 26，距双方基地至少 84，距据点至少 80，距兵工厂和塔位至少 60。施工中就能被攻击，常规耐久 1800，大规模 3000。工兵到达 64 范围内且无遮挡时可立即拆除己方工厂，无退款。工厂不提供视野。'],
+      ['为什么不能无限出兵','标准局每方 1500 资金、120 个名额，大规模局 2500 资金、200 个名额。开局配兵也扣款。增援排队时立即扣款并占用名额，每方保留一条基础生产队列，含在训者共 4 个订单，依次训练。取消等待订单全退，在训按剩余工时比例退款并向下取整。快速动员工期乘 2/3，向上取整到 0.2 秒。']
     ]],
     ['03　武器、掩体与后勤',combat],
     ['04　谁在做决定',[

@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front | Game mechanics
 
-Game v3.3.0 · Strategy API v5 · 73 system events plus custom signals.
+Game v3.4.0 · Strategy API v5 · 73 system events plus custom signals.
 
 [Strategy API](STRATEGY.en.md) · [中文](MECHANICS.md)
 
@@ -8,7 +8,7 @@ Game v3.3.0 · Strategy API v5 · 73 system events plus custom signals.
 
 **Destroy the enemy base**　Attack directly or take out the most dangerous towers first. Towers provide covering fire. There is no time limit. Only simultaneous destruction is a draw. An early stop leaves the match unresolved.
 
-**Tower placement**　Choose four positions at the opening with setTowerLayout. Tower centers must be 80–200 from home and at least 60 apart, including ruined sites. Keep a radius of 23 inside the map and clear of cover. Hover over the base to see the yellow limits.
+**Tower placement**　Choose four positions at the opening with setTowerLayout. Engineers can add two more for 150 each using buildTower. Keep tower centers 60 from factories. Tower centers must be 80–200 from home and at least 60 apart, including ruined sites. Keep a radius of 23 inside the map and clear of cover. Hover over the base to see the yellow limits.
 
 **How to play**　In Match setup, load a template for each side or import two strategy files. Both must use the same force limit. Simulation runs locally in one browser. There is no online matchmaking.
 
@@ -18,13 +18,17 @@ Game v3.3.0 · Strategy API v5 · 73 system events plus custom signals.
 
 **A, B and C**　Hold the top, middle or bottom post uncontested for one second. A contested or empty post resets capture progress. The old owner keeps earning until ownership changes.
 
-**Income**　Income per second is 9 + 7 per post on standard maps, 11 + 7 per post with boosted income and 12 + 9 per post with rapid training. Full production averages 13.33–15 credits/s or 18.33–20 with rapid training. Holding one post sustains production. Losing all posts drains reserves. Income arrives once a second. Keep cash for prepaid orders and rebuilding. Posts also increase damage against the base. Points are for review only.
+**Income**　Income per second is 9 + 7 per post on standard maps, 11 + 7 per post with boosted income and 12 + 9 per post with rapid training. With no field factories, full production averages 13.33–15 credits/s or 18.33–20 with rapid training. One post sustains the base rate. Losing all posts drains reserves. Income arrives once a second. Keep cash for prepaid orders and rebuilding. Posts also increase damage against the base. Points are for review only.
 
 **Engineers**　Pistol-only engineers cost 24 and have a cross marker. Bases and standing towers cannot be repaired. After a loss use rebuild(ENGINEER, AUTO) for automatic relocation or rebuild(ENGINEER, id, x, y) to choose a site. Payment locks the position. Engineers must be within 64 with clear line of sight. Work starts when 150 credits are available and charges once. One engineer takes 30 seconds, two take 15. Progress survives interruptions. The tower returns with its original ID, full HP and ammo. Repeat after each loss.
 
-**Budget utilization**　Compare spending against the opening budget plus income. Post-opening utilization compares reinforcement and rebuilding costs against funds left after the initial roster plus income. A dash means no funds were available. Spending more does not guarantee victory.
+**Budget utilization**　Compare spending against the opening budget plus income. Post-opening utilization compares reinforcement and building costs against funds left after the initial roster plus income. A dash means no funds were available. Spending more does not guarantee victory.
 
-**Training**　Standard starts with 1,500 credits and 120 slots. Large starts with 2,500 and 200. Opening troops cost money. One factory per side trains one unit at a time with up to four prepaid orders. Cancel waiting orders for a full refund, active orders for the untrained fraction rounded down. Each reserves a slot and costs credits immediately. Fast training uses two thirds of normal time rounded up to the next decision round.
+**Factory expansion**　Load Industrial expansion to try it. Start with zero factories. Engineers choose positions for up to three, including unfinished sites. Cost 450, solo time 90 s, up to five builders. Each active factory closes one third of the gap between base throughput and three-post income. Three factories spend 30, 32 or 39 credits/s at continuous production. Destroying all factories restores base speed without erasing progress.
+
+**Factory combat**　Factory centers must clear cover by 26, either base by 84, posts by 80 and towers or factories by 60. All sites are public targets. HP 1800 or 3000 in large games. A friendly engineer within 64 and clear sight can instantly dismantle a building without refund.
+
+**Training**　Standard starts with 1,500 credits and 120 slots. Large starts with 2,500 and 200. Opening troops cost money. A permanent queue on each side trains one unit at a time with up to four prepaid orders. Cancel waiting orders for a full refund, active orders for the untrained fraction rounded down. Each reserves a slot and costs credits immediately. Fast training uses two thirds of normal time rounded up to the next decision round.
 
 ## 03  Weapons and logistics
 
@@ -36,7 +40,9 @@ Game v3.3.0 · Strategy API v5 · 73 system events plus custom signals.
 
 **Engineer · ENGINEER**　Cost 24, training 1.6 s, HP 140, speed 48, sight 152. Pistol only, range 76, 12 rounds, 7 damage once per second. Crossed dots show pistol ammo. Return to base when empty.
 
-**Continuous production**　Income per second is 9 + 7 per post on standard maps, 11 + 7 per post with boosted income and 12 + 9 per post with rapid training. Full production averages 13.33–15 credits/s or 18.33–20 with rapid training. Holding one post sustains production. Losing all posts drains reserves. Income arrives once a second. Keep cash for prepaid orders and rebuilding.
+**Continuous production**　Income per second is 9 + 7 per post on standard maps, 11 + 7 per post with boosted income and 12 + 9 per post with rapid training. Without field factories, full production averages 13.33–15 credits/s or 18.33–20 with rapid training. One post sustains base production. With three online factories, sustained training consumes the full income from all three posts. Losing all posts drains reserves. Income arrives once a second. Keep cash for prepaid orders and rebuilding.
+
+**Field factory · FACTORY**　Start with none. Engineers can build up to three for 450 each. One worker needs 90 seconds, five need 18. Each online building closes a third of the gap between base training throughput and all-post income. Destroying or dismantling all factories restores base speed.
 
 **Reconstruction**　Bases and standing towers cannot be repaired. After a loss, engineers can rebuild on a new site within 64 and clear line of sight. Work starts when 150 credits are available and charges once. One engineer takes 30 seconds, two take 15. Progress survives interruptions. The tower returns with its original ID, full HP and ammo. Repeat after each loss.
 

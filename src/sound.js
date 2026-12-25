@@ -172,7 +172,7 @@ const ArenaSound=(()=>{
             if(e.type==='BASE')add('boom',pos,.82,0,1.1);
             else if(e.hits?.length) add('hit',pos,.25);
             break;
-          case 'boom':if(e.type==='BASE'||e.type==='FORT')add('boom',pos,1);break;
+          case 'boom':if(e.type==='BASE'||e.type==='FORT'||e.type==='FACTORY')add('boom',pos,1);break;
         }
       }
     }

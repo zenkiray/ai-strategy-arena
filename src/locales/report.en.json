@@ -1,4 +1,12 @@
 {
+  "兵工厂开销": "Factory investment",
+  "兵工厂开工": "Factory started",
+  "兵工厂投产": "Factory online",
+  "兵工厂拆除": "Factory dismantled",
+  "兵工厂被摧毁": "Factory destroyed",
+  "兵工厂建成数": "Factories completed",
+  "摧毁敌厂": "Enemy factories destroyed",
+  "自行拆厂": "Factories dismantled",
   "开局预算": "Opening budget",
   "新增收入": "Income earned",
   "开局配兵开销": "Initial roster cost",
@@ -135,7 +143,7 @@
   "重建完成": "Tower rebuilt",
   "其中据点收入": "Income from posts (included)",
   "机枪塔重建次数": "Towers rebuilt",
-  "经济利用率为总支出占开局预算与新增收入之和的比例。开局后资金利用率扣除初始配兵，统计增援与重建支出。增援下单即扣款。": "Budget utilization compares spending with the starting budget plus income. Post-opening utilization includes reinforcements and tower reconstruction after initial deployment. Orders are prepaid.",
+  "经济利用率为总支出占开局预算与新增收入之和的比例。开局后资金利用率扣除初始配兵，统计增援与建筑支出。增援下单即扣款。": "Budget utilization compares spending with the starting budget plus income. Post-opening utilization includes reinforcements and construction after initial deployment. Orders are prepaid.",
   "最后一座塔被毁": "Last tower lost",
   "直接进攻基地，或先集中火力清除威胁最大的塔。": " to attack the base directly or focus fire on the most dangerous tower first."
 }

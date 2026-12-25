@@ -1,7 +1,7 @@
 // Build from the match actually played. No strategy is run again during export.
 const BattleReport = (() => {
   const routeNames = () => ({ TOP: '上路', MID: '中路', BOTTOM: '下路' });
-  const financeLabels = () => ['开局预算','新增收入','其中据点收入','开局配兵开销','增援开销','重建开销','总支出','剩余资金'];
+  const financeLabels = () => ['开局预算','新增收入','其中据点收入','开局配兵开销','增援开销','重建开销','兵工厂开销','总支出','剩余资金'];
   const esc = value => String(value).replace(/[&<>"']/g, c => ({
     '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
   })[c]);
@@ -11,10 +11,10 @@ const BattleReport = (() => {
   };
 
   // Percentages are numbers in the JSON export. A missing denominator is not a zero spend rate.
-  function economy(budget,{income,initialCost,spent},rebuilding=0){
+  function economy(budget,{income,initialCost,spent},rebuilding=0,factorySpent=0){
     const available=budget+income,afterOpening=available-initialCost;
     const pct=(n,d)=>d>0?Math.round(n*1000/d)/10:null;
-    return {available,spent,remaining:available-spent,reinforcements:spent-initialCost-rebuilding,rebuilding,
+    return {available,spent,remaining:available-spent,reinforcements:spent-initialCost-rebuilding-factorySpent,rebuilding,factorySpent,
       utilizationPct:pct(spent,available),afterOpening,afterOpeningSpent:spent-initialCost,
       afterOpeningPct:pct(spent-initialCost,afterOpening)};
   }
@@ -113,6 +113,10 @@ const BattleReport = (() => {
             c.guidedDamage+=e.hits[0].damage;
           }
         }
+        if(e.type==='FACTORY'){
+          const label={factoryStarted:'兵工厂开工',factoryOnline:'兵工厂投产',factoryDemolished:'兵工厂拆除',boom:'兵工厂被摧毁'}[e.kind];
+          if(label)event(i,label,'#'+e.id+' ('+Math.round(e.point.x)+', '+Math.round(e.point.y)+')');
+        }
         if(e.kind==='boom'&&e.type==='FORT')event(i,'机枪塔被摧毁','机枪塔 #'+e.id);
         if(e.kind==='RebuildStarted'||e.kind==='Rebuilt'){
           const label='机枪塔 #'+e.id+' ('+Math.round(e.point.x)+', '+Math.round(e.point.y)+')';
@@ -204,10 +208,10 @@ const BattleReport = (() => {
           '基地剩余耐久':base.hp, '剩余资金':p.funds
         });
         if (rule.budget != null) {
-          const funds=team.economy=economy(rule.budget,own,p.metrics?.rebuildCost);
+          const funds=team.economy=economy(rule.budget,own,p.metrics?.rebuildCost,p.metrics?.factorySpent);
           Object.assign(stats, {
             '开局预算':rule.budget, '开局配兵开销':own.initialCost, '新增收入':own.income, '其中据点收入':own.postIncome,
-            '增援开销':funds.reinforcements, '重建开销':funds.rebuilding, '总支出':own.spent
+            '增援开销':funds.reinforcements, '重建开销':funds.rebuilding,'兵工厂开销':funds.factorySpent, '总支出':own.spent
           });
         }
         if(state.v2){
@@ -217,7 +221,8 @@ const BattleReport = (() => {
           Object.assign(stats,{'决策轮数':m.decisions,'单轮最高运算步数':m.maxSteps,'指令数':m.orders,
             '送弹次数':m.deliveries,'送达机枪弹':m.supplies,'补给兵装填次数':m.depotLoads,'机枪兵装填次数':m.gunnerLoads,
             '回基地取弹次数':m.supplyRuns,'掩体隐蔽次数':m.coverUses,'寻找射界次数':m.flanks,'未完工订单':team.queue.length,'取消订单':m.cancelled,'退还资金':m.refunds,
-            '机枪塔重建次数':m.towersRebuilt});
+            '机枪塔重建次数':m.towersRebuilt,'兵工厂建成数':m.factoriesBuilt,'摧毁敌厂':m.factoriesDestroyed,
+            '自行拆厂':m.factoriesDemolished,'投产数量':p.activeFactories});
           if(m.gunnerLoads>0)advice.push('机枪兵自行回基地装填 '+m.gunnerLoads+' 次。可根据 lowAmmo 和 emptyAmmo 增派补给兵，减少前线空缺。');
         }
         if (state.bases[1-i].hp===state.bases[1-i].maxHp)
@@ -293,7 +298,7 @@ const BattleReport = (() => {
         <tbody>${summary}${body}</tbody></table>${tail}</section>`;
     }
     if (!keys.includes('开局预算')) return table('对战统计', keys);
-    const mass = `<p><small>经济利用率为总支出占开局预算与新增收入之和的比例。开局后资金利用率扣除初始配兵，统计增援与重建支出。增援下单即扣款。</small></p>
+    const mass = `<p><small>经济利用率为总支出占开局预算与新增收入之和的比例。开局后资金利用率扣除初始配兵，统计增援与建筑支出。增援下单即扣款。</small></p>
       <section class="mass"><b>${esc(both50Seconds)} 秒</b><div>双方均有至少 50 个单位在场的累计时间</div></section>`;
     return `<div class="pair">${table('对战统计', keys.filter(k => !finances.includes(k)))}${table('资金收支', finances.filter(k=>keys.includes(k)), mass, economyRows(teams))}</div>`;
   }

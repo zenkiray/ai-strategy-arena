@@ -58,7 +58,7 @@ const CommandMonitor=(()=>{
         this.goal=null;this.goalVersion++;return;
       }
       const [name,metric,target,seconds,lane]=args;
-      const max={POSTS:3,TOWERS:4,DAMAGE:10000,ADVANCE:1440};
+      const max={POSTS:3,TOWERS:6,DAMAGE:10000,ADVANCE:1440};
       if(typeof name!=='string'||!name.trim()||name.length>32||
         typeof metric!=='string'||!Object.hasOwn(max,metric)||!Number.isInteger(target)||target<1||target>max[metric]||
         !Number.isInteger(seconds)||seconds<1||seconds>300||

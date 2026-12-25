@@ -589,7 +589,7 @@
         controls();return lobby();
       }
       results.push({seed,behaviorSeed,rule:s.rule.extra,blue:order[0],winner:s.winner<0?-1:order[s.winner],seconds:+(s.tick/RTS.hz).toFixed(2),
-        players:order.map(j=>({hp:s.bases[j].hp,economy:game.report.economy(s.rule.budget,s.players[j].stats,s.players[j].metrics.rebuildCost),funds:s.players[j].funds,...s.players[j].stats,...s.players[j].metrics}))});
+        players:order.map(j=>({hp:s.bases[j].hp,economy:game.report.economy(s.rule.budget,s.players[j].stats,s.players[j].metrics.rebuildCost,s.players[j].metrics.factorySpent),funds:s.players[j].funds,...s.players[j].stats,...s.players[j].metrics}))});
     }
     const wins=sides.map(i=>results.filter(r=>r.winner===i).length);
     const data={gameVersion:GameVersion,apiVersion:EventCatalog.version,teams:teams.slice(),strategies:files.map(f=>f.name),files:files.map(f=>f.file),limit:room.unitLimit,wins,draws:6-wins[0]-wins[1],results};
@@ -607,7 +607,7 @@
     if(!game.camera||i<0)return frame;
     const seen=u=>u.i===i||u.spotted;
     const units=frame.units.filter(seen),forts=frame.forts.filter(seen);
-    return {...frame,units,forts,sites:frame.sites.filter(site=>site.i===i),perspective:i,detected:new Set([...units,...forts,...frame.bases].map(u=>u.id))};
+    return {...frame,units,forts,sites:frame.sites.filter(site=>site.i===i),perspective:i,detected:new Set([...units,...forts,...frame.factories,...frame.bases].map(u=>u.id))};
   }
   $('showActions').onclick=()=>{
     pinned=null;pointer=null;const b=$('showActions');b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));dirty=true;

@@ -18,7 +18,7 @@ registerGame({
     const engineers=plan.groups.filter(g=>g.type==='ENGINEER').reduce((n,g)=>n+g.count,0);
     return (plan.adjusted?'按比例调整 · ':'')+'开局 '+plan.total+' / '+rule.limit+' 人 · 工兵 '+engineers+' · 花费 '+plan.cost+' / '+rule.budget+' · 余额 '+(rule.budget-plan.cost);
   },
-  factoryStatus:p=>'资金 '+p.funds+' (+'+p.income+'/s) · 兵工厂 · '+(p.training?BattleOps.book[p.training].name+' '+p.trainingTime.toFixed(1)+'s · '+p.queue+'/4':'空闲'),
+  factoryStatus:p=>'资金 '+p.funds+' (+'+p.income+'/s) · 兵工厂 '+p.activeFactories+'/3 · '+(p.training?BattleOps.book[p.training].name+' '+p.trainingTime.toFixed(1)+'s · '+p.queue+'/4':'空闲'),
   previewTicks:182,inspect:Paint.inspectArmy,camera:true,
   report:BattleReport,meter:p=>p.baseHP/p.baseMax*100,metric:'基地耐久',
   detail:p=>'部队 '+p.units+'/'+p.limit+'　塔 '+p.towers+'　补给兵 '+p.carriers+(p.engineers?'　工兵 '+p.engineers:'')+'　缺弹 '+p.lowAmmo+'　'+p.phase,
@@ -31,6 +31,6 @@ registerGame({
   presets:[
     {name:'两翼压制',code:Tactics.flank},{name:'三线布防',code:Tactics.line},
     {name:'中路突破',code:Tactics.siege},{name:'基础调度',code:Tactics.drill},{name:'分组作战',code:Tactics.groups},{name:'态势增援',code:Tactics.aware},{name:'掩体推进',code:Tactics.cover},{name:'工事防卫',code:Tactics.engineering},
-    {name:'司令部应变',code:Tactics.headquarters}
+    {name:'司令部应变',code:Tactics.headquarters},{name:'工业扩张',code:Tactics.industry}
   ],reference:Handbook.reference
 });

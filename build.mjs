@@ -17,7 +17,7 @@ const clips=Object.fromEntries(readdirSync(effects).filter(name=>name.endsWith('
   .sort().map(name=>[name.slice(0,-4),readFileSync(new URL(name,effects),'base64')]));
 // API definitions, examples and AI briefs are shared across all UI languages.
 const core=[source('vendor/acorn'),source('event-catalog'),
-  bundle(['intel','strategic-intel','command','group-support','command-state','event-sources','events','timer-check','commander','brain','factory','construction','ops','geometry','rts']),
+  bundle(['intel','strategic-intel','command','group-support','command-state','event-sources','events','timer-check','factory','construction','industry','commander','brain','ops','geometry','rts']),
   ...['tactics','handbook','guide','locales/events.zh'].map(source)].join('\n;\n');
 
 const resources=`
@@ -46,7 +46,7 @@ for(const en of [false,true]){
     // Keep historical download paths while showing each universal template only once.
     const scripts={vector:Tactics.flank,ember:Tactics.line,mass:Tactics.flank,reserve:Tactics.line,
       siege:Tactics.siege,commander:Tactics.drill,groups:Tactics.groups,awareness:Tactics.aware,
-      cover:Tactics.cover,engineer:Tactics.engineering,headquarters:Tactics.headquarters};
+      cover:Tactics.cover,engineer:Tactics.engineering,headquarters:Tactics.headquarters,industry:Tactics.industry};
     const examples=Object.entries(scripts).map(([key,text])=>({name:'rts-'+key+(Locale.en?'.en':'')+'.js',text}));
     ({guide:Guide.markdown(Games.values()),manual:Mechanics.markdown(),briefs,examples})
   `,{GameVersion:gameVersion,Locale:{en},Paint:{},BattleReport:{}});

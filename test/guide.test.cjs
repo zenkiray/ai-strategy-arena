@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
-const definitions=['vendor/acorn','intel','event-catalog','strategic-intel','command','group-support','command-state','event-sources','events','timer-check','commander','brain','factory','construction','ops','tactics','handbook','strategy','geometry','rts','games','guide']
+const definitions=['vendor/acorn','intel','event-catalog','strategic-intel','command','group-support','command-state','event-sources','events','timer-check','factory','construction','industry','commander','brain','ops','tactics','handbook','strategy','geometry','rts','games','guide']
   .map(name=>read('src/'+name+'.js')).join('\n;\n');
 const {Games,Guide}=vm.runInNewContext(definitions+'\n;({Games,Guide})',{GameVersion:require('../src/releases.json')[0].version,Paint:{},BattleReport:{}});
 
@@ -81,7 +81,7 @@ test('both languages cover all events and both match sizes ship compilable AI ex
     for(const size of ['','200-']){
       const brief=read('examples/ai-strategy-arena-rts-'+size+'0729-api'+lang+'.md');
       for(const e of catalog.all)assert.ok(brief.includes(e.name+'(e)'),e.name);
-      for(const field of ['economy.canSustain','quote(type).costPerSecond','economy.reserveSeconds','economy.rebuildSpent','onMatchIncomeChanged','myTowerSites','rebuild(ENGINEER','9 / 16 / 23 / 30'])assert.ok(brief.includes(field),field);
+      for(const field of ['economy.canSustain','quote(type).costPerSecond','economy.reserveSeconds','economy.rebuildSpent','factory.activeCount','economy.factorySpent','buildTower(','buildFactory(','demolishFactory(','canPlaceFactory','findFactorySite','enemyFactories','onMatchIncomeChanged','myTowerSites','rebuild(ENGINEER','9 / 16 / 23 / 30'])assert.ok(brief.includes(field),field);
       for(const hint of ['after','every','onFactoryReady','onFactoryCompleted','onTimerFired'])assert.ok(brief.includes(hint));
       assert.match(brief,/Never poll indefinitely/);
       const snippets=[...brief.matchAll(/```js\n([\s\S]+?)```/g)];

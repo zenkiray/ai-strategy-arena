@@ -123,7 +123,8 @@ const FieldIntel=(()=>{
         const inside=u=>(u.x-a)**2+(u.y-b)**2<=r*r;
         const allies=env.myUnits.filter(inside),enemies=env.enemies.filter(inside);
         c.allocate(allies.length+enemies.length+6,l);
-        if(name==='scanArea')return {allies,enemies,myTowers:env.myTowers.filter(inside),enemyTowers:env.enemyTowers.filter(inside)};
+        if(name==='scanArea')return {allies,enemies,myTowers:env.myTowers.filter(inside),enemyTowers:env.enemyTowers.filter(inside),
+          myFactories:(env.myFactories||[]).filter(inside),enemyFactories:(env.enemyFactories||[]).filter(inside)};
         const sum=units=>units.reduce((v,u)=>v+power(u)*u.hp/u.maxHp,0);
         const allyPower=sum(allies),enemyPower=sum(enemies);
         return {allies:allies.length,enemies:enemies.length,allyPower,enemyPower,ratio:enemyPower?allyPower/enemyPower:null};

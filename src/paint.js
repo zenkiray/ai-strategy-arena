@@ -100,6 +100,25 @@ const Paint = (() => {
     }
     c.restore();
   }
+  function drawFactory(f,tick){
+    const color=colors[f.i],ink=f.online?color:'#ffd376';
+    c.save();c.translate(f.x,f.y);
+    c.fillStyle='#071421';c.strokeStyle=ink;c.lineWidth=1.6;
+    c.fillRect(-19,-17,38,34);c.strokeRect(-19,-17,38,34);
+    c.fillStyle=ink+'24';c.fillRect(-16,-14,32,28);
+    // Sawtooth roof, stack and a moving row of production lights.
+    c.fillStyle=ink;c.fillRect(8,-12,5,16);
+    c.beginPath();c.moveTo(-13,6);c.lineTo(-13,-3);c.lineTo(-4,-9);
+    c.lineTo(-4,-3);c.lineTo(5,-9);c.lineTo(5,-3);c.lineTo(13,-3);c.lineTo(13,6);c.fill();
+    for(let j=0;j<4;j++){
+      c.fillStyle=f.online?(Math.floor(tick/6)%4===j?'#fff':color+'88'):j<f.progress*4?ink:'#35414d';
+      c.fillRect(-13+7*j,9,5,3);
+    }
+    if(!f.online)ring(0,0,26,ink,3,-Math.PI/2,tau*f.progress-Math.PI/2);
+    c.fillStyle='#0c1421';c.fillRect(-19,-24,38,4);
+    c.fillStyle=color;c.fillRect(-19,-24,38*f.hp/f.maxHp,4);
+    c.restore();
+  }
   function describe(frame,unit){
     const spec=unit.spec || BattleOps.book[unit.type] || RTS.baseStats, color=colors[unit.i];
     c.save();
@@ -131,6 +150,9 @@ const Paint = (() => {
     if(unit.type==='BASE')return {side:unit.i,title:'基地',hp:unit.hp+'/'+unit.maxHp,
       details:'可直接攻击 · 机枪塔 '+frame.forts.filter(v=>v.i===unit.i).length+'/'+BattleOps.construction.rules.maxTowers,
       range:'绿圈补弹 · 黄圈之间可布塔'};
+    if(unit.type==='FACTORY')return {side:unit.i,title:'兵工厂 #'+unit.id,hp:unit.hp+'/'+unit.maxHp,
+      details:unit.online?'已投产':('施工进度 '+Math.floor(unit.progress*100)+'% · 工兵 '+unit.workers),
+      range:'投产数量 '+frame.players[unit.i].activeFactories+'/3'};
     if(unit.type==='FORT')return {side:unit.i,title:'机枪塔 #'+unit.id,hp:unit.hp+'/'+unit.maxHp,
       details:unit.reloadLeft?'装弹中 · 剩余 '+(unit.reloadLeft/RTS.hz).toFixed(1)+' 秒':'弹量 '+unit.ammo+'/'+spec.ammo+' · 打空后自动装弹 '+spec.reloadTicks/RTS.hz+' 秒',
       range:'射程 '+spec.range+' · 每发 '+spec.damage+' · '+spec.burst+' 连射'};
@@ -199,7 +221,7 @@ const Paint = (() => {
     c.restore();
   }
   function bulletHit(e,dt,seed,budget) {
-    const victim=e.hits[0],steel=victim?.type==='BASE'||victim?.type==='FORT';
+    const victim=e.hits[0],steel=victim?.type==='BASE'||victim?.type==='FORT'||victim?.type==='FACTORY';
     const v=victim || e.point,back=Math.atan2(e.origin.y-v.y,e.origin.x-v.x);
     const radius=steel?8:victim?3:0;
     const x=v.x+Math.cos(back)*radius,y=v.y+Math.sin(back)*radius;
@@ -415,6 +437,7 @@ const Paint = (() => {
       }
       c.restore();
     }
+    for(const p of f.factories||[])if(visible(p,36))drawFactory(p,f.tick);
     for(const p of f.forts||[]) if(visible(p,36))Units.draw(c,p,zoom,recoil.get(p.id)||0);
     for(const p of f.units) if(visible(p,24)) Units.draw(c,p,zoom,recoil.get(p.id)||0);
     let budget=zoom>=1.7?620:360;
@@ -438,7 +461,7 @@ const Paint = (() => {
         if(visible(p,280))projectile(e,dt,frames[j].tick);
       } else if((e.kind==='impact'||e.kind==='boom') && visible(p,78)) {
         const killed=e.kind==='boom',base=e.type==='BASE';
-        const r=killed?(base?80:e.type==='FORT'?32:9):base?24:spec?.splash;
+        const r=killed?(base?80:e.type==='FACTORY'?44:e.type==='FORT'?32:9):base?24:spec?.splash;
         const seed=j+p.x*3+p.y;
         if(!killed && spec?.burst) {
           if(dt<6)budget-=bulletHit(e,dt,seed,budget);
@@ -579,9 +602,9 @@ const Paint = (() => {
     if(tag)return tag.key?{key:tag.key}:{id:tag.id};
     const x=(pointer.x-ox)/scale,y=(pointer.y-oy)/scale;
     let best=Infinity,id;
-    for(const u of [...frame.units,...(frame.forts||[]),...frame.bases]){
+    for(const u of [...frame.units,...(frame.forts||[]),...(frame.factories||[]),...frame.bases]){
       const d=Math.hypot(x-u.x,y-u.y);
-      if(d<best&&d<(u.type==='BASE'?60:Math.max(14,8/scale))){id=u.id;best=d;}
+      if(d<best&&d<(u.type==='BASE'?60:u.type==='FACTORY'?25:Math.max(14,8/scale))){id=u.id;best=d;}
     }
     return id==null?null:{id};
   }
@@ -597,7 +620,7 @@ const Paint = (() => {
           (g.max*2>g.list.length?'\n主任务来源　'+origin(g.lead.decision):'\n当前有多项任务'),
         range:g.lead.decision?.note||'点选单兵可查看独立指令'};
     }
-    const unit=frame.units.find(v=>v.id===focus.id)||frame.forts.find(v=>v.id===focus.id)||frame.bases.find(v=>v.id===focus.id);
+    const unit=frame.units.find(v=>v.id===focus.id)||frame.forts.find(v=>v.id===focus.id)||frame.factories?.find(v=>v.id===focus.id)||frame.bases.find(v=>v.id===focus.id);
     if(!unit)return;
     const info=describe(frame,unit);
     ring(unit.x,unit.y,Math.max(9,9/scale),colors[unit.i],1.8/scale);

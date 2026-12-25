@@ -7,18 +7,19 @@ const TowerConstruction=(()=>{
 
   const defaults=[[70,-78],[70,78],[-70,-78],[-70,78]];
   // Clearance includes the rotating 22 by 8 barrel, independent of the hitbox.
-  const rules=Object.freeze({maxTowers:defaults.length,minDistance:80,maxDistance:200,minSpacing:60,radius:23});
+  const rules=Object.freeze({openingTowers:defaults.length,maxTowers:6,minDistance:80,maxDistance:200,minSpacing:60,radius:23});
 
   function valid(s,i,point,others){
     if(!Number.isFinite(point?.x)||!Number.isFinite(point.y))return false;
     const d=distance(s.bases[i],point);
     return d>=rules.minDistance**2&&d<=rules.maxDistance**2&&
+      (s.factories||[]).every(v=>distance(point,v)>=rules.minSpacing**2)&&
       others.every(v=>distance(point,v)>=rules.minSpacing**2)&&Geo.fitsCircle(s.map,point,rules.radius);
   }
   // Validate the entire opening before moving any tower. Swapping slots is legal.
   function layout(s,i,points){
     const p=s.players[i];
-    if(s.tick||p.layoutSet||points.length!==rules.maxTowers||
+    if(s.tick||p.layoutSet||points.length!==rules.openingTowers||
       !points.every((v,j)=>valid(s,i,v,points.slice(0,j))))return false;
     p.sites.forEach((site,j)=>{
       Object.assign(site,points[j]);
@@ -77,6 +78,19 @@ const TowerConstruction=(()=>{
       }
       commission(s,site,spec);
     }
+  }
+  function canExpand(s,i,point){
+    const {sites}=s.players[i];
+    return sites.length<rules.maxTowers&&valid(s,i,point,sites);
+  }
+  // Added slots use the same paid work, relocation and destruction as starting towers.
+  function expand(s,i,point){
+    const p=s.players[i],slot=p.sites.length;
+    if(p.funds<cost||!canExpand(s,i,point))return null;
+    const site={id:10001+2*slot+i,i,slot,x:point.x,y:point.y,maxHp:p.sites[0].maxHp,
+      count:0,destroyed:true,planned:true,work:0,workers:0};
+    p.sites.push(site);
+    return site;
   }
   function destroy(s,fort){
     const site=s.players[fort.i].sites[fort.slot];
@@ -153,6 +167,6 @@ const TowerConstruction=(()=>{
       }
     }
   }
-  return {rules,layout,canPlace,find,cost,seconds,range,init,destroy,snapshot,target,inReach,advance};
+  return {rules,layout,canPlace,canExpand,expand,find,cost,seconds,range,init,destroy,snapshot,target,inReach,advance};
 })();
 if(typeof module!=='undefined')module.exports=TowerConstruction;

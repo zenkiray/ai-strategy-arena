@@ -2,16 +2,16 @@
 const UnitAI=(()=>{
   const stateLabels=()=>({MARCH:'执行调动',CAPTURE:'争夺据点',GUARD:'据点布防',ENGAGE:'机枪压制',COVER:'移向掩体',HIDDEN:'隐蔽避火',PEEK:'探身射击',
     FLANK:'寻找射界',SIEGE:'攻击基地',BREACH:'拆除机枪塔',DIRECT:'直接指挥',AMBUSH:'隐蔽待命',ESCORT:'随队补给',
-    DELIVER:'前送弹药',REFILL:'接取弹药',RETURN:'回撤取弹',LOAD:'基地装填',PISTOL:'手枪自卫',REBUILD:'重建机枪塔',APPROACH:'前往塔址',WAIT_FUNDS:'等待重建资金',STANDBY:'驻守待建'});
+    DELIVER:'前送弹药',REFILL:'接取弹药',RETURN:'回撤取弹',LOAD:'基地装填',PISTOL:'手枪自卫',REBUILD:'重建机枪塔',APPROACH:'前往塔址',WAIT_FUNDS:'等待重建资金',STANDBY:'驻守待建',CONSTRUCT:'施工中',DISMANTLE:'拆除兵工厂',APPROACH_SITE:'前往工地',INDUSTRY:'攻击兵工厂'});
   const states=stateLabels();
   const actions=Object.keys(states),stances=['BALANCED','ASSAULT','CAUTIOUS','MANUAL'];
-  const taskLabels=()=>['待命','进攻 A','进攻 B','进攻 C','攻击基地','追击敌军','防守 A','防守 B','防守 C','守卫基地','拦截敌军','集结','撤退','移动','定点攻击','原地守卫','跟随','撤退','补给','重建','强制回基地','协防'];
+  const taskLabels=()=>['待命','进攻 A','进攻 B','进攻 C','攻击基地','追击敌军','防守 A','防守 B','防守 C','守卫基地','拦截敌军','集结','撤退','移动','定点攻击','原地守卫','跟随','撤退','补给','重建','强制回基地','协防','建造兵工厂','拆除兵工厂','增建机枪塔'];
   const tasks=taskLabels();
   function refreshLanguage(){
     Object.assign(states,stateLabels());
     tasks.splice(0,tasks.length,...taskLabels());
   }
-  const verbs=['advance','retreat','moveTo','attackUnit','holdPosition','follow','retreatUnit','resupply','rebuild','returnToBase','assistGroup'];
+  const verbs=['advance','retreat','moveTo','attackUnit','holdPosition','follow','retreatUnit','resupply','rebuild','returnToBase','assistGroup','buildFactory','demolishFactory','buildTower'];
   const sq=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
   const sign=u=>u.i?-1:1;
   const automatic=u=>u.stance!=='MANUAL'&&(u.ai.support||['attack','defend','advance'].includes(u.order.name));
@@ -60,6 +60,7 @@ const UnitAI=(()=>{
   function picture(s,i){
     const own=s.armies[i],guns=[],pack=[],engineers=[],seen=s.armies[1-i].filter(v=>s.intel[i].has(v.id));
     for(const f of s.forts)if(f.i!==i)seen.push(f);
+    for(const f of s.factories)if(f.i!==i)seen.push(f);
     for(const u of own)(u.type==='SUPPLY'?pack:u.type==='ENGINEER'?engineers:guns).push(u);
     const reserved=own.filter(u=>u.ai.hide).map(u=>u.ai.hide);
     return {guns,pack,engineers,seen,reserved,visible:new Map(seen.map(v=>[v.id,v])),claimed:new Map(),served:new Map(),base:s.bases[1-i]};
@@ -264,6 +265,20 @@ const UnitAI=(()=>{
     ai.site=null;
     if(ai.home||!u.ammo||ai.request)return depot(s,u);
     u.action=u.preferred?'PISTOL':'DIRECT';
+    const industry=BattleOps.industry;
+    if(Object.hasOwn(industry.commands,order.name)){
+      const point=industry.target(s,u.i,order);
+      if(!point)return;
+      if(!construction.inReach(s,u,point)){
+        goto(u,point.x,point.y);u.action='APPROACH_SITE';
+      }else{
+        goto(u,u.x,u.y);
+        const cost=order.name==='buildTower'?construction.cost:industry.rules.cost;
+        u.action=order.name==='demolishFactory'?'DISMANTLE':
+          !point.type&&s.players[u.i].funds<cost?'WAIT_FUNDS':'CONSTRUCT';
+      }
+      return;
+    }
     if(order.name!=='rebuild')return;
     const site=construction.target(s,u);
     if(!site){if(!u.preferred)u.action='STANDBY';return;}
@@ -321,13 +336,13 @@ const UnitAI=(()=>{
     const post=s.posts.find(p=>p.lane===args[1]),station=post&&!u.direct;
     if(seekCover(s,u,g))return;
     if(target){
-      const distance=sq(u,u.dest),siege=target.type==='BASE'||target.type==='FORT';
+      const distance=sq(u,u.dest),siege=target.type==='BASE'||target.type==='FORT'||target.type==='FACTORY';
       const advance=u.direct||station&&post.owner!==u.i&&sq(u,post)>72**2||name==='advance'&&distance>90**2;
       const holdSiege=siege&&(!u.direct||target.type==='BASE');
       if(holdSiege||!advance&&(!assault||distance<24**2)){
         goto(u,u.x,u.y);u.holdFirePosition=true;
       }
-      u.action=target.type==='FORT'?'BREACH':siege?'SIEGE':'ENGAGE';return;
+      u.action=target.type==='FACTORY'?'INDUSTRY':target.type==='FORT'?'BREACH':siege?'SIEGE':'ENGAGE';return;
     }
     if(ai.blocked&&!assault&&!u.formation&&reposition(s,u,ai.blocked)){u.action='FLANK';return;}
     u.action=u.fireMode==='HOLD'?'AMBUSH':station?(post.owner===u.i?'GUARD':'CAPTURE'):name==='defend'?'GUARD':'MARCH';

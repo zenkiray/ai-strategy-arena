@@ -20,8 +20,9 @@ const Guide=(()=>{
       'Keep API identifiers in English. Follow the player’s language for custom names, messages, tactical orders and notes. Chinese is allowed in these values.','',
       '## Match '+n+' · '+modes[rule.mode]+' · '+modifiers[rule.mod],'','Capture a post by holding it alone for one second. Each post gives '+rule.control+' points every 2 seconds. Each kill gives '+rule.kill+' points. Score does not decide the winner.',
       'Earn '+rule.income+' credits per second plus '+rule.postIncome+' per owned post. Training is sequential.'+(rule.mod===2?' Fast training multiplies time by 2/3 and rounds up to the next 0.2 s.':''),
-      'On this map, holding 0 / 1 / 2 / 3 posts earns '+[0,1,2,3].map(n=>rule.income+n*rule.postIncome).join(' / ')+' credits per second. Peak sustained production costs '+rule.maxSpendPerSecond+' per second. Holding one post covers production. Additional posts fund rebuilding.',
+      'On this map, holding 0 / 1 / 2 / 3 posts earns '+[0,1,2,3].map(n=>rule.income+n*rule.postIncome).join(' / ')+' credits per second. Base production costs up to '+rule.maxSpendPerSecond+' per second. One post covers the base rate. Three online factories consume '+(rule.income+3*rule.postIncome)+' credits per second at full utilization. Keep the prepaid queue supplied.',
       'Plan the first capture, defense of the last post and recovery after losing it. Check economy.canSustain and income - quote(type).costPerSecond. Recheck ownership in onMatchIncomeChanged. Check deployReady and cash before ordering and reserve funds for planned rebuilds.',
+      'Treat factories as high-value targets. Compare the 450-credit investment and 90 worker-seconds against losses, idle capacity and post security. Check factory.activeCount, myFactories, enemyFactories and economy.canSustain on reviews. Choose legal, defensible positions, protect builders, consider expanding from four to six towers, and plan for lost production. Factory events describe training orders. Poll the state table for buildings.',
       'Destroy the enemy base to win. There is no time limit. Simultaneous destruction is a draw.',starter.intro,
       'Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=720 and y=182,405,628 respectively. Radius '+game.engine.postRadius+'. Contested capture resets progress. The owner earns income until ownership changes. No friendly fire.','',
       '## Design and validation','',
@@ -47,6 +48,8 @@ const Guide=(()=>{
       '## Independent example · Adaptive opening and factory','',
       'This example places four towers, assigns automatic relocation to engineers, retakes mid after losing the last post and budgets for one unpaid site when production is sustainable. Construction uses engineers, independently of the factory.','',
       '```js',Tactics.engineering,'```','',
+      '## Independent example · Industrial expansion','',
+      '```js',Tactics.industry,'```','',
       '## Output','Never poll indefinitely by renewing after or at. Use every (minimum 1 s) for periodic checks. For rapid recruitment use onFactoryReady and onFactoryCompleted, checking funds and prepaid orders.','Verify every branch. '+limits+' Provide only executable strategy code and optional // comments in the file. No Markdown fences, pseudocode or explanation. If attachments are unavailable, return raw source only. Do not invent a link.',''].join('\n');
     return {name:base+'-api.md',text};
   }

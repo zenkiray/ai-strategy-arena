@@ -1,5 +1,6 @@
 // Production, tactical orders and observation for the RTS programming arena.
 const BattleOps=(()=>{
+  const industry=typeof FieldIndustry==='undefined'?require('./industry.js'):FieldIndustry;
   const State=typeof CommandState==='undefined'?require('./command-state.js'):CommandState;
   const construction=typeof TowerConstruction==='undefined'?require('./construction.js'):TowerConstruction;
   const factory=typeof UnitFactory==='undefined'?require('./factory.js'):UnitFactory;
@@ -90,20 +91,22 @@ const BattleOps=(()=>{
   function config(s,i,name){
     const t=s.programs[i].book[name];
     if(!t)return null;
-    const buildTime=price(s,t)/hz;
-    return {...t,name:t.type,buildTime,costPerSecond:t.cost/buildTime,reloadTime:t.reload};
+    const baseTime=price(s,t)/hz;
+    const costPerSecond=factory.throughput(s.players[i],t.cost/baseTime);
+    return {...t,name:t.type,buildTime:t.cost/costPerSecond,costPerSecond,reloadTime:t.reload};
   }
   // Snapshot rates are credits per second. Prepaid orders are already absent
   // from funds. Training runway is a separate quantity from cash runway.
   function economy(s,p,{income,posts,funds},queue){
-    const {income:baseIncome,postIncome:perPost,maxSpendPerSecond}=s.rule;
+    const {income:baseIncome,postIncome:perPost}=s.rule;
+    const maxSpendPerSecond=factory.throughput(p,s.rule.maxSpendPerSecond);
     const balancePerSecond=income-maxSpendPerSecond;
     return {
       baseIncome,perPost,postIncome:perPost*posts,income,
       incomeAfterLoss:income-(posts?perPost:0),maxSpendPerSecond,balancePerSecond,
       canSustain:balancePerSecond>=0,reserveSeconds:balancePerSecond<0?funds/-balancePerSecond:null,
       queueSeconds:queue.reduce((sum,q)=>sum+q.remaining,0),
-      earned:p.stats.income,postEarned:p.stats.postIncome,rebuildSpent:p.metrics.rebuildCost
+      earned:p.stats.income,postEarned:p.stats.postIncome,rebuildSpent:p.metrics.rebuildCost,factorySpent:p.metrics.factorySpent
     };
   }
   // Separate ID streams prevent inferring hidden production from allied IDs.
@@ -113,11 +116,13 @@ const BattleOps=(()=>{
     return serial<4096?3+i+2*((serial*547+s.map.seed)%4096):20000+(serial-4096)*2+i;
   }
   function init(s){
-    s.forts=[];s.intel=[new Set(),new Set()];s.profile=new Map();
+    s.factories=[];s.forts=[];s.intel=[new Set(),new Set()];s.profile=new Map();
     s.players.forEach((p,i)=>{
       Object.assign(p.stats,{damageReceived:0,damageDealt:0,structureDamage:0,enemyRebuiltHP:0});
       Object.assign(p,{bus:s.programs[i].createBus(),commandState:new State(),serial:0,memory:Object.create(null),queue:[],lastOrderId:0,contacts:new Map(),inbox:[],random:s.map.seed+12481,phase:'',
-        groups:new Set(),metrics:{coverUses:0,facilities:0,towerLoads:0,deliveries:0,supplyRuns:0,flanks:0,depotLoads:0,gunnerLoads:0,pistolLoads:0,
+        factorySerial:0,activeFactories:0,fullIncome:s.rule.income+3*s.rule.postIncome,
+        factoryRules:Object.freeze({...industry.rules,hp:s.rule.limit>limit?3000:1800}),
+        groups:new Set(),metrics:{factorySpent:0,factoriesBuilt:0,factoriesDestroyed:0,factoriesDemolished:0,coverUses:0,facilities:0,towerLoads:0,deliveries:0,supplyRuns:0,flanks:0,depotLoads:0,gunnerLoads:0,pistolLoads:0,
           steps:0,maxSteps:0,decisions:0,orders:0,supplies:0,production:0,refunds:0,cancelled:0,rebuildCost:0,towersRebuilt:0}});
       const b=s.bases[i],scale=s.rule.limit>limit?5/3:1;
       b.hp=b.maxHp=Math.round(3150*scale);
@@ -130,7 +135,7 @@ const BattleOps=(()=>{
   function observe(s){
     s.identities=new Map();
     const army=[[],[]];
-    for(const u of [...s.units,...s.forts,...s.bases]){
+    for(const u of [...s.units,...s.forts,...s.factories,...s.bases]){
       army[u.i].push(u);s.identities.set(u.id,u);
     }
     s.sides=army;
@@ -140,8 +145,9 @@ const BattleOps=(()=>{
       const sensors=allies.slice().sort((a,b)=>b.spec.vision-a.spec.vision);
       for(const u of army[1-i]){
         if(u.type==='BASE')continue;
-        if(u.type==='FORT'){seen.add(u.id);continue;}
+        if(u.type==='FORT'||u.type==='FACTORY'){seen.add(u.id);continue;}
         for(const f of sensors){
+          if(!f.spec.vision)continue;
           const d=(u.x-f.x)**2+(u.y-f.y)**2;
           if(d<=f.spec.vision**2 && (f.type==='BASE'||Geo.clear(s.map,f,u))){seen.add(u.id);break;}
         }
@@ -177,6 +183,8 @@ const BattleOps=(()=>{
     const env={...basic,seed:s.map.seed,tick:s.tick,side:i,unitLimit:s.rule.limit,
       ...factory.snapshot(p,s.tick),events:p.inbox,contacts,objectives,
       terrain:s.terrain,home:unit(s,s.bases[i],i),enemyBase:unit(s,s.bases[1-i],i),
+      factoryRules:p.factoryRules,myFactories:s.factories.filter(f=>f.i===i).map(industry.snapshot),
+      enemyFactories:s.factories.filter(f=>f.i!==i).map(industry.snapshot),
       towerRules:construction.rules,myTowerSites:p.sites.map(construction.snapshot),
       myTowers:s.forts.filter(f=>f.i===i).map(f=>unit(s,f,i)),enemyTowers:s.forts.filter(f=>f.i!==i).map(f=>unit(s,f,i)),
       myUnits,enemies,memory:p.memory};
@@ -186,7 +194,7 @@ const BattleOps=(()=>{
     return env;
   }
   function query(s,i,e){
-    const list=[...e.myUnits,...e.enemies,...e.myTowers,...e.enemyTowers,e.home,e.enemyBase];
+    const list=[...e.myUnits,...e.enemies,...e.myTowers,...e.enemyTowers,...e.myFactories,...e.enemyFactories,e.home,e.enemyBase];
     const ids=new Map(list.map(v=>[v.id,v]));
     const intel=Commander.field.reader(s.map,e,s.players[i].bus.history);
     return (name,a,l,c)=>{
@@ -197,6 +205,10 @@ const BattleOps=(()=>{
       if(name==='getCommandState'){
         c.charge(120+e.myUnits.length*2+s.players[i].groups.size*4,l);
         return s.players[i].commandState.read(e,Commander.sensors);
+      }
+      if(Object.hasOwn(industry.queries,name)){
+        c.charge(name==='findFactorySite'?3000:60,l);
+        return industry.query(s,i,name,a);
       }
       if(name==='canPlaceTower'){
         c.charge(50,l);
@@ -364,6 +376,14 @@ const BattleOps=(()=>{
         }
         continue;
       }
+      if(Object.hasOwn(industry.commands,name)){
+        selected=selected.filter(u=>u.type==='ENGINEER');
+        if(name==='demolishFactory'?!Number.isInteger(b):![b,c].every(Number.isFinite))error();
+        if(!industry.target(s,i,order)){
+          p.bus.trace(order.source,name+' rejected',line);
+          continue;
+        }
+      }
       if(name==='rebuild'){
         selected=selected.filter(u=>u.type==='ENGINEER');
         if(args.length===4||args.length===2&&b!=='AUTO'){
@@ -448,6 +468,9 @@ const BattleOps=(()=>{
     if(u.ai.support){
       const {x,y}=u.ai.support;
       d.x=x;d.y=y;
+    }else if(Object.hasOwn(industry.commands,name)){
+      const point=industry.target(s,u.i,u.order)||u;
+      d.x=point.x;d.y=point.y;
     }else if(name==='rebuild'){
       // Stay close to home while waiting for a ruined site.
       const angle=u.ai.serial*2.4;
@@ -479,6 +502,6 @@ const BattleOps=(()=>{
     const gap=f.shape==='SPREAD'?31:15;
     u.dest.x=bounded(u.dest.x-side*row*gap,65,1375);u.dest.y=bounded(u.dest.y+col*gap,82,728);
   }
-  return {tower,allocateId,price,compile,rules,init,observe,plan,orders,factory,construction,production:factory.advance,assign,formation,period,models,book,opening,roster,limit,budget};
+  return {tower,allocateId,price,compile,rules,init,observe,plan,orders,factory,construction,industry,production:factory.advance,assign,formation,period,models,book,opening,roster,limit,budget};
 })();
 if(typeof module!=='undefined')module.exports=BattleOps;

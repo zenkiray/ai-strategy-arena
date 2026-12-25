@@ -16,6 +16,8 @@
 
 [经济规则](src/ops.js)按实际训练帧数计算满产开销。基础收入须低于任意兵种的持续开销，占一处后须高于最贵的满产组合。修改价格、训练时间或收入后，运行 `node --test test/factory.test.cjs` 验证零点、占点、失点的连续生产余额。[塔址施工](src/construction.js)管理一次性扣款、协作进度和重建事件。用 `node --test test/commander.test.cjs` 验证。
 
+[兵工厂建筑](src/industry.js)处理选址、施工和拆除。[生产队列](src/factory.js)只根据投产数量调整剩余训练速度。用 `node --test test/industry.test.cjs` 检查三种地图的满产收支、摧毁、拆除和退款，再用 `node test/industry-browser.mjs` 检查观战与战报。
+
 ## 司令部模块
 
 [战况统计](src/strategic-intel.js)按阵营保留最近 61 个秒样本，只读取本方观测和本方累计计数。[司令部](src/command.js)维护阈值、冷却、优势状态和目标，产生 `onCommand…` 事件。[调度器](src/events.js)负责延时、预算和派发。需要响应这些消息的战术放入[策略模板](src/tactics.js)。调整阈值时同步运行[司令部测试](test/command.test.cjs)，两种语言的参数范围都从同一份配置生成。
@@ -69,6 +71,8 @@ Keep the API, briefs and templates in English in [handbook.js](src/handbook.js),
 Pass the room limit into RTS.create for previews, live matches, replays and evaluations. The [interpreter](src/commander.js) restricts roster formulas. [Battle rules](src/ops.js) resolve a fresh roster for each match. The [factory](src/factory.js) owns training, payment, cancellations and refunds. Its events use the owner's private inbox. Run `node --test test/factory.test.cjs` and `node test/factory-browser.mjs` after changes.
 
 [Economy rules](src/ops.js) use actual rounded training ticks. Zero posts must earn less than the cheapest sustained mix and one post more than the most expensive. Run `node --test test/factory.test.cjs` after changing unit prices, durations or income. [Construction](src/construction.js) handles site charges, shared progress and rebuild events. Verify with `node --test test/commander.test.cjs`.
+
+[Field construction](src/industry.js) owns placement, construction and demolition. The [training queue](src/factory.js) adjusts remaining work when the online count changes. Run `node --test test/industry.test.cjs` and `node test/industry-browser.mjs` for throughput, damage, demolition, refunds and reports.
 
 ### Command modules
 
