@@ -2,6 +2,16 @@
 
 [AI 弈场 · AI Strategy Arena](README.md)
 
+## v3.1.1 · 2026-12-25
+
+**中文**
+
+- 标准局机枪塔耐久由 390 提升至 1440，大规模局由 650 提升至 2400，分别为机枪兵的 9 倍和 15 倍。重建塔同样生效。基地耐久、武器火力、施工时间和费用保持不变。
+
+**English**
+
+- Tower HP increases from 390 to 1,440 in standard matches and from 650 to 2,400 in large matches, including rebuilt towers. Bases, weapon damage, firing rates, construction time and costs are unchanged.
+
 ## v3.1.0 · 2026-12-25
 
 **中文**

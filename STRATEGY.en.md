@@ -1,6 +1,6 @@
 # AI Strategy Arena · Strategy reference v5
 
-Game v3.1.0 · Strategy API v5
+Game v3.1.1 · Strategy API v5
 
 [Game mechanics](MECHANICS.en.md)
 
@@ -217,7 +217,7 @@ function onUnitDeployed(e) {
 - `Deliveries` — Suppliers seek gunners at 24 rounds or less. Up to 24 per delivery, within 48, clear line of sight, at least 0.4 s between transfers. Look for green links.
 - `Reloading` — Empty cargo or pistol sends a supplier home. An empty gunner looks within 185 for a supplier, returning if none is found or after 4 s. Stay within 96 of home for 1.5 s to reload and resume orders. Returning units do not shoot. Posts do not supply ammo.
 - `Base` — Base HP 3,150 or 5,250 for large. Vulnerable from the start. attack(GUNNER, BASE) pushes past towers and prioritizes the base in range. attackUnit(id, enemyBase.id) focuses it exclusively. Towers keep firing. Subtract 1 armor, multiply by min(1, 0.58 + 0.2 × owned posts) and round to the nearest integer, minimum 1.
-- `MG tower · FORT` — Public and stationary while alive. HP 390 or 650 for large. Cover blocks shots in both directions. Range 202. Six rounds per 0.6 s burst, 6 damage each, 36 per magazine. Automatic reload takes 3 s. No field supplies required.
+- `MG tower · FORT` — Public and stationary while alive. HP 1,440 in standard matches or 2,400 in large matches, including rebuilt towers. Destroying a full tower takes 360 or 600 gunner hits respectively. Cover blocks shots in both directions. Range 202. Six rounds per 0.6 s burst, 6 damage each, 36 per magazine. Automatic reload takes 3 s. No field supplies required.
 - `Variation` — Automatic stride varies by up to 2.5%, positioning by 4 per axis, first burst by up to 2 ticks. Target choices can vary. Weapon stats and precise orders stay fixed.
 
 ### Roster and orders

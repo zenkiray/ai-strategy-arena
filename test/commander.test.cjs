@@ -239,6 +239,24 @@ test('four symmetric towers defend a vulnerable base, and an empty magazine take
   assert.equal(saved.forts.find(t=>t.id===f.id).reloadLeft,90);
   assert.equal(s.players[1].metrics.towerLoads,1);assert.equal(s.players[1].metrics.supplies,0);
 });
+test('a ten-gunner squad needs sustained fire to take down a full tower',()=>{
+  const rush='muster(GUNNER,MID,10);function onMatchStarted(){attackUnit(ALL,enemyTowers[0].id)}';
+  const quiet=one+'function onMatchStarted(){holdPosition(ALL);setFireMode(ALL,HOLD)}';
+  for(const size of [120,200]){
+    const s=RTS.create({seed:729,walls:[],clearance:12},[rush,quiet].map(BattleOps.compile),0,size);
+    const tower=s.forts.find(f=>f.i===1);
+    // Isolate incoming damage and use real bursts, flight and ammo depletion.
+    for(const f of s.forts)f.ready=300;
+    s.units.filter(u=>!u.i).forEach((u,j)=>{
+      const angle=(j-4.5)*.15;
+      Object.assign(u,{x:tower.x-100*Math.cos(angle),y:tower.y+100*Math.sin(angle)});
+    });
+    run(s,4*RTS.hz);
+    assert(tower.hp>0&&tower.hp<tower.maxHp);
+    run(s,3*RTS.hz);
+    assert.equal(tower.hp,size===120?0:480);
+  }
+});
 test('both assault and focus fire can win with four live enemy towers',()=>{
   for(const order of ['attack(GUNNER,BASE)','attackUnit(myUnits[0].id,enemyBase.id)']){
     const s=battle(one+'function onMatchStarted(){'+order+'}'),a=s.units[0],base=s.bases[1];
@@ -263,7 +281,7 @@ test('opening layouts are mirrored, atomic, immutable after opening and capped a
     for(const [j,t] of s.forts.slice(0,4).entries()){
       const v=s.forts[4+j];
       assert.equal(t.x+v.x,1440);assert.equal(t.y,v.y);
-      assert.equal(t.hp,size===120?390:650);
+      assert.equal(t.hp,size===120?1440:2400);
       assert.equal(s.bases[0].hp,size===120?3150:5250);
     }
     assert.equal(s.forts[0].x,273);
@@ -379,7 +397,7 @@ test('destroyed site ID, group rebuild order, pause, resume and completion event
   assert.equal(p.memory.resume,p.memory.paused);
   assert.equal(p.memory.id,tower.id);assert.equal(p.memory.cost,150);
   assert.equal(p.metrics.towersRebuilt,1);
-  assert.equal(s.players[1].stats.enemyRebuiltHP,390);
+  assert.equal(s.players[1].stats.enemyRebuiltHP,1440);
   const r=BattleReport.build({state:s,seed:729,frames:[opening,RTS.frame(s)]});
   const {economy,stats}=r.teams[0];
   assert.equal(economy.rebuilding,150);assert.equal(economy.reinforcements,24);
@@ -430,7 +448,7 @@ test('cover blocks real tower and gunner fire in both directions and stops an ac
   Object.assign(gun,{x:365,y:327});
   run(s,18);
   assert.equal(tower.ammo,36);assert.equal(gun.ammo,48);
-  assert.equal(tower.hp,390);assert.equal(gun.hp,160);
+  assert.equal(tower.hp,tower.maxHp);assert.equal(gun.hp,160);
   Object.assign(gun,{x:282,y:327});
   run(s,9);
   assert(tower.volley);
