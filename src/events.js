@@ -2,6 +2,7 @@
 // are independent of both the battlefield detectors and the script interpreter.
 const BattleEvents=(()=>{
   const catalog=typeof EventCatalog==='undefined'?require('./event-catalog.js'):EventCatalog;
+  const Feed=typeof OrderFeed==='undefined'?require('./order-feed.js'):OrderFeed;
   const Sources=typeof EventSources==='undefined'?require('./event-sources.js'):EventSources;
   const field=typeof FieldIntel==='undefined'?require('./intel.js'):FieldIntel;
   const {keys:K,hz,period:round,byName}=catalog;
@@ -29,6 +30,7 @@ const BattleEvents=(()=>{
       this.handlers=program.handlers;
       this.sources=new Sources(this.handlers,(kind,fields,observed)=>this.system(kind,fields,observed));
       this.pending=[];this.timers=new Map();this.gen=new Map();this.serial=0;
+      this.feed=new Feed();
       this.log=[];this.stats={counts:Object.create(null),peak:0,stopped:0,omitted:0};
     }
     get history(){return this.sources.history;}
@@ -76,12 +78,17 @@ const BattleEvents=(()=>{
     call(c,fn,args,line){
       if(fn==='note'){
         if(typeof args[0]!=='string'||args[0].length>96)fail(line,'战报标注最多 96 字');
+        this.feed.message(c.orders.length,fn,args);
         c.current.note=args[0];this.trace(c.current,args[0],line);return;
       }
       if(this.ended)return;
       const [a,b,d,e,f,g]=args;
       if(++this.calls>512)fail(line,'每轮最多 512 次事件 API 调用');
-      if(Object.hasOwn(Sources.commandAPI,fn))return this.command.call(c,fn,args,line);
+      if(Object.hasOwn(Sources.commandAPI,fn)){
+        const value=this.command.call(c,fn,args,line);
+        if(fn==='setCommandGoal'||fn==='cancelCommandGoal')this.feed.message(c.orders.length,fn,args);
+        return value;
+      }
       if(fn==='priority'){
         if(!Number.isInteger(a)||a<0||a>100)fail(line,'优先级应为 0 至 100 的整数');
         c.rank=a;c.lease=b===undefined?0:duration(b,line);return;

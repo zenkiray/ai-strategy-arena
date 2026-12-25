@@ -2,6 +2,16 @@
 
 [AI 弈场 · AI Strategy Arena](README.md)
 
+## v3.5.0 · 2026-12-25
+
+**中文**
+
+- 观战画面两侧新增司令部指令栏，各保留最近 20 条调令、目标与策略标注。时间按对局时分秒显示，新指令从顶部进入。暂停和回放时跟随画面，单方视野只展示己方指令。
+
+**English**
+
+- Added HQ order panels on both sides of the battlefield. Each keeps the latest 20 orders, goals and notes with elapsed HH:MM:SS timestamps, newest first. Both follow pause and replay. Team vision hides opposing orders.
+
 ## v3.4.0 · 2026-12-25
 
 **中文**

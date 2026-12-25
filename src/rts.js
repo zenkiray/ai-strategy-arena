@@ -688,7 +688,7 @@ const RTS = (() => {
       posts:s.posts.map(p => ({...p})),
       players:s.players.map((p,i) => ({
         score:p.score,line:p.line,funds:p.funds,income:revenue(s,i),baseHP:s.bases[i].hp,baseMax:s.bases[i].maxHp,
-        ...(s.v2?{engineers:s.units.filter(u=>u.i===i&&u.type==='ENGINEER').length,carriers:s.units.filter(u=>u.i===i&&u.type==='SUPPLY').length,
+        ...(s.v2?{orders:p.bus.feed.rows,engineers:s.units.filter(u=>u.i===i&&u.type==='ENGINEER').length,carriers:s.units.filter(u=>u.i===i&&u.type==='SUPPLY').length,
           lowAmmo:s.units.filter(u=>u.i===i&&u.type==='GUNNER'&&u.ammo<=24).length,
           cargo:s.units.reduce((n,u)=>n+(u.i===i?u.cargo:0),0),activeFactories:p.activeFactories,queue:p.queue.length,training:p.queue[0]?.model,trainingTime:p.queue.length?Math.max(0,p.queue[0].at-s.tick)/hz:0,phase:p.phase,limit:s.rule.limit,visible:s.units.filter(u=>u.i!==i&&s.intel[i].has(u.id)).length,towers:s.forts.filter(f=>f.i===i).length}:{}),units:s.units.filter(u => u.i===i).length
       }))

@@ -73,7 +73,7 @@ const CommandState=(()=>{
       this.support.disband(name);
     }
     begin(tick,units){this.support.expire(tick,units);}
-    order(p,order,tick){this.support.order(p,order,tick);}
+    order(p,order,tick){return this.support.order(p,order,tick);}
     apply(tick,units){this.support.apply(tick,units,this.history);}
     observe(e,names){
       this.table=null;

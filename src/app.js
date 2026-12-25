@@ -18,6 +18,7 @@
   tip.id='unitTip';tip.hidden=true;$('arena').append(tip);
   let pointer=null,pinned=null,tap=null;
   const battle=$('battle');
+  const orderPanels=OrderPanels.attach($('orders'));
   battle.addEventListener('pointerdown',e=>{
     tap=e.isPrimary&&e.button===0?{x:e.offsetX,y:e.offsetY,id:e.pointerId}:null;
   });
@@ -97,7 +98,9 @@
   }
   function resize(){
     pointer=null;
-    Camera.bind(room.view,Paint.resize(room.map),()=>{dirty=true;});
+    const layout=Paint.resize(room.map);
+    orderPanels.resize(layout);
+    Camera.bind(room.view,layout,()=>{dirty=true;});
   }
   function changeSeed(n) {
     if(n===room.seed) return;
@@ -149,6 +152,7 @@
         setText(info,visible?game.detail(p):'已发现 '+f.players[view].visible+' 个目标');
         const status=visible?game.factoryStatus(p):'';
         if(info.dataset.factory!==status)info.dataset.factory=status;
+        orderPanels.show(i,p.orders,visible,game.engine.hz);
       }
       const el=$('lines'+i),line=p.line || 1;
       if(el.dataset.line===String(line))continue;

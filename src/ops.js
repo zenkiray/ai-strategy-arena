@@ -258,6 +258,7 @@ const BattleOps=(()=>{
     p.commandState.observe(e,p.groups);
     p.bus.prepare(p,e,endResult);
     const result=s.programs[i](e,query(s,i,e),p.bus);
+    if(endResult!==undefined)p.bus.feed.commit(s.tick);
     p.memory=result.memory;
     const m=p.metrics;m.steps+=result.ops;m.maxSteps=Math.max(m.maxSteps,result.ops);m.decisions++;m.orders+=result.orders.length;
     return result.orders;
@@ -291,24 +292,25 @@ const BattleOps=(()=>{
       winners.set(key,o);
       return true;
     }
-    const counts=new Map();
+    const counts=new Map(),accepted=new Set();
     let build=false,tagged=false;
     for(const order of commands){
       const {name,args,line}=order,[a,b,c]=args;
       const error=()=>bad(line,'检查 '+name+' 的单位、兵种或参数');
       if(Object.hasOwn(State.commands,name)){
-        p.commandState.order(p,order,s.tick);
+        if(p.commandState.order(p,order,s.tick))accepted.add(order);
         continue;
       }
       if(name==='setTowerLayout'){
         const ok=order.source.data.kind==='onMatchStarted'&&construction.layout(s,i,a);
+        if(ok)accepted.add(order);
         p.bus.trace(order.source,ok?'setTowerLayout':'setTowerLayout rejected',line);
         continue;
       }
       if(name==='phase'){
         if(typeof a!=='string'||a.length>32)error();
         if(tagged)continue;tagged=true;
-        if(p.phase!==a){p.bus.phaseChanged(order.source,a);p.phase=a;s.events.push({kind:'phase',i,label:a,line});}continue;
+        if(p.phase!==a){accepted.add(order);p.bus.phaseChanged(order.source,a);p.phase=a;s.events.push({kind:'phase',i,label:a,line});}continue;
       }
       if(name==='cancelProduction'){
         if(!Number.isInteger(a))error();
@@ -325,7 +327,7 @@ const BattleOps=(()=>{
       // Membership is per player and applied in source order. A soldier has
       // at most one group. A member's standing mission survives regrouping.
       if(['createGroup','setGroup','joinGroup','disbandGroup','leaveGroup'].includes(name)){
-        const move=(u,value)=>{if(u&&u.group!==value){u.group=value;u.formation=null;}};
+        const move=(u,value)=>{if(u&&u.group!==value){accepted.add(order);u.group=value;u.formation=null;}};
         if(name==='leaveGroup'){
           if(!Number.isInteger(a))error();
           move(lookup(a),'');continue;
@@ -334,6 +336,7 @@ const BattleOps=(()=>{
           bad(line,'组名须为 1–24 个字符，不能有首尾空格或使用常量名');
         if(name==='disbandGroup'){
           for(const u of ownUnits)if(u.group===a)move(u,'');
+          if(p.groups.has(a))accepted.add(order);
           p.groups.delete(a);p.bus.disband(a);p.commandState.disband(a);continue;
         }
         if(!p.groups.has(a)&&p.groups.size>=s.rule.limit)bad(line,'分组数量不能超过人数上限');
@@ -460,6 +463,7 @@ const BattleOps=(()=>{
         p.bus.trace(o.source,'rebuild location conflict #'+id,o.line);
       }
     }
+    p.bus.feed.commit(s.tick,commands,counts,accepted);
     for(const [o,count] of counts)p.bus.trace(o.source,o.name+'('+o.args.map(a=>Array.isArray(a)?'名单':a).join(', ')+') × '+count,o.line);
   }
   function assign(s,u){

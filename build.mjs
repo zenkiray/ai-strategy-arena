@@ -17,7 +17,7 @@ const clips=Object.fromEntries(readdirSync(effects).filter(name=>name.endsWith('
   .sort().map(name=>[name.slice(0,-4),readFileSync(new URL(name,effects),'base64')]));
 // API definitions, examples and AI briefs are shared across all UI languages.
 const core=[source('vendor/acorn'),source('event-catalog'),
-  bundle(['intel','strategic-intel','command','group-support','command-state','event-sources','events','timer-check','factory','construction','industry','commander','brain','ops','geometry','rts']),
+  bundle(['intel','strategic-intel','command','group-support','command-state','event-sources','order-feed','events','timer-check','factory','construction','industry','commander','brain','ops','geometry','rts']),
   ...['tactics','handbook','guide','locales/events.zh'].map(source)].join('\n;\n');
 
 const resources=`
@@ -34,7 +34,7 @@ function reloadResources(){
 reloadResources();`;
 const js=['"use strict";','/* '+read('vendor/acorn.LICENSE')+' */','const soundClips='+JSON.stringify(clips),
   'const Releases='+JSON.stringify(releases),'const GameVersion=Releases[0].version',
-  locale,core,bundle(['terrain','units','editor','paint','camera','report','sound','library','map-pool']),resources,bundle(['app'])].join('\n;\n');
+  locale,core,bundle(['terrain','units','editor','paint','camera','order-panel','report','sound','library','map-pool']),resources,bundle(['app'])].join('\n;\n');
 new Script(js,{filename:'index.html'});
 const html=page.replace('/* ARENA_CSS */',()=>read('ui.css')).replace('/* ARENA_JS */',()=>js.replace(/<\/script/gi,'<\\/script'));
 let reference;

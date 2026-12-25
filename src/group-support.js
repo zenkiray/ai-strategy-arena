@@ -43,6 +43,7 @@ const GroupSupport=(()=>{
           deadline:tick+Math.ceil(seconds*hz/period)*period});
       }
       p.bus.trace(o.source,o.name+'('+o.args.join(', ')+')',o.line);
+      return true;
     }
     apply(tick,units,history){
       if(!this.plans.size&&!this.active)return;

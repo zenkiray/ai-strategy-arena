@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front | Game mechanics
 
-Game v3.4.0 · Strategy API v5 · 73 system events plus custom signals.
+Game v3.5.0 · Strategy API v5 · 73 system events plus custom signals.
 
 [Strategy API](STRATEGY.en.md) · [中文](MECHANICS.md)
 
@@ -83,6 +83,8 @@ Game v3.4.0 · Strategy API v5 · 73 system events plus custom signals.
 **Review**　A chain ID links direct signals and follow-ups. New observations and periodic timer firings start independent chains. Reports list subscribed calls and key actions, not every simulation tick.
 
 ## 06  Command reviews
+
+**HQ orders**　The two side panels each keep the latest 20 accepted orders and strategy notes. New orders enter at the top. Timestamps use elapsed hours, minutes and seconds. Scroll for older entries. Replay follows the selected time. Single-team vision hides the opposing feed.
 
 **When to act**　Adaptive command reviews the battle every 5 seconds. Strategies can choose 3–10 seconds. They can still recruit after the last soldier dies, redirect a stalled wing or disrupt enemy reconstruction.
 
