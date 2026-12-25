@@ -2,6 +2,18 @@
 
 [AI 弈场 · AI Strategy Arena](README.md)
 
+## v3.3.0 · 2026-12-25
+
+**中文**
+
+- 新增 getCommandState()，司令可轮询单兵、兵团、基地、经济和可见敌情，结合历史趋势自行制定协防与出击条件。沿用现有事件和周期调度。
+- 新增 assistGroup 和 cancelAssist，支持限时、限人数的跨兵团增援。更新分组作战、司令部应变示例、英文策略规范及 AI 导出提示词。
+
+**English**
+
+- Poll getCommandState() for soldiers, groups, defense, production and visible threats. Combine current observations with trends using existing events and timers.
+- Use assistGroup and cancelAssist for temporary relief with a deadline and a headcount. Updated group and command examples, API reference and AI export guidance.
+
 ## v3.2.0 · 2026-12-25
 
 **中文**

@@ -20,6 +20,13 @@
 
 [战况统计](src/strategic-intel.js)按阵营保留最近 61 个秒样本，只读取本方观测和本方累计计数。[司令部](src/command.js)维护阈值、冷却、优势状态和目标，产生 `onCommand…` 事件。[调度器](src/events.js)负责延时、预算和派发。需要响应这些消息的战术放入[策略模板](src/tactics.js)。调整阈值时同步运行[司令部测试](test/command.test.cjs)，两种语言的参数范围都从同一份配置生成。
 
+### 增加判断、状态还是事件
+
+- 战术选择放在策略里。用 `onCommandReview` 或 `every` 读取 `getCommandState()`，根据持续时间和趋势决定是否行动。示例见[分组作战](examples/rts-groups.js)。
+- 新的状态表在 [command-state.js](src/command-state.js) 增加采集函数，登记到 `collectors`。能从当前观测算出的值按需计算。跨轮次只在 `observe` 保存必要的时间戳和计数，及时清理阵亡和解散记录。只读本方公开观测，不直接取全局敌军列表。
+- 限时协防的调令、优先级和到期释放在 [group-support.js](src/group-support.js)。状态采集函数不能下令。用 [command-state.test.cjs](test/command-state.test.cjs) 检查可见性、优先级、撤回、超时和归队。同步更新英文规范、AI 提示和双语机制说明。
+- 对于轮询之间可能丢失、需要独立响应的瞬间变化，先检查已有事件，再按下方流程扩展。
+
 ## 事件新增流程
 
 1. 在 [机制手册](MECHANICS.md) 末尾的检查表里写清谁能观察、怎样触发、怎样恢复和什么情况会取消。检查战争迷雾，避免向另一方泄露隐蔽单位的实时状态。
@@ -66,6 +73,13 @@ Pass the room limit into RTS.create for previews, live matches, replays and eval
 ### Command modules
 
 [Strategic intelligence](src/strategic-intel.js) retains 61 one-second samples per side from friendly counters and permitted observations. [Command](src/command.js) owns thresholds, cooldowns, advantage transitions and objectives. The [dispatcher](src/events.js) handles budgets and delivery. Keep responses in [strategy templates](src/tactics.js). Both guides use the same threshold definitions. Run [command tests](test/command.test.cjs) when changing the contract.
+### Choosing a strategy, state field or event
+
+- Keep tactics in scripts. Read `getCommandState()` from `onCommandReview` or `every`. Use durations and trends to make decisions. See [Group tactics](examples/rts-groups.en.js).
+- Add a projection to `collectors` in [command-state.js](src/command-state.js) for a new table. Compute derived fields on demand. Keep only bounded counters and timestamps in `observe`. Drop dead units and disbanded groups. Use one side’s observations and never read the global enemy roster.
+- [group-support.js](src/group-support.js) owns relief orders, priorities and deadlines. Collectors cannot issue orders. Verify visibility, priority, recall, timeout and mission resumption with [command-state.test.cjs](test/command-state.test.cjs). Update the English API, prompt and bilingual mechanics.
+- Consider a new event when a transient change may disappear between polls and needs its own response. Check existing callbacks first.
+
 ### Adding an event
 
 1. Use the [mechanics checklist](MECHANICS.en.md) to identify the observer, trigger, reset, delay, fields, cancellation and reproducible scenario. Respect fog of war.

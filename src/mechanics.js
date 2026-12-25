@@ -86,10 +86,14 @@ const Mechanics=(()=>{
   ];
   opening.push(en?['06  Command reviews',[
     ['When to act','Adaptive command reviews the battle every 5 seconds. Strategies can choose 3–10 seconds. They can still recruit after the last soldier dies, redirect a stalled wing or disrupt enemy reconstruction.'],
+    ['Relief and reserves','Group tactics checks the vanguard every second. Nearby reserves can send a detachment and resume their latest mission after relief. Adaptive command checks time spent ready at home and can release part of a quiet garrison. These are decisions in the sample scripts.'],
+    ['What the commander sees','getCommandState() combines friendly status, recent hits, group losses, available gunners, relief progress, base safety, production and visible threats. The strategy chooses its thresholds. No hidden attacker positions are disclosed.'],
     ['What counts as progress','A post changes hands, a tower falls or combined building HP drops by another 20 by default. After 30 seconds without progress the next review flags a stalemate. Persistent alerts normally repeat no sooner than 15 seconds later.'],
     ['Who decides','The strategy chooses its objectives and response. Each side sees only its own information, visible enemy troops and public buildings. A failed objective never ends the match. Inspect Command callbacks and their orders in the report.']
   ]]:['06　司令部怎样复核战局',[
     ['何时调兵','载入「司令部应变」即可体验。默认每 5 秒复核一次，可改为 3–10 秒。全军覆灭时仍能安排征兵，战线停滞时可以换路，敌方反复重建时可拦截工兵。'],
+    ['怎样协防','「分组作战」每秒查看先锋受击情况，预备队可抽调部分机枪兵支援。任务到期或主动取消后，援兵恢复最新常规任务。「司令部应变」根据基地连续安全时间、可调兵力和留守时长决定是否分兵出击。两种判断都写在示例策略里。'],
+    ['能看到什么','getCommandState() 汇总己方单兵状态、兵团受击位置和战损、可调兵力、协防进度、基地安全时间、生产经济和可见敌情。受击位置指己方中弹处，不透露视野外的敌军位置。'],
     ['什么算进展','据点易手、机枪塔倒下或双方建筑总耐久比上次进展再降低 20 点，都算进展。默认连续 30 秒没有进展，下一次复核会报告僵持。持续告警默认至少间隔 15 秒。'],
     ['谁作决定','每方只看己方信息、可见敌兵和公开建筑。战略目标与应对方式由脚本决定，目标失败不结束比赛。可在战报「事件决策链」中查找 Command 回调与调令。']
   ]]);

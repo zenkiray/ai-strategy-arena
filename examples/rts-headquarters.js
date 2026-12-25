@@ -19,6 +19,23 @@ function train() {
 function onTimerFired(e) {
   if (e.name === "Reinforce") train();
 }
+function releaseGarrison(r) {
+  const s = getCommandState();
+  if (s.defense.safeSeconds < 12 || time < (memory.next ?? 0)) return false;
+  const idle = [];
+  for (const u of s.myUnits) {
+    if (u.ready && u.idleHomeSeconds >= 10) idle.push(u.id);
+  }
+  if (idle.length < max(6, ceil(gunners / 3))) return false;
+  const route = r.fronts.TOP.enemyPower < r.fronts.BOTTOM.enemyPower ? TOP : BOTTOM;
+  const count = floor(idle.length * 2 / 3);
+  note("Release " + count + " from home via " + route);
+  priority(65, 5);
+  for (let j = 0; j < count; j++) attack(idle[j], posts >= 2 ? BASE : route);
+  memory.next = time + 15;
+  memory.wing = route;
+  return true;
+}
 function onCommandReview() {
   const r = getStrategicReport();
   if (units === 0 || r.idleFunds > 0) train();
@@ -27,7 +44,7 @@ function onCommandReview() {
     note("Ammo low, ease pressure");
     setStance(GUNNER, CAUTIOUS);
     memory.push = false;
-  } else if (!memory.push && (posts >= 2 || enemyTowers.length < 4)) {
+  } else if (!releaseGarrison(r) && !memory.push && (posts >= 2 || enemyTowers.length < 4)) {
     memory.push = true;
     phase("Siege");
     setStance(GUNNER, ASSAULT);

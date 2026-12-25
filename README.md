@@ -23,6 +23,8 @@ AI 弈场让两份策略脚本在同一套规则下对战。首款游戏 **指�
 
 在「准备对战」里编辑策略并载入[司令部应变](examples/rts-headquarters.js)。它每 5 秒评估三路战力，追踪夺点和攻城目标，目标未达成时考虑改道。即使全军覆灭，基地仍能响应征兵请求。原有策略需要声明相应回调才能采用这些行为。
 
+[分组作战](examples/rts-groups.js)每秒读取 `getCommandState()`，根据受击时间、弹药和基地安全情况决定是否派援兵。`assistGroup("Reserve", "Vanguard", 18, 10)` 最多派出 10 名机枪兵，持续 18 秒。`cancelAssist("Reserve")` 可提前撤回。司令部示例还用 `idleHomeSeconds` 识别长期留守的可用兵力。触发条件、派兵比例和冷却时间都由策略决定。
+
 控制周期与阈值用 `watchCommand`，读取趋势用 `getStrategicReport`，设定目标用 `setCommandGoal`。在「编程规则 → 事件函数」中搜索 `onCommand` 查看 15 个回调。对局仍然只以摧毁基地判胜。
 
 两种界面语言共用同一份英文策略规范。函数、事件、参数键和枚举使用规定的英文拼写。兵团名、调令内容、信号、目标、阶段和备注可以用中文，例如 `createGroup("先锋营", 12, GUNNER, TOP)` 和 `attack("先锋营", TOP)`。
@@ -84,6 +86,8 @@ Both scripts run in one browser. Each visitor has a separate local library. Ther
 ### Adaptive command
 
 Load [Adaptive command](examples/rts-headquarters.en.js) in the strategy editor. It reviews three lanes every five seconds, checks capture and siege objectives, and can redirect troops or rebuild after losing every soldier. Existing strategies can opt in by declaring handlers.
+
+[Group tactics](examples/rts-groups.en.js) polls `getCommandState()` every second. It checks recent hits, ammunition and home safety. `assistGroup("Reserve", "Vanguard", 18, 10)` dispatches up to 10 gunners for 18 seconds. Use `cancelAssist("Reserve")` to recall them early. Adaptive command uses `idleHomeSeconds` to identify available troops staying home. The strategy chooses thresholds, force size and cooldowns.
 
 Use `watchCommand` to tune thresholds, `getStrategicReport` to read trends and `setCommandGoal` to track an objective. Search for `onCommand` in the in-game event guide for all 15 callbacks. Only destroying the enemy base wins a match.
 

@@ -5,16 +5,16 @@ const UnitAI=(()=>{
     DELIVER:'前送弹药',REFILL:'接取弹药',RETURN:'回撤取弹',LOAD:'基地装填',PISTOL:'手枪自卫',REBUILD:'重建机枪塔',APPROACH:'前往塔址',WAIT_FUNDS:'等待重建资金',STANDBY:'驻守待建'});
   const states=stateLabels();
   const actions=Object.keys(states),stances=['BALANCED','ASSAULT','CAUTIOUS','MANUAL'];
-  const taskLabels=()=>['待命','进攻 A','进攻 B','进攻 C','攻击基地','追击敌军','防守 A','防守 B','防守 C','守卫基地','拦截敌军','集结','撤退','移动','定点攻击','原地守卫','跟随','撤退','补给','重建','强制回基地'];
+  const taskLabels=()=>['待命','进攻 A','进攻 B','进攻 C','攻击基地','追击敌军','防守 A','防守 B','防守 C','守卫基地','拦截敌军','集结','撤退','移动','定点攻击','原地守卫','跟随','撤退','补给','重建','强制回基地','协防'];
   const tasks=taskLabels();
   function refreshLanguage(){
     Object.assign(states,stateLabels());
     tasks.splice(0,tasks.length,...taskLabels());
   }
-  const verbs=['advance','retreat','moveTo','attackUnit','holdPosition','follow','retreatUnit','resupply','rebuild','returnToBase'];
+  const verbs=['advance','retreat','moveTo','attackUnit','holdPosition','follow','retreatUnit','resupply','rebuild','returnToBase','assistGroup'];
   const sq=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
   const sign=u=>u.i?-1:1;
-  const automatic=u=>u.stance!=='MANUAL'&&['attack','defend','advance'].includes(u.order.name);
+  const automatic=u=>u.stance!=='MANUAL'&&(u.ai.support||['attack','defend','advance'].includes(u.order.name));
   // Stable per soldier, independent of script random(), frame rate, and
   // which units happened to act earlier. Zero preserves the reference run.
   function mix(n){
@@ -317,7 +317,7 @@ const UnitAI=(()=>{
       u.action='REFILL';return;
     }
     if(!automatic(u)){ai.hide=null;u.action='DIRECT';return;}
-    const {name,args}=u.order,target=u.preferred,assault=u.stance==='ASSAULT';
+    const {name,args}=ai.support?{name:'advance',args:[]}:u.order,target=u.preferred,assault=u.stance==='ASSAULT';
     const post=s.posts.find(p=>p.lane===args[1]),station=post&&!u.direct;
     if(seekCover(s,u,g))return;
     if(target){
@@ -336,7 +336,7 @@ const UnitAI=(()=>{
     for(const i of [0,1]){
       const g=picture(s,i);
       for(const u of s.armies[i]){
-        const ai=u.ai,mission=u.order.name+'|'+u.order.args.join('|');
+        const ai=u.ai,mission=ai.support?'assistGroup|'+ai.support.target:u.order.name+'|'+u.order.args.join('|');
         if(ai.mission!==mission){
           ai.mission=mission;ai.hide=null;ai.retry=0;ai.flank=null;u.waypoint=null;
         }
@@ -346,7 +346,7 @@ const UnitAI=(()=>{
           const cycle=(ai.variation.phase+Math.floor(s.tick/6))%60;
           ai.stride=automatic(u)&&!ai.home?1+.025*(Math.abs(cycle-30)/15-1):1;
         }
-        u.task=task(ai.request||u.order);ai.blocked=null;
+        u.task=task(ai.request||(ai.support?{name:'assistGroup'}:u.order));ai.blocked=null;
         u.preferred=u.focus||ai.home||ai.request?null:choose(s,u,g);
       }
       for(const u of g.engineers)engineer(s,u);

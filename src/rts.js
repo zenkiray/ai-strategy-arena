@@ -621,9 +621,9 @@ const RTS = (() => {
       UnitAI.transfer(s);
       BattleOps.construction.advance(s,BattleOps.tower);
       for(const e of s.events){
-        if(e.kind==='impact')for(const h of e.hits)s.players[1-e.i].inbox.push({kind:'hit',id:h.id,damage:h.damage,type:e.type,time:s.tick/hz});
+        if(e.kind==='impact')for(const h of e.hits)s.players[1-e.i].inbox.push({kind:'hit',id:h.id,x:h.x,y:h.y,group:s.identities.get(h.id)?.group,damage:h.damage,type:e.type,time:s.tick/hz});
         if(e.kind==='supply')s.players[e.i].inbox.push({kind:e.kind,id:e.id,to:e.to,amount:e.amount,type:e.type,time:s.tick/hz});
-        if(e.kind==='boom'||e.kind==='restock'||e.kind==='exposed')s.players[e.i].inbox.push({kind:e.kind,id:e.id,type:e.type,time:s.tick/hz});
+        if(e.kind==='boom'||e.kind==='restock'||e.kind==='exposed')s.players[e.i].inbox.push({kind:e.kind,id:e.id,group:s.identities.get(e.id)?.group,type:e.type,time:s.tick/hz});
       }
     }
     const [blue,orange]=s.bases;
@@ -676,7 +676,7 @@ const RTS = (() => {
     const goals=s.v2?new Uint32Array(s.units.length):null;
     const cargo=s.v2?Uint8Array.from(s.units,u=>u.cargo):null;
     const groups=s.v2&&s.players.some(p=>p.groups.size)?s.units.map(u=>u.group):null;
-    const orders=s.v2?s.units.map(u=>u.ai.request?.decision||u.decision):null;
+    const orders=s.v2?s.units.map(u=>u.ai.request?.decision||u.ai.support?.decision||u.decision):null;
     const data=unitSnapshot(s.units,s,goals),profile=s.profile;
     const sites=s.v2&&s.forts.length<BattleOps.construction.rules.maxTowers*s.players.length?s.players.flatMap(p=>p.sites.filter(site=>site.destroyed).map(BattleOps.construction.snapshot)):[];
     const forts=s.forts?.map(f=>({...snapshot(f),spec:f.spec,ammo:f.ammo,reloadLeft:Math.max(0,f.reloadAt-s.tick),spotted:true}));

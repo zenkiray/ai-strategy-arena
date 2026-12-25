@@ -8,6 +8,8 @@ function onMatchStarted() {
   attack(ALL, BOTTOM, BOTTOM);
   attack("Vanguard", TOP);
   setStance("Vanguard", ASSAULT);
+  advance("Reserve", side === 0 ? 560 : 880, 240);
+  every("Relief", 1);
   at("Sortie", 32);
 }
 function onGroupAmmoLow(e) {
@@ -30,10 +32,32 @@ function onGroupAmmoRecovered(e) {
   phase("Resume");
   attack("Vanguard", BASE);
 }
-function onGroupLossThresholdReached(e) {
-  if (e.group === "Vanguard") attack("Reserve", TOP);
+function reviewSupport() {
+  const s = getCommandState();
+  let front = null;
+  let reserve = null;
+  for (const g of s.groups) {
+    if (g.name === "Vanguard") front = g;
+    if (g.name === "Reserve") reserve = g;
+  }
+  if (!front || !reserve || !reserve.size) return;
+  const danger = front.size > 0 && front.lastHitAt !== null && time - front.lastHitAt <= 4;
+  const recall = s.defense.safeSeconds < 3 || !danger;
+  if (reserve.assistTarget) {
+    if (recall || reserve.lowAmmo * 2 > reserve.gunners) {
+      note("Recall relief force");
+      cancelAssist("Reserve");
+      memory.nextRelief = time + 4;
+    }
+    return;
+  }
+  if (recall || time < (memory.nextRelief ?? 0) || reserve.readyIds.length < 3) return;
+  const count = floor(reserve.readyIds.length * 2 / 3);
+  note("Send " + count + " to the vanguard");
+  assistGroup("Reserve", "Vanguard", 18, count);
 }
 function onTimerFired(e) {
+  if (e.name === "Relief") reviewSupport();
   if (e.name === "Sortie") attack(ALL, BASE);
   if (e.name === "Rebuild") {
     if (gunners < unitLimit / 3) restoreArmy();
@@ -49,6 +73,7 @@ function onUnitDeployed(e) {
 }
 function onBaseThreatDetected() {
   priority(90, 4);
+  cancelAssist("Reserve");
   defend("Reserve", ENEMY);
 }
 function restoreArmy() {

@@ -1,5 +1,6 @@
 // Production, tactical orders and observation for the RTS programming arena.
 const BattleOps=(()=>{
+  const State=typeof CommandState==='undefined'?require('./command-state.js'):CommandState;
   const construction=typeof TowerConstruction==='undefined'?require('./construction.js'):TowerConstruction;
   const factory=typeof UnitFactory==='undefined'?require('./factory.js'):UnitFactory;
   const lanes=['TOP','MID','BOTTOM'],hz=30,period=6;
@@ -115,7 +116,7 @@ const BattleOps=(()=>{
     s.forts=[];s.intel=[new Set(),new Set()];s.profile=new Map();
     s.players.forEach((p,i)=>{
       Object.assign(p.stats,{damageReceived:0,damageDealt:0,structureDamage:0,enemyRebuiltHP:0});
-      Object.assign(p,{bus:s.programs[i].createBus(),serial:0,memory:Object.create(null),queue:[],lastOrderId:0,contacts:new Map(),inbox:[],random:s.map.seed+12481,phase:'',
+      Object.assign(p,{bus:s.programs[i].createBus(),commandState:new State(),serial:0,memory:Object.create(null),queue:[],lastOrderId:0,contacts:new Map(),inbox:[],random:s.map.seed+12481,phase:'',
         groups:new Set(),metrics:{coverUses:0,facilities:0,towerLoads:0,deliveries:0,supplyRuns:0,flanks:0,depotLoads:0,gunnerLoads:0,pistolLoads:0,
           steps:0,maxSteps:0,decisions:0,orders:0,supplies:0,production:0,refunds:0,cancelled:0,rebuildCost:0,towersRebuilt:0}});
       const b=s.bases[i],scale=s.rule.limit>limit?5/3:1;
@@ -152,7 +153,7 @@ const BattleOps=(()=>{
     return {id:u.id,type:u.type,model:u.model||u.type,x:u.x,y:u.y,vx:(u.dx||0)*hz,vy:(u.dy||0)*hz,
       ...(u.type==='BASE'?{protected:u.protected}:{}),
       ...(u.type==='FORT'?{reloadLeft:Math.max(0,(u.reloadAt-s.tick)/hz),reloading:!!u.reloadAt}:{}),
-      ...(u.i===i&&u.lane?{group:u.group||'',stance:u.stance,coverMode:u.coverMode||'AUTO',coverPoint:u.ai.hide?point(u.dest.x,u.dest.y):null,action:u.action,mission:u.order.name,missionTarget:u.order.args[1]??null,missionY:u.order.args[2]??null,returning:!!u.ai.home,supplyOrder:u.ai.request?.name||'',supplyId:u.ai.client||u.ai.courier||0,rebuildId:u.ai.site?.destroyed?u.ai.site.id:0}:{}),
+      ...(u.i===i&&u.lane?{group:u.group||'',stance:u.stance,coverMode:u.coverMode||'AUTO',coverPoint:u.ai.hide?point(u.dest.x,u.dest.y):null,action:u.action,mission:u.order.name,missionTarget:u.order.args[1]??null,missionY:u.order.args[2]??null,returning:!!u.ai.home,supportGroup:u.ai.support?.target||'',supplyOrder:u.ai.request?.name||'',supplyId:u.ai.client||u.ai.courier||0,rebuildId:u.ai.site?.destroyed?u.ai.site.id:0}:{}),
       lane:u.lane||'MID',hp:u.hp,maxHp:u.maxHp,speed:a.pace||0,armor:a.armor,damage:a.damage,
       vision:a.vision,range:a.range,minRange:a.minRange||0,reloadTime:a.reload,cooldown:Math.max(0,(u.ready-s.tick)/hz),
       ammo:u.ammo??-1,maxAmmo:a.ammo??-1,cargo:u.cargo||0,maxCargo:a.cargo||0,direction:u.angle,aim:u.aim,fireMode:u.fireMode||'AUTO',
@@ -193,6 +194,10 @@ const BattleOps=(()=>{
       if(Object.hasOwn(Commander.field.api,name))return intel(name,a,l,c);
       const [x,y,z,w]=a;
       const pos=v=>{if(!v||!Number.isFinite(v.x)||!Number.isFinite(v.y)||Math.abs(v.x)>100000||Math.abs(v.y)>100000)bad(l,'需要带 x,y 的对象');return v;};
+      if(name==='getCommandState'){
+        c.charge(120+e.myUnits.length*2+s.players[i].groups.size*4,l);
+        return s.players[i].commandState.read(e,Commander.sensors);
+      }
       if(name==='canPlaceTower'){
         c.charge(50,l);
         return construction.canPlace(s,i,x,point(y,z));
@@ -235,7 +240,10 @@ const BattleOps=(()=>{
     };
   }
   function plan(s,i,base,endResult){
-    const e=snapshot(s,i,base),p=s.players[i];
+    const p=s.players[i];
+    p.commandState.begin(s.tick,s.sides[i]);
+    const e=snapshot(s,i,base);
+    p.commandState.observe(e,p.groups);
     p.bus.prepare(p,e,endResult);
     const result=s.programs[i](e,query(s,i,e),p.bus);
     p.memory=result.memory;
@@ -276,6 +284,10 @@ const BattleOps=(()=>{
     for(const order of commands){
       const {name,args,line}=order,[a,b,c]=args;
       const error=()=>bad(line,'检查 '+name+' 的单位、兵种或参数');
+      if(Object.hasOwn(State.commands,name)){
+        p.commandState.order(p,order,s.tick);
+        continue;
+      }
       if(name==='setTowerLayout'){
         const ok=order.source.data.kind==='onMatchStarted'&&construction.layout(s,i,a);
         p.bus.trace(order.source,ok?'setTowerLayout':'setTowerLayout rejected',line);
@@ -310,7 +322,7 @@ const BattleOps=(()=>{
           bad(line,'组名须为 1–24 个字符，不能有首尾空格或使用常量名');
         if(name==='disbandGroup'){
           for(const u of ownUnits)if(u.group===a)move(u,'');
-          p.groups.delete(a);p.bus.disband(a);continue;
+          p.groups.delete(a);p.bus.disband(a);p.commandState.disband(a);continue;
         }
         if(!p.groups.has(a)&&p.groups.size>=s.rule.limit)bad(line,'分组数量不能超过人数上限');
         p.groups.add(a);
@@ -408,6 +420,7 @@ const BattleOps=(()=>{
         u.order=name==='holdPosition'?{...order,at:point(u.x,u.y)}:order;
       }
     }
+    p.commandState.apply(s.tick,ownUnits);
     for(const o of winners.values())counts.set(o,(counts.get(o)||0)+1);
     // Only winning tasks may reserve a site. Recheck spacing against other
     // orders accepted in this decision and lock one destination per slot.
@@ -432,7 +445,10 @@ const BattleOps=(()=>{
   function assign(s,u){
     const {name,args,at}=u.order,[,b,c]=args,d=u.dest,ally=s.bases[u.i],v=s.identities.get(b);
     u.focus=null;
-    if(name==='rebuild'){
+    if(u.ai.support){
+      const {x,y}=u.ai.support;
+      d.x=x;d.y=y;
+    }else if(name==='rebuild'){
       // Stay close to home while waiting for a ruined site.
       const angle=u.ai.serial*2.4;
       d.x=ally.x+(u.i?-1:1)*Math.cos(angle)*67;
@@ -456,7 +472,7 @@ const BattleOps=(()=>{
     return true;
   }
   function formation(u){
-    const f=u.formation;if(!f||!['moveTo','follow','advance','defend','attack'].includes(u.order.name))return;
+    const f=u.formation;if(u.ai.support||!f||!['moveTo','follow','advance','defend','attack'].includes(u.order.name))return;
     const j=f.j,side=u.i?-1:1;
     const col=f.shape==='COLUMN'?0:f.shape==='WEDGE'?Math.ceil(j/2)*(j%2?1:-1):j%9-Math.min(8,f.n-1)/2;
     const row=f.shape==='COLUMN'?j:f.shape==='WEDGE'?Math.ceil(j/2):Math.floor(j/9);

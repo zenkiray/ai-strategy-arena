@@ -17,7 +17,7 @@ const clips=Object.fromEntries(readdirSync(effects).filter(name=>name.endsWith('
   .sort().map(name=>[name.slice(0,-4),readFileSync(new URL(name,effects),'base64')]));
 // API definitions, examples and AI briefs are shared across all UI languages.
 const core=[source('vendor/acorn'),source('event-catalog'),
-  bundle(['intel','strategic-intel','command','event-sources','events','timer-check','commander','brain','factory','construction','ops','geometry','rts']),
+  bundle(['intel','strategic-intel','command','group-support','command-state','event-sources','events','timer-check','commander','brain','factory','construction','ops','geometry','rts']),
   ...['tactics','handbook','guide','locales/events.zh'].map(source)].join('\n;\n');
 
 const resources=`

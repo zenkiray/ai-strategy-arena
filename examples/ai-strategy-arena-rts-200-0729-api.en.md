@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front · API v5
 
-Game v3.2.0
+Game v3.3.0
 
 Write a complete legal strategy for one side in the restricted JavaScript dialect below. It must work on either side. Deliver a downloadable UTF-8 file named `ai-strategy-arena-rts-200-0729-strategy.js`.
 Keep API identifiers in English. Follow the player’s language for custom names, messages, tactical orders and notes. Chinese is allowed in these values.
@@ -21,6 +21,13 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 2. Set initial missions in onMatchStarted. Only subscribe to events you use. Prefer group orders, reserve management and staged attacks. Units handle targeting and supply. Use resupply(id) to seek ammo or returnToBase(id) to force a depot trip. Both are one-time requests and preserve combat orders.
 3. Recheck current visibility before reacting. Use memory for phases and cooldowns. Plan for empty ammo, lost contacts, direct attacks on your base, reinforcements, resuming after defense and breaking stalemates.
 4. Use only the API below. Check event names, arities, argument types, null results, resource costs and per-round budgets. No direct handler calls. Timers and signals use e.name. Do not repeat full-map queries inside per-unit callbacks.
+
+## Commander decision requirements
+
+Implement real branches in named helpers. Use onCommandReview to read getCommandState() once and compare getStrategicReport() with selected previous values in memory. Keep small counters, deadlines and phase names. Never save whole snapshots. Use events for immediate changes, not a separate handler for every tactical combination.
+Review threats even without a fresh alert. For faster relief, poll from every("Relief",1). Compare lastHitAt, damage and loss deltas, allies, visible enemies, ammo and travel time. Rank simultaneous requests. Choose whether to assistGroup, how many ready gunners to spare, and how long to commit. Avoid stripping home or diverting the same force twice. Check arrived and cancelAssist if the threat clears, home is attacked or relief cannot arrive in time.
+Detect a stalled garrison using defense.safeSeconds, the fraction of ready gunners with sustained idleHomeSeconds, mission and front progress. Exclude supply trips and ongoing relief. Keep a reserve. When safe, choose a weak lane, a contested post or the enemy base. Explain deliberate defense with note. Reassess the result, rotate depleted troops and vary the plan if no progress follows.
+Use different entry and exit thresholds and a cooldown to avoid oscillation. Test no contact, simultaneous attacks, lost groups, depleted ammo, a quiet home, renewed danger and rebuilding after a wipe. Every temporary response needs an exit. Only issue changed orders.
 
 ### Event API v5 · 73 system events plus signals
 
@@ -139,6 +146,20 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 
 - `onSignalReceived(e)` — Command signal · 0.2 s. Sent by emit. target identifies the recipient. data defaults to null. A longer delay can be specified. Fields · target: string|number, name: string, data: data
 
+### Command · current state and relief
+
+- `getCommandState()` — Read once per review or timer. Updated every 0.2 s before handlers, even between polls. Read-only. Orders appear next round. All public sensor globals except memory are fields with the same names, including objectives, contacts, myUnits, enemies, home, myTowers, myTowerSites, economy, factory and queue. units is a number. Additional tables below. Cost is 120 + 2 per friendly soldier + 4 per named group.
+- `s.myUnits[]` — All friendly unit fields plus homeDistance, homeSeconds, idleHomeSeconds, ready, lastHitAt and missionSeconds. Times are simulation seconds. lastHitAt is null until hit. homeSeconds counts uninterrupted time within 220 of home. missionSeconds tracks the standing order and its destination, even during relief.
+- `u.ready and u.idleHomeSeconds` — ready is true for an automatic gunner with over 24 rounds, no current target, supply trip, request or relief assignment. Check mission, HP, location and priority before diverting a unit. idleHomeSeconds counts continuous ready time at home, reset by a hit, leaving, becoming unavailable or a visible enemy within 300 of home. A moving gunner may qualify.
+- `s.defense` — radius is 220. ids includes every friendly soldier in that radius. readyIds lists ready gunners there. nearbyEnemies counts visible soldiers within 300 of home. lastHitAt tracks hits to the base, friendly towers or troops in the home radius. lastThreatAt also includes enemy presence within 300. Both start null. safeSeconds measures time since that threat or match start.
+- `s.groups[]` — One row per named group, including empty groups. Find by name each poll. size, gunners, carriers, engineers, hp, maxHp, cargo and gunner-only ammo, maxAmmo are totals. x,y are the living center or null. nearbyEnemies counts visible soldiers within 220 of that center. readyIds lists ready gunner IDs. lowAmmo counts gunners at 24 rounds or less. returning, engaged and atHome count returning troops, troops with a target and troops within the home radius.
+- `Group history` — hits, damage (sum of hit values including overkill) and losses accumulate until disbandGroup. lastHitAt, hitX and hitY are null until the first hit. The position is the victim, never a hidden attacker. Compare totals across polls. Check size and recency before committing.
+- `assistGroup("Reserve","Vanguard",12,6)` — Temporarily send up to 6 gunners from Reserve. Use distinct existing groups. Optional seconds 1–60, default 12, rounded up to a decision round. Optional integer count 1–200, default 200. No automatic dispatch on damage. One assignment per helper. Reissuing restarts its deadline. Missing or empty groups end the assignment.
+- `Relief behavior` — Available gunners nearest the destination go first. They move and fight toward the latest hit for 4 s after impact, then follow the living center. Assigned gunners may keep fighting with low ammo. Supply trips, manual stance and higher-priority task leases take precedence. New eligible members can fill vacancies. Fire mode still applies.
+- `Relief progress` — On the helper row assistTarget is the target name or an empty string. assistUntil is the absolute deadline or null. assisting counts dispatched gunners, arrived counts those within 90 of the destination. On a soldier supportGroup is the target name or an empty string.
+- `cancelAssist("Reserve")` — Recall this helper early. Expiry, cancellation or loss of either group releases the detachment to its latest standing orders. To send it home explicitly, also issue defend("Reserve", BASE). Use priority for conflicting commands.
+- `Polling pattern` — Use onCommandReview for strategy and optionally every("Relief",1) with onTimerFired for urgent decisions. Compare hit times, losses, travel distance, visible enemies, previous reports and safeSeconds. Keep cooldowns and small counters in memory. No callback is required per tactical condition.
+
 ### Command · reviews and alerts
 
 - `watchCommand({interval:5, window:15, stalemate:30})` — Handlers work with defaults. Pass a partial object to change thresholds. Changing interval restarts the clock. Times are simulation seconds.
@@ -241,7 +262,7 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 - `Globals` — time, tick, side, seed, funds, income, economy, capacity, deployReady, baseHP, enemyBaseHP, units, enemyUnits, posts, enemyPosts, gunners, enemyGunners, carriers, enemyCarriers, engineers, enemyEngineers, lowAmmo, emptyAmmo, cargo, returning, frontX, frontY, enemyNearBase, memory, home, enemyBase, myTowers, enemyTowers, myUnits, enemies, objectives, terrain, towerRules, myTowerSites, queue, factory, contacts, unitLimit. Read directly. time is seconds. 30 ticks per second. side 0 starts left, 1 right. capacity is free slots, unitLimit is total cap. seed identifies terrain. Enemy unit counts only include visible soldiers.
 - `Coordinates` — Map 1440 × 810, origin top left. Movement x 65–1375, y 82–728. terrain is an array of polygons with {x,y} vertices. objectives contains lane,x,y,owner,capturer,progress. queue holds model,lane,remaining.
 - `myUnits, enemies, home, enemyBase, myTowers, enemyTowers` — Unit fields id,type,model,lane,x,y,vx,vy,hp,maxHp,speed,armor,damage,vision,range,minRange,reloadTime,cooldown,ammo,maxAmmo,cargo,maxCargo,direction,aim,fireMode,targetId. Angular values in radians. Base protected is always false. For towers, reloadTime is the burst interval. Check reloading and reloadLeft (seconds) on myTowers or enemyTowers for the current magazine reload. Recheck on delivery of onTowerReloadStarted because the alert is delayed.
-- `Your units` — rebuildId, group, stance, coverMode, coverPoint, mission, missionTarget, missionY, returning, supplyOrder, supplyId, action. mission remains the standing task. supplyOrder is resupply, returnToBase or an empty string for no explicit request. supplyId identifies the selected courier or recipient, otherwise 0. Actions · MARCH, CAPTURE, GUARD, ENGAGE, COVER, HIDDEN, PEEK, FLANK, SIEGE, BREACH, DIRECT, AMBUSH, ESCORT, DELIVER, REFILL, RETURN, LOAD, PISTOL, REBUILD, APPROACH, WAIT_FUNDS, STANDBY
+- `Your units` — rebuildId, group, stance, coverMode, coverPoint, mission, missionTarget, missionY, supportGroup, returning, supplyOrder, supplyId, action. mission remains the standing task. supplyOrder is resupply, returnToBase or an empty string for no explicit request. supplyId identifies the selected courier or recipient, otherwise 0. Actions · MARCH, CAPTURE, GUARD, ENGAGE, COVER, HIDDEN, PEEK, FLANK, SIEGE, BREACH, DIRECT, AMBUSH, ESCORT, DELIVER, REFILL, RETURN, LOAD, PISTOL, REBUILD, APPROACH, WAIT_FUNDS, STANDBY
 - `contacts` — Last observed id,type,x,y,vx,vy,hp,time for unseen enemies up to 12 s. No confirmed kill. Vision is shared. Base radar reaches 300 through cover.
 - `byId(id), nearest(u,array), distance(a,b)` — Use coordinates for distance. Missing lookups return null.
 - `clearLine(x1,y1,x2,y2), nextStep(x1,y1,x2,y2)` — Line of sight, or next navigation waypoint for 300 operations.
@@ -366,6 +387,8 @@ function onMatchStarted() {
   attack(ALL, BOTTOM, BOTTOM);
   attack("Vanguard", TOP);
   setStance("Vanguard", ASSAULT);
+  advance("Reserve", side === 0 ? 560 : 880, 240);
+  every("Relief", 1);
   at("Sortie", 32);
 }
 function onGroupAmmoLow(e) {
@@ -388,10 +411,32 @@ function onGroupAmmoRecovered(e) {
   phase("Resume");
   attack("Vanguard", BASE);
 }
-function onGroupLossThresholdReached(e) {
-  if (e.group === "Vanguard") attack("Reserve", TOP);
+function reviewSupport() {
+  const s = getCommandState();
+  let front = null;
+  let reserve = null;
+  for (const g of s.groups) {
+    if (g.name === "Vanguard") front = g;
+    if (g.name === "Reserve") reserve = g;
+  }
+  if (!front || !reserve || !reserve.size) return;
+  const danger = front.size > 0 && front.lastHitAt !== null && time - front.lastHitAt <= 4;
+  const recall = s.defense.safeSeconds < 3 || !danger;
+  if (reserve.assistTarget) {
+    if (recall || reserve.lowAmmo * 2 > reserve.gunners) {
+      note("Recall relief force");
+      cancelAssist("Reserve");
+      memory.nextRelief = time + 4;
+    }
+    return;
+  }
+  if (recall || time < (memory.nextRelief ?? 0) || reserve.readyIds.length < 3) return;
+  const count = floor(reserve.readyIds.length * 2 / 3);
+  note("Send " + count + " to the vanguard");
+  assistGroup("Reserve", "Vanguard", 18, count);
 }
 function onTimerFired(e) {
+  if (e.name === "Relief") reviewSupport();
   if (e.name === "Sortie") attack(ALL, BASE);
   if (e.name === "Rebuild") {
     if (gunners < unitLimit / 3) restoreArmy();
@@ -407,6 +452,7 @@ function onUnitDeployed(e) {
 }
 function onBaseThreatDetected() {
   priority(90, 4);
+  cancelAssist("Reserve");
   defend("Reserve", ENEMY);
 }
 function restoreArmy() {
@@ -471,6 +517,23 @@ function train() {
 function onTimerFired(e) {
   if (e.name === "Reinforce") train();
 }
+function releaseGarrison(r) {
+  const s = getCommandState();
+  if (s.defense.safeSeconds < 12 || time < (memory.next ?? 0)) return false;
+  const idle = [];
+  for (const u of s.myUnits) {
+    if (u.ready && u.idleHomeSeconds >= 10) idle.push(u.id);
+  }
+  if (idle.length < max(6, ceil(gunners / 3))) return false;
+  const route = r.fronts.TOP.enemyPower < r.fronts.BOTTOM.enemyPower ? TOP : BOTTOM;
+  const count = floor(idle.length * 2 / 3);
+  note("Release " + count + " from home via " + route);
+  priority(65, 5);
+  for (let j = 0; j < count; j++) attack(idle[j], posts >= 2 ? BASE : route);
+  memory.next = time + 15;
+  memory.wing = route;
+  return true;
+}
 function onCommandReview() {
   const r = getStrategicReport();
   if (units === 0 || r.idleFunds > 0) train();
@@ -479,7 +542,7 @@ function onCommandReview() {
     note("Ammo low, ease pressure");
     setStance(GUNNER, CAUTIOUS);
     memory.push = false;
-  } else if (!memory.push && (posts >= 2 || enemyTowers.length < 4)) {
+  } else if (!releaseGarrison(r) && !memory.push && (posts >= 2 || enemyTowers.length < 4)) {
     memory.push = true;
     phase("Siege");
     setStance(GUNNER, ASSAULT);
