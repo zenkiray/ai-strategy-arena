@@ -25,13 +25,17 @@ test('only event handlers are legal entrypoints, with every registered name and 
   }
 });
 test('new library ignores old data and stores only legal event scripts',()=>{
-  const db=new Map([['code-arena.rts.library.v1','old data']]);
+  const previous='ai-strategy-arena.rts.library.events.v3';
+  const db=new Map([[previous,'old data']]);
   const storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
   const make=()=>library.create(BattleOps.compile,storage);
   const lib=make();assert.equal(lib.items.length,0);
+  assert.equal(lib.warning,'');
+  assert.equal(JSON.parse(lib.snapshot()).format,'ai-strategy-arena.rts.library.events.v5');
   assert.throws(()=>lib.add('old.js','attack(ALL,MID)'));
   const a=lib.add('new.js',idle);lib.picks[1]=a;lib.save();
   assert.equal(make().picks[1].source,idle);
+  assert.equal(db.get(previous),'old data');
   assert.throws(()=>lib.parse(JSON.stringify({format:'code-arena.rts.library.v1',items:[],picks:[null,null]})));
 });
 test('timers align to decisions, support cancellation, and cannot duplicate a named job',()=>{
@@ -289,4 +293,38 @@ test('blocked timer names are resolved at runtime, independently of the triggeri
   assert.deepEqual([child.line,child.task], [3,'end']);
   assert.match(child.action,/64/);
   assert.doesNotMatch(child.action,/12/);
+});
+
+test('English API keys carry custom Chinese names, orders, payloads and notes verbatim',()=>{
+  const s=arena(one+`
+    function onMatchStarted(){
+      createGroup("先锋一营",1,GUNNER);
+      holdPosition("先锋一营");
+      phase("集结待命");
+      after("检查战线",0.2);
+      setCommandGoal("夺回中路","POSTS",1,1);
+    }
+    function onMatchPhaseChanged(e){memory.phase=e.name}
+    function onTimerFired(e){
+      memory.timer=e.name;
+      memory.group=group("先锋一营")[0].group;
+      emit("先锋一营","下达命令",{order:"沿北侧推进",目标:"据点甲"});
+    }
+    function onSignalReceived(e){
+      memory.signal=[e.target,e.name,e.data.order,e.data.目标];
+      memory.type=quote(GUNNER).name;
+      attack(e.target,TOP);
+      note("收到命令，向北转移");
+    }
+    function onCommandStrategyFailed(e){memory.goal=e.name;memory.metric=e.metric}
+  `);
+  const opening=RTS.frame(s),m=until(s,65);
+  assert.deepEqual([m.group,m.timer,m.phase,m.goal,m.metric,m.type],
+    ['先锋一营','检查战线','集结待命','夺回中路','POSTS','GUNNER']);
+  assert.deepEqual(m.signal,['先锋一营','下达命令','沿北侧推进','据点甲']);
+  assert.equal(s.units[0].order.name,'attack');
+  assert.equal(s.units[0].order.args[1],'TOP');
+  const report=BattleReport.build({state:s,seed:729,frames:[opening,RTS.frame(s)]});
+  assert.ok(report.teams[0].events.decisions.some(e=>e.event==='onSignalReceived'&&e.subject==='下达命令'&&e.action==='收到命令，向北转移'));
+  assert.match(BattleReport.html(report),/收到命令，向北转移/);
 });

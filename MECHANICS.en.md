@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front | Game mechanics
 
-Game v2.0.1 · Strategy API v4 · 73 system events plus custom signals.
+Game v3.0.0 · Strategy API v5 · 73 system events plus custom signals.
 
 [Strategy API](STRATEGY.en.md) · [中文](MECHANICS.md)
 
@@ -25,6 +25,8 @@ Game v2.0.1 · Strategy API v4 · 73 system events plus custom signals.
 **Training**　Standard starts with 1,500 credits and 120 slots. Large starts with 2,500 and 200. Opening troops cost money. One factory per side trains one unit at a time with up to four prepaid orders. Cancel waiting orders for a full refund, active orders for the untrained fraction rounded down. Each reserves a slot and costs credits immediately. Fast training uses two thirds of normal time rounded up to the next decision round.
 
 ## 03  Weapons and logistics
+
+**Individual variation**　A separate behavior seed varies autonomous marching speed by up to 2.5%, formation offsets by up to 4 units per axis and initial gunner readiness by up to 2 ticks. Use behavior seed 0 to disable variation.
 
 **Gunner · GUNNER**　Cost 11, training 0.8 s, HP 160, speed 39, range 164, sight 212. Carries 48 rounds. Six shots per 0.8 s burst, two ticks apart, 4 damage each. Range and line of sight are checked for every shot.
 

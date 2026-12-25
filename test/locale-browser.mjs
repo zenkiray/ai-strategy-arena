@@ -23,6 +23,18 @@ try{
   await p.goto(process.env.ARENA_URL||new URL('../index.html',import.meta.url).href);
   await click('seed');await p.fill('#number','0729');await p.fill('#behaviorSeed','0');await click('apply');
   await shot('zh');
+  await click('help');
+  const zhAPI=await download('exportForAI');
+  assert.doesNotMatch(zhAPI,/\p{Script=Han}/u);
+  const zhExample=await download('downloadSample');
+  for(const page of [1,2,4]){
+    await p.click('[data-page="'+page+'"]');
+    assert.doesNotMatch(await p.innerText('#guideContent'),/\p{Script=Han}/u);
+  }
+  await p.click('[data-page="5"]');
+  const zhManual=await download('getManual');
+  assert.match(zhManual,/游戏机制手册/);
+  await click('close');
   await click('language');
   assert.equal(await language(),'en');
   assert.match(await p.innerText('#start'),/Set up/);
@@ -38,6 +50,9 @@ try{
   assert.equal(manual,await readFile(new URL('../MECHANICS.en.md',import.meta.url),'utf8'));
   await shot('manual');
   const api=await download('exportForAI');
+  assert.equal(api,zhAPI);
+  await p.click('[data-page="0"]');
+  assert.equal(await download('downloadSample'),zhExample);
   const expected=await readFile(new URL('../examples/ai-strategy-arena-rts-0729-api.en.md',import.meta.url),'utf8');
   if(api!==expected)console.log('API difference',api.split('\n').filter((v,i)=>v!==expected.split('\n')[i]).slice(0,3));
   assert.ok(api===expected);
@@ -62,7 +77,7 @@ try{
   const r=JSON.parse(await download('json'));
   assert.equal(r.teams[0].forces.find(u=>u.type==='ENGINEER').initial,4);
   assert.equal(r.teams[0].economy.available,r.teams[0].economy.remaining+r.teams[0].economy.spent);
-  assert.equal(r.apiVersion,4);
+  assert.equal(r.apiVersion,5);
   assert.ok(r.teams.every(t=>t.events.counts.onMatchStarted===1));
   assert.equal(r.teams[0].name,'先锋');
   const html=await download('html');

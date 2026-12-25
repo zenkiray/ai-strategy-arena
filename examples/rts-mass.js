@@ -1,35 +1,35 @@
-// 先夺两翼。基地告急时只调中路，警戒解除后恢复推进。
+// Take both flanks. Recall mid on alert and resume when clear.
 function onMatchStarted() {
-  createGroup("北翼", unitLimit, ALL, TOP);
-  createGroup("中军", unitLimit, ALL, MID);
-  createGroup("南翼", unitLimit, ALL, BOTTOM);
-  phase("两翼压制");
+  createGroup("North", unitLimit, ALL, TOP);
+  createGroup("Center", unitLimit, ALL, MID);
+  createGroup("South", unitLimit, ALL, BOTTOM);
+  phase("Flank pressure");
   attack(ALL, TOP, TOP);
   defend(ALL, MID, MID);
   attack(ALL, BOTTOM, BOTTOM);
-  at("破阵", 32);
-  every("增援", 1);
+  at("Breakout", 32);
+  every("Reinforced", 1);
 }
 function push() {
   if (memory.push) return;
   memory.push = true;
-  phase("攻城");
+  phase("Siege");
   setStance(GUNNER, ASSAULT);
   attack(ALL, BASE);
-  cancel("破阵");
+  cancel("Breakout");
 }
 function onPostOwnerChanged(e) {
   if (posts >= 2 && lowAmmo < gunners / 3) push();
 }
 function onTimerFired(e) {
-  if (e.name === "破阵") push();
-  if (e.name === "增援" && deployReady) {
+  if (e.name === "Breakout") push();
+  if (e.name === "Reinforced" && deployReady) {
     const wing = objectives[0].owner === 1 ? TOP : BOTTOM;
     deploy(carriers < unitLimit / 10 || cargo < 144 ? SUPPLY : GUNNER, enemyNearBase ? MID : wing);
   }
 }
 function onUnitDeployed(e) {
-  joinGroup(e.lane === TOP ? "北翼" : e.lane === MID ? "中军" : "南翼", e.id);
+  joinGroup(e.lane === TOP ? "North" : e.lane === MID ? "Center" : "South", e.id);
   if (memory.push && e.type === GUNNER) setStance(e.id, ASSAULT);
   if (e.type === ENGINEER) rebuild(e.id, AUTO);
   else if (enemyNearBase) defend(e.id, ENEMY);
@@ -37,14 +37,14 @@ function onUnitDeployed(e) {
 }
 function onBaseThreatDetected() {
   if (!enemyNearBase) return;
-  phase("回防");
+  phase("Fallback");
   priority(90, 2);
   defend(ALL, ENEMY, MID);
 }
 function onBaseThreatCleared() {
   if (!enemyNearBase) {
     priority(90);
-    phase(memory.push ? "攻城" : "两翼压制");
+    phase(memory.push ? "Siege" : "Flank pressure");
     if (memory.push) attack(ALL, BASE);
     else attack(ALL, MID, MID);
   }
@@ -58,7 +58,7 @@ function onCommandStalemate(e) {
   const lane = north.enemyPower < south.enemyPower ? TOP : BOTTOM;
   const next = memory.lastWing === lane ? (lane === TOP ? BOTTOM : TOP) : lane;
   memory.lastWing = next;
-  note("僵持换线 " + next);
+  note("Break deadlock via " + next);
   priority(65, 8);
   let left = floor(gunners / (enemyNearBase ? 3 : 2));
   for (const u of myUnits) {

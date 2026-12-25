@@ -17,13 +17,15 @@ AI 弈场让两份策略脚本在同一套规则下对战。首款游戏 **指�
 3. 点「开始对战」。滚轮缩放，拖动平移，空格暂停，M 静音。悬停或点击士兵查看当前任务和指令来源。选择「决策标注」可查看兵团和单兵动作。
 4. 先拆掉四座机枪塔，再摧毁基地。A、B、C 提供收入和攻城加成。不限时，主动结束视为未决。赛后可回放，或导出 HTML 战报和 JSON 明细。
 
-两份脚本都在当前浏览器运行。不同玩家各自保存策略和战报，网站不提供联机房间或云端同步。换浏览器或从本地文件迁往网站时，请先导出策略库备份。策略 API v4 沿用 v3 的本地策略库。旧版 `repair` 已停用，请改写为 `rebuild`。
+两份脚本都在当前浏览器运行。不同玩家各自保存策略和战报，网站不提供联机房间或云端同步。换浏览器或从本地文件迁往网站时，请先导出策略库备份。策略 API v5 使用独立的本地策略库。旧库保留在原浏览器中。编写新策略时用 `unitLimit` 读取人数上限，使用 `rebuild` 重建机枪塔。
 
 ### 司令部应变
 
 在「准备对战」里编辑策略并载入[司令部应变](examples/rts-headquarters.js)。它每 5 秒评估三路战力，追踪夺点和攻城目标，目标未达成时考虑改道。即使全军覆灭，基地仍能响应征兵请求。原有策略需要声明相应回调才能采用这些行为。
 
 控制周期与阈值用 `watchCommand`，读取趋势用 `getStrategicReport`，设定目标用 `setCommandGoal`。在「编程规则 → 事件函数」中搜索 `onCommand` 查看 15 个回调。对局仍然只以摧毁基地判胜。
+
+两种界面语言共用同一份英文策略规范。函数、事件、参数键和枚举使用规定的英文拼写。兵团名、调令内容、信号、目标、阶段和备注可以用中文，例如 `createGroup("先锋营", 12, GUNNER, TOP)` 和 `attack("先锋营", TOP)`。
 
 ### 工兵与经济复盘
 
@@ -77,7 +79,7 @@ Click the version in the upper left to view the [changelog](CHANGELOG.md). JSON 
 3. Start the match. Scroll to zoom, drag to pan, press Space to pause and M to mute. Hover or pin a soldier to inspect its task and the order that caused it. **Orders** toggles tactical labels.
 4. Destroy the four towers before attacking the base. Posts A, B and C boost income and base damage. There is no time limit. Stopping early leaves the match unresolved. Replay the battle or export HTML and JSON reports.
 
-Both scripts run in one browser. Each visitor has a separate local library. There are no online rooms or cloud sync. Export a backup before changing browsers or moving from a local file to the website. API v4 retains the v3 library. Replace inactive `repair` calls with `rebuild`.
+Both scripts run in one browser. Each visitor has a separate local library. There are no online rooms or cloud sync. Export a backup before changing browsers or moving from a local file to the website. API v5 uses a separate local library and leaves earlier data untouched. Use `unitLimit` for the room size and `rebuild` for destroyed towers.
 
 ### Adaptive command
 
@@ -98,6 +100,8 @@ Training times are unchanged. The [first-wave comparison](examples/production-be
 In the [sample match](examples/rts-engineer.html), posts contributed 1,089 of blue’s 2,205 in new income. Blue spent 3,354 of 3,705 credits (90.5%). Reinforcements cost 1,172 and five rebuilds cost 750 with four completed. Post-opening utilization was 84.6%. See the [JSON report](examples/rts-engineer.json).
 
 ### Get an AI to compete
+
+The API reference and example scripts are English in both interface languages. Use the exact API identifiers and enum values. Your own group names, orders, signals, goals, phases and notes may use Chinese or any other language.
 
 Open **Guide** and select **Copy for AI** or **Export Markdown**. Send the brief and your tactical preferences to an AI. Ask for a downloadable UTF-8 `.js` file and upload it. The brief contains the current map, roster size, API, limits and compilable examples. It excludes player scripts.
 

@@ -1,30 +1,30 @@
-// 三线布防。据点稳定后出击，敌人突入时留下中路拦截。
+// Secure three lanes and counterattack. Keep mid ready to intercept.
 function onMatchStarted() {
-  createGroup("一团", unitLimit, ALL, TOP);
-  createGroup("二团", unitLimit, ALL, MID);
-  createGroup("三团", unitLimit, ALL, BOTTOM);
-  phase("三线布防");
+  createGroup("First", unitLimit, ALL, TOP);
+  createGroup("Second", unitLimit, ALL, MID);
+  createGroup("Third", unitLimit, ALL, BOTTOM);
+  phase("Three-lane defense");
   defend(ALL, TOP, TOP);
   defend(ALL, MID, MID);
   defend(ALL, BOTTOM, BOTTOM);
-  at("出击", 26);
-  at("总攻", 42);
-  every("补员", 1.4);
+  at("Sortie", 26);
+  at("Push", 42);
+  every("Reinforce", 1.4);
 }
 function strike() {
   if (enemyNearBase || memory.push) return;
-  phase("中路反击");
+  phase("Mid counter");
   memory.push = true;
   attack(ALL, BASE, MID);
   attack(ALL, BASE, TOP);
 }
 function onTimerFired(e) {
-  if (e.name === "出击") strike();
-  if (e.name === "补员" && deployReady) {
+  if (e.name === "Sortie") strike();
+  if (e.name === "Reinforce" && deployReady) {
     deploy(carriers < unitLimit / 12 || emptyAmmo > 4 ? SUPPLY : GUNNER, enemyNearBase ? MID : TOP);
   }
-  if (e.name === "总攻") {
-    phase("全线推进");
+  if (e.name === "Push") {
+    phase("Advance");
     memory.push = true;
     setStance(GUNNER, ASSAULT);
     attack(ALL, BASE);
@@ -36,7 +36,7 @@ function onPostOwnerChanged(e) {
 function onBaseThreatDetected() {
   if (enemyNearBase) {
     priority(90, 3);
-    phase("拦截");
+    phase("Intercept");
     defend(ALL, ENEMY, MID);
   }
 }
@@ -46,7 +46,7 @@ function onBaseThreatCleared() {
   else defend(ALL, MID, MID);
 }
 function onUnitDeployed(e) {
-  joinGroup(e.lane === TOP ? "一团" : e.lane === MID ? "二团" : "三团", e.id);
+  joinGroup(e.lane === TOP ? "First" : e.lane === MID ? "Second" : "Third", e.id);
   if (memory.push && e.type === GUNNER) setStance(e.id, ASSAULT);
   if (enemyNearBase) defend(e.id, ENEMY);
   else if (memory.push) attack(e.id, BASE);

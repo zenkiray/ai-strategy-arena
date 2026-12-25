@@ -478,7 +478,7 @@ const Paint = (() => {
   let tags=[],squads=new Map();
   function origin(order){
     if(!order)return '自主部署';
-    const label=DisplayCatalog.byName[order.kind]?.label||order.kind;
+    const label=(Locale.en?EventCatalog.byName[order.kind]?.label:manualEventsZh[order.kind]?.[0])||order.kind;
     return label+(order.subject?' · '+order.subject:'')+'　'+order.at.toFixed(1)+'s · L'+order.line+' · #'+order.chain;
   }
   function reason(u){

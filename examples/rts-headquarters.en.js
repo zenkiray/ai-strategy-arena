@@ -46,7 +46,7 @@ function redirect() {
   memory.wing = lane;
   memory.next = time + 15;
   memory.push = false;
-  note("Shift reserve to  " + lane);
+  note("Shift reserve to " + lane);
   priority(65, 8);
   createGroup("Mobile reserve", floor(gunners / 3), GUNNER);
   attack("Mobile reserve", lane);

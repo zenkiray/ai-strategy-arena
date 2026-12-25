@@ -276,7 +276,6 @@ const BattleOps=(()=>{
         if(tagged)continue;tagged=true;
         if(p.phase!==a){p.bus.phaseChanged(order.source,a);p.phase=a;s.events.push({kind:'phase',i,label:a,line});}continue;
       }
-      if(name==='repair')continue;
       if(name==='cancelProduction'){
         if(!Number.isInteger(a))error();
         if(factory.cancel(p,s.tick,a))counts.set(order,1);

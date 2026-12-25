@@ -21,7 +21,7 @@ try{
   await p.goto(process.env.ARENA_URL||new URL('../index.html',import.meta.url).href);
   await p.click('#seed');await p.fill('#number','0729');await p.fill('#behaviorSeed','0');await p.click('#apply');
   await p.click('#start');
-  const source=`league(200);
+  const source=`
     muster(GUNNER,TOP,unitLimit-10);
     function onMatchStarted(){produce(ENGINEER,MID);after("second",0.2);after("cancel",0.4)}
     function onTimerFired(e){

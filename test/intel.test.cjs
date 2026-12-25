@@ -111,5 +111,5 @@ test('the sample orders exactly its reserve group to reinforce the northern fron
   until(s,141);
   const ordered=RTS.frame(s).units.filter(u=>u.i===0&&u.decision?.kind==='onAreaClusterFormed');
   assert.equal(ordered.length,18);
-  assert(ordered.every(u=>u.group==='预备队'&&u.decision.note.includes('北路')));
+  assert(ordered.every(u=>u.group==='Reserve'&&u.decision.note.includes('North lane')));
 });

@@ -15,23 +15,21 @@ const locale=source('locale').replace('/* STATIC_LABELS */{}',()=>JSON.stringify
 const effects=new URL('src/sfx/',import.meta.url);
 const clips=Object.fromEntries(readdirSync(effects).filter(name=>name.endsWith('.mp3')&&!['laser.mp3','reflect.mp3','charge.mp3','shield.mp3'].includes(name))
   .sort().map(name=>[name.slice(0,-4),readFileSync(new URL(name,effects),'base64')]));
-const core=[source('vendor/acorn'),source('event-catalog'),source('locales/events.en'),
-  bundle(['intel','strategic-intel','command','event-sources','events','timer-check','commander','brain','factory','construction','ops','geometry','rts'])].join('\n;\n');
+// API definitions, examples and AI briefs are shared across all UI languages.
+const core=[source('vendor/acorn'),source('event-catalog'),
+  bundle(['intel','strategic-intel','command','event-sources','events','timer-check','commander','brain','factory','construction','ops','geometry','rts']),
+  ...['tactics','handbook','guide','locales/events.zh'].map(source)].join('\n;\n');
 
 const resources=`
-let Games,Guide,Handbook,Mechanics,Tactics,DisplayCatalog;
+let Games,Mechanics;
 function reloadResources(){
   UnitAI.refreshLanguage();
-  DisplayCatalog=Locale.en?englishCatalog(EventCatalog):EventCatalog;
-  const material=(function(EventCatalog){
-    ${bundle(['tactics'])}
-    const Handbook=Locale.en?(()=>{${source('locales/handbook.en')};return Handbook;})():(()=>{${source('handbook')};return Handbook;})();
-    ${bundle(['games'])}
-    const Guide=Locale.en?(()=>{${source('locales/guide.en')};return Guide;})():(()=>{${source('guide')};return Guide;})();
+  const material=(function(){
     ${source('mechanics')}
-    return {Games,Guide,Handbook,Mechanics,Tactics};
-  })(DisplayCatalog);
-  ({Games,Guide,Handbook,Mechanics,Tactics}=material);
+    ${bundle(['games'])}
+    return {Games,Mechanics};
+  })();
+  ({Games,Mechanics}=material);
 }
 reloadResources();`;
 const js=['"use strict";','/* '+read('vendor/acorn.LICENSE')+' */','const soundClips='+JSON.stringify(clips),
@@ -39,6 +37,7 @@ const js=['"use strict";','/* '+read('vendor/acorn.LICENSE')+' */','const soundC
   locale,core,bundle(['terrain','units','editor','paint','camera','report','sound','library','map-pool']),resources,bundle(['app'])].join('\n;\n');
 new Script(js,{filename:'index.html'});
 const html=page.replace('/* ARENA_CSS */',()=>read('ui.css')).replace('/* ARENA_JS */',()=>js.replace(/<\/script/gi,'<\\/script'));
+let reference;
 for(const en of [false,true]){
   const {guide,manual,briefs,examples}=runInNewContext(core+'\n;\n'+resources+`
     const game=Games.get('rts');
@@ -51,7 +50,12 @@ for(const en of [false,true]){
     const examples=Object.entries(scripts).map(([key,text])=>({name:'rts-'+key+(Locale.en?'.en':'')+'.js',text}));
     ({guide:Guide.markdown(Games.values()),manual:Mechanics.markdown(),briefs,examples})
   `,{GameVersion:gameVersion,Locale:{en},Paint:{},BattleReport:{}});
-  for(const {name,text} of [...briefs,...examples])write('examples/'+name,text);
+  const contract=JSON.stringify([guide,briefs,examples.map(item=>item.text)]);
+  if(/\p{Script=Han}/u.test(contract)||reference&&contract!==reference)
+    throw Error('Strategy API must be English and identical across locales');
+  reference=contract;
+  for(const {name,text} of examples)write('examples/'+name,text);
+  for(const {name,text} of briefs)write('examples/'+(en?name.replace('.md','.en.md'):name),text);
   write(en?'STRATEGY.en.md':'STRATEGY.md',guide);
   write(en?'MECHANICS.en.md':'MECHANICS.md',manual);
 }

@@ -9,7 +9,7 @@ function until(s,t){
   return s.players[0];
 }
 test('one compiled strategy follows the room in opening formulas, events and reports',()=>{
-  const source='league(200);muster(ENGINEER,MID,floor(unitLimit/30));muster(GUNNER,TOP,unitLimit-floor(unitLimit/30));function onMatchStarted(){memory.n=unitLimit}';
+  const source='muster(ENGINEER,MID,floor(unitLimit/30));muster(GUNNER,TOP,unitLimit-floor(unitLimit/30));function onMatchStarted(){memory.n=unitLimit}';
   const pair=[source,'function onMatchStarted(){}'].map(BattleOps.compile);
   for(const size of [200,120,200]){
     const s=RTS.create(Geo.battlefield(729),pair,0,size);

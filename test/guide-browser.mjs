@@ -59,7 +59,7 @@ try {
     await p.click('[data-page="2"]');
     assert.match(await p.innerText('#guideContent'),/JavaScript/);
     await p.click('[data-page="3"]');
-    assert.match(await p.innerText('#guideContent'),/策略库/);
+    assert.match(await p.innerText('#guideContent'),/Library/);
     await p.click('#ok');
     const upload=i=>p.setInputFiles('#modal input[data-player="'+i+'"]',
       i?script:{name:'private.js',mimeType:'text/plain',buffer:Buffer.from('// private marker\n'+sample)});
@@ -88,8 +88,8 @@ try {
   await p.click('#seed');await p.fill('#number','0004');await p.click('#apply');
   await p.click('#help');
   const changed=await exportAPI('rts','0004');
-  assert.match(changed,/种子 0004 · 歼灭竞赛 · 加速补给/);
-  assert.match(changed,/每秒收入 11/);
+  assert.match(changed,/Match 0004 · Elimination · Boosted income/);
+  assert.match(changed,/Earn 11 credits per second/);
   await p.click('#copyForAI');
   assert.equal(await p.evaluate(()=>window.copied),changed);
   await p.click('#close');

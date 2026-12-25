@@ -58,7 +58,7 @@ function onCommandStalemate(e) {
   const lane = north.enemyPower < south.enemyPower ? TOP : BOTTOM;
   const next = memory.lastWing === lane ? (lane === TOP ? BOTTOM : TOP) : lane;
   memory.lastWing = next;
-  note("Break deadlock via  " + next);
+  note("Break deadlock via " + next);
   priority(65, 8);
   let left = floor(gunners / (enemyNearBase ? 3 : 2));
   for (const u of myUnits) {

@@ -19,7 +19,7 @@ function onAreaClusterFormed(e) {
   if (local.enemyPower >= local.allyPower * 0.85 && front.gap < 200) {
     if (memory.reinforcing) return;
     memory.reinforcing = true;
-    note(e.name + "Enemy massing, send reserves");
+    note(e.name + " — enemy massing, send reserves");
     attack("Reserve", route);
     after("Verify", 6);
   }
@@ -67,7 +67,7 @@ function onCommandStalemate(e) {
   const lane = north.enemyPower < south.enemyPower ? TOP : BOTTOM;
   const next = memory.lastWing === lane ? (lane === TOP ? BOTTOM : TOP) : lane;
   memory.lastWing = next;
-  note("Break deadlock via  " + next);
+  note("Break deadlock via " + next);
   priority(65, 8);
   let left = floor(gunners / (enemyNearBase ? 3 : 2));
   for (const u of myUnits) {

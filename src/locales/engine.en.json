@@ -214,7 +214,6 @@
   "请至少写一条指令": "Write at least one command",
   "程序结构过大或嵌套过深": "Program too large or deeply nested",
   "函数名称无效或重复": "Duplicate or invalid function name",
-  "旧版规模声明仅接受": "Only this legacy size declaration is accepted: ",
   "步兵对抗暂不支持自定义兵种，只可使用": "Custom units unavailable. Use ",
   "需要": " requires ",
   "个参数": " arguments",
@@ -281,7 +280,6 @@
   "司令部参数超出范围": "Invalid command option ",
   "请检查战略目标名称、类型、数值、期限和路线": "Check goal name, metric, target, deadline and lane",
   "战略报告窗口须为一至六十的整数秒": "Expected a whole number of seconds from 1 to 60",
-  "维修已停用，请改用": "Repairs disabled. Use",
   "十字圆点是工兵。塔被毁后可以原址重建，基地和存活的塔不能维修。": "Crosses mark engineers. Only destroyed towers can be rebuilt. Bases and standing towers cannot be repaired. ",
   "重建机枪塔": "Rebuilding tower",
   "前往塔址": "Moving to site",
@@ -295,5 +293,7 @@
   "层。周期任务用": "levels. Use",
   "最短周期为": "minimum interval",
   "秒。补兵可监听": "s. For recruitment use",
-  "深度": "depth"
+  "深度": "depth",
+  "司令部应变": "Adaptive command",
+  "重建": "Rebuild"
 }

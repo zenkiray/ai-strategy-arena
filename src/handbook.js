@@ -1,170 +1,119 @@
-// RTS-specific language and API. Used by the editor and the seed-specific download.
-const Handbook={
-  intro:'策略 API v'+EventCatalog.version+'。只支持事件脚本。顶层只写 muster 和具名函数。用 function onMatchStarted() 安排开局，按需定义响应函数。禁止顶层执行指令和旧入口 decide。双方每 0.2 秒读取同一时刻各自可见的战况，仅派发已到期的事件。',
-  limits:'UTF-8 文件最多 128 KiB，每次决策最多 120000 运算步、512 条命令、12000 项临时存储。',
-  syntax:[
-    ['运行预算','UTF-8 文件最多 128 KiB，每轮最多 120000 运算步、512 条命令、12000 项临时存储。'],
-    ['脚本执行','顶层 muster 在开战前按本局 unitLimit 计算。其他变量每轮重新创建。使用 memory 跨轮保存数据，每方独立，每局清空。双方同一轮看不到对方本轮的命令。'],
-    ['JavaScript 子集',[
-      ['let, const, var','块作用域，不允许同名遮蔽。支持数字、字符串、布尔、null、对象、数组、下标、字段、赋值、+= -= *= /= %=、++ --。'],
-      ['if / else, for, for of, while','可用 break、continue、三元表达式、&& || ! ??、算术比较及 **。相等均为严格比较。禁止除零或无穷大。'],
-      ['function f(x) { return x * x; }','顶层具名函数，调用最多 24 层。不支持箭头函数、解构、类、模板字符串、异步、导入、系统对象、网络或网页访问。'],
-      ['a.push(x), pop(), shift(), includes(x), indexOf(x), slice(a,b)','数组最多 1024 项。字符串最多 512 字符。仅自己创建的对象和数组及 memory 可改。'],
-      ['memory.last = time','最多 8192 存储单位（含键、值和字符串长度），深度 16，不可循环引用。首次读取可用 memory.n ?? 0。宜记录 ID 和坐标，避免保存整队快照。'],
-      ['PI, min, max, abs, sqrt, sin, cos, tan, atan2, hypot, floor, ceil, round, pow, sign, log, exp','数学函数可直接调用，角度用弧度。random() 由地图种子决定，返回 [0,1) 随机数。双方独立计数，初始序列相同。士兵的个体差异使用独立的行为种子，不消耗脚本随机数。']
-    ]],
-    ['地图坐标','地图 1440 × 810，左上为原点，右和下为正。side 为 0 时向右进攻，为 1 时向左。移动范围 x 65–1375，y 82–728。']
-  ],
-  combat:[
-    ['个体差异','默认每局独立生成行为种子。士兵自主行军步速在标称值上下 2.5% 内周期变化，自主站位每轴最多偏移 4，机枪兵首次开火准备时间最多偏移 2 帧。自动选敌时对评分相近的目标有轻微偏好。属性、连射间隔和射程固定，指定攻击目标、精确移动和停火指令仍优先执行。'],
-    ['机枪兵 GUNNER','造价 11，训练 0.8 秒，耐久 160，移速 39，射程 164。携弹 48 发，每 0.8 秒一轮 6 连射，逐发消耗，间隔 2 帧，每发伤害 4。每发检查射界与射程。'],
-    ['补给兵 SUPPLY','造价 16，训练 1.2 秒，耐久 130，移速 55。只用手枪自卫，携弹 12 发，射程 76，每秒一发，伤害 7。另携 144 发机枪弹。两种枪都不能穿透掩体。'],
-    ['工兵 ENGINEER','造价 24，训练 1.6 秒，耐久 140，移速 48，视野 152。只有手枪，12 发，射程 76，每秒一发，伤害 7。十字圆点显示手枪弹量，弹尽自动回基地装填。'],
-    ['持续生产','常规、加速补给、快速动员的每秒收入分别为 9 + 7 × 据点数、11 + 7 × 据点数、12 + 9 × 据点数。满产每秒平均消耗 13.33–15，快速动员为 18.33–20。零据点消耗储备，占一处可维持满产。每秒结算，订单预付，需另留排队和重建资金。'],
-    ['原址重建','基地和存活的机枪塔均不能维修。只有收到重建命令的工兵能在己方被毁塔址施工，距离不超过 64 且无遮挡。开工一次扣 150，余额不足等待。单人需 30 秒，人数翻倍耗时减半。无人施工时保留进度，复工免费。完工后原编号机枪塔满血满弹，被毁可再次重建，次数不限。'],
-    ['弹药标记','圆内填充高度代表剩余弹量，满弹为实心，耗尽为空心，开枪时短暂变亮。机枪兵显示自身弹药（蓝方青色，橙方橙色），补给兵显示可送出的机枪弹（蓝方绿色，橙方黄色）。悬停补给兵可另查手枪余弹。'],
-    ['送弹','机枪兵余弹不超过 24 时，补给兵会前往送弹。距离 48 以内且无遮挡时，每次最多转交 24 发，间隔至少 0.4 秒。绿色短线表示送弹。'],
-    ['返程','货物或手枪弹用完，补给兵自动回己方基地。弹尽的机枪兵寻找 185 内的补给兵，找不到或等待 4 秒仍未获补给则自行回基地。进入基地中心 96 以内连续装填 1.5 秒后补满并恢复任务。返程装填期间停火。据点不补弹。'],
-    ['基地防御','双方各有 4 座机枪塔。基地无武器，初始有守塔保护，装弹不影响保护。attack(ALL, BASE) 和直接点名基地时会先攻击守塔。四塔首次同时失守即永久解除保护，之后重建只恢复火力。基地耐久标准局 2400，大规模局 4000。对基地伤害扣除护甲 1 后乘 min(1, 0.58 + 0.2 × 攻方据点数)，四舍五入。'],
-    ['机枪塔 FORT','固定建筑，不可生产。标准局耐久 300，大规模 500。射程 202，受掩体阻挡，每 0.6 秒一轮 6 连射，每发伤害 6。弹匣 36 发，打空后停火 3 秒自动装弹，不消耗补给兵弹药。双方塔的位置、耐久、弹量和装弹状态公开。']
-  ],
-  reference:[
-    ['编制与生产',[
-      ['unitLimit','只读全局变量，每方人数上限由房间统一设置，开局和所有事件都可直接读取。标准局 120 人、1500 资金，默认 108 机枪兵和 12 补给兵。大规模 200 人、2500 资金，默认 180 机枪兵和 20 补给兵。旧版 league 声明不再决定人数。'],
-      ['muster(ENGINEER, MID, floor(unitLimit / 30));','顶层可选。写了 muster 就要声明全部开局兵力。兵种 GUNNER、SUPPLY、ENGINEER，路线 TOP、MID、BOTTOM。工兵始终可用，自主决定是否配备、配多少或仅在战时生产。'],
-      ['开局公式','人数可写正整数或基于 unitLimit 的算术、比较、三元表达式，支持 floor、ceil、round、min、max。公式结果须为非负整数，0 跳过。两种规模都会预检，声明总数最多 200。按公式保留预备名额。纯固定满编 120 人转大局按比例放大，其他不足上限的固定人数保留；超出本局人数或预算时按比例缩减，余数大的优先，同余数按声明顺序。'],
-      ['produce(GUNNER, TOP) / produce(SUPPLY, MID) / produce(ENGINEER, BOTTOM)','每方一座兵工厂，deploy 同义。每轮按指令顺序接受第一笔可执行的生产请求。先扣全款再占一个名额，要求 deployReady 且 funds >= quote(兵种).cost。每次仅训练队首，最多 4 单含在训者。资金或名额不足、队满时不扣费、不保留请求。'],
-      ['economy（只读，每秒资金）','baseIncome 是基础收入，perPost 是单点加成，postIncome = posts × perPost，income = baseIncome + postIncome，与全局 income 一致。incomeAfterLoss 表示再丢一处后的收入，零据点时保持基础值。'],
-      ['economy.maxSpendPerSecond','本图单厂连续生产最费钱兵种的平均每秒开销，已计入工期取整。balancePerSecond = income − maxSpendPerSecond，非负时 canSustain 为 true。单一兵种用 quote(type).costPerSecond。混合出兵用总造价除以总工期。'],
-      ['economy.reserveSeconds','满产赤字时为 funds / (−balancePerSecond)，否则为 null，比较前先检查。该估算不含已预付的 queueSeconds 秒训练、不含重建和取消。每秒到账、整单预扣，可能更早停工。不能用长期盈余代替 funds >= quote(type).cost 检查。'],
-      ['economy.earned, economy.postEarned, economy.rebuildSpent','累计总收入（含据点，不含开局预算）、其中的据点收入、累计重建支出。已付款订单和已开工项目都已扣款，不要二次扣除。'],
-      ['onMatchIncomeChanged(e)','开局在 onMatchStarted 读取 economy。收入改变后按最新 economy.canSustain 决定抢点或扩产，配合 onPostOwnerChanged 确定哪一路易手。若要留钱建塔，检查 site.destroyed && !site.paid，预留 site.cost。'],
-      ['factory / queue','只读。factory.busy、ready（空闲、有兵位且够买机枪兵）、orderId（空闲为 0）、type、lane、remaining、capacity（4）、freeSlots。queue 按先后列出 id、type、model、lane、cost、active、buildTime、remaining、refund。时间单位秒，等待订单显示完整工期。capacity 全局变量为剩余兵位，已扣队列人数。'],
-      ['cancelProduction(queue[0].id)','先判断 queue.length。等待中全退，在训退 floor(cost × 剩余帧 / 总工期帧)，立刻释放名额，下一单接替。编号仅本方有效，过期或重复取消无效。同一轮读取的是指令执行前快照，退款在执行时入账。'],
-      ['兵工厂事件','按需实现 onFactoryQueued、onFactoryStarted、onFactoryCompleted、onFactoryCancelled、onFactoryReady。出厂时 e.orderId 是订单号，e.id 是新兵编号。可在 onFactoryCompleted 或 onUnitDeployed 中调兵，避免重复命令。不写回调也会出厂，工兵默认守卫基地，不主动花钱。'],
-      ['quote(GUNNER) / quote(SUPPLY) / quote(ENGINEER)','可读 cost,buildTime（本图实际秒数）,damage,hp,range,pace,vision,reloadTime,ammo 等。']
-    ]],
-    ['命名分组与单兵控制',[
-      ['createGroup("先锋", 12, GUNNER, TOP)','按人数编组。兵种与出生路线可省略，默认 ALL 和任意路线。优先保留符合条件的原成员，按 myUnits 顺序从未分组的士兵中补足，人数不足时只编入可用士兵。重复下令可补入新兵或缩编。'],
-      ['setGroup("护送", [a.id,b.id])','按己方士兵 ID 数组替换成员，可混编。每人只属于一组，调入新组会离开旧组。重复、阵亡或非己方 ID 不会增加人数。'],
-      ['joinGroup("先锋", id), leaveGroup(id), disbandGroup("先锋")','指定单兵入组、离组或解散全组。分组持续整局，阵亡自动移除，新兵默认未分组。更改分组不会取消已经下达的任务。组名 1–24 个字符，不能与常量重名，组数不超过 unitLimit。'],
-      ['group("先锋"), u.group','返回本轮开始时该组存活的己方士兵快照数组。不存在则为空数组。己方士兵的 group 是组名或空字符串。新分组本轮立即能下令，下一轮才能在快照中查到。'],
-      ['attack("先锋", BASE), defend(u.id, MID)','attack、defend、advance、retreat、setStance、setFireMode、setCover、setFormation、moveTo、attackUnit、follow、holdPosition、resupply、retreatUnit 的首参可用组名、单兵 ID、兵种或 ALL。先创建组再下令。任务按优先级决定，姿态、队形和开火模式独立。先给整组下令，再给单兵下令可单独覆盖该兵。'],
-      ['事件函数内示例','createGroup("突击队", 12, GUNNER); attack("突击队", BASE); setStance("突击队", ASSAULT); const squad = group("突击队"); if (squad.length && squad[0].ammo === 0) resupply(squad[0].id);']
-    ]],
-    ['指挥与自主行动',[
-      ['rebuild(ENGINEER, AUTO)','首参为单兵 ID、组名、兵种或 ALL，仅工兵执行。AUTO 可省略，持续优先选择已付款的塔址，同等条件就近施工。指定塔址只执行一次，非己方或尚存的塔无效。例如 function onTowerDestroyed(e) { if (e.ally) rebuild(ENGINEER, e.id); }。'],
-      ['重建调度','其他移动命令或 holdPosition(ENGINEER) 中断施工，重发 rebuild 续建。新兵需单独下令。工兵的 rebuildId 是目标塔址 ID 或 0。quote(ENGINEER) 含 rebuildRange、rebuildCost、rebuildTime（单人工期秒数）。'],
-      ['myTowerSites','己方四个固定塔址快照。id、i、x、y、maxHp、destroyed、paid、workers、progress（0–1）、remaining（剩余单人工时秒数）、cost、range、seconds、count（累计完工次数）。施工中可攻击工兵，不能直接攻击塔址。'],
-      ['attack(ALL, TOP, MID), defend(GUNNER, BASE)','第一参为 ALL、兵种、组名或单兵 ID，第二参为路线、BASE 或 ENEMY。第三参可选，按出生路线筛选。attack 夺点后向敌方基地推进，defend 留守目标。BASE 分别指敌方和己方基地。'],
-      ['advance(ALL,x,y), retreat(ALL)','调往指定位置或撤回己方基地。命令持续生效，同一士兵的冲突按优先级处理。新兵需要重新下达分组命令。'],
-      ['setStance(兵种或单位ID, 姿态, 可选原路线)','也可对 ALL 使用。BALANCED 均衡，CAUTIOUS 提前找掩护，ASSAULT 优先推进，MANUAL 关闭自主调动。送弹范围内仍能交付，弹尽仍会补给。'],
-      ['setCover(选择器, AUTO)','单独指定掩护偏好，选择器可为 ALL、兵种、组名或己方 ID。AUTO 根据姿态决定，PREFER 优先利用掩体，OFF 关闭自主避火。仅影响自动执行 attack、defend、advance 的士兵。MANUAL、直接点名攻击、精确移动和返程补给仍按原计划执行。'],
-      ['寻找掩体','均衡机枪兵受击或同时受多个敌人威胁时搜索附近 58 范围，谨慎姿态或 PREFER 提前搜索 96 范围。ASSAULT 默认优先推进。无送弹任务的补给兵也会躲避火力。掩体通过真实射界阻挡攻击，没有额外减伤。'],
-      ['COVER、HIDDEN、PEEK','依次为移向掩体、到达隐蔽位置、探出寻找射界，随后恢复原任务。己方单位 coverMode 表示偏好，coverPoint 表示该阶段的目标坐标，未执行掩护时为 null。onUnitCoverReached 和 onUnitPeekStarted 含 id、group、type、x、y，后者是开始探身，不保证已开火。'],
-      ['findCover(unitOrId, threatOrId, radius)','以己方士兵和可见敌兵或敌方机枪塔为参数，返回可直接到达且能遮挡该威胁的 {x,y,peek}，peek 为附近能射击的 {x,y}，补给兵不探身，peek 为 null。无合适位置或目标不可见则返回 null。半径默认 96，大于 0 且最多 160，每次消耗 3000 步。此查询不会下令或预留位置。'],
-      ['己方单位反馈','mission 当前命令名、missionTarget、missionY 分别为第二、第三参数或 null，returning 表示返程装填、stance 姿态、supplyId 正在服务的机枪兵 ID 或 0、action 上轮行动。'],
-      ['action 可选值',Object.entries(UnitAI.states).map(([k,v])=>k+' '+v).join('、')]
-    ]],
-    ['只读战场数据 · 数值',[
-      ['time, funds, capacity, income','已过秒数、资金、可用名额、每秒收入'],
-      ['baseHP, enemyBaseHP, posts, enemyPosts','双方基地剩余耐久、各自占领据点数'],
-      ['units, enemyUnits, gunners, enemyGunners, carriers, enemyCarriers, engineers, enemyEngineers','双方总人数、机枪兵人数、补给兵人数、工兵人数。敌军仅统计可见目标'],
-      ['lowAmmo, emptyAmmo, cargo, returning','己方余弹 ≤24 的机枪兵人数（含空弹）、空弹机枪兵人数、剩余携行机枪弹总量、返程或装填人数'],
-      ['frontX, frontY','己方最前方单位坐标']
-    ]],
-    ['只读战场数据 · 布尔值',[
-      ['deployReady','兵工厂还有订单位置且有兵力名额，仍需检查资金'],['enemyNearBase','有敌军距我方基地不足 300']
-    ]],
-    ['战场快照与战争迷雾',[
-      ['myTowers, enemyTowers','双方存活机枪塔数组，独立于士兵。可通过 byId 查询。type 为 FORT，ammo/maxAmmo 为弹量，reloading 表示装弹中，reloadLeft 为装弹剩余秒数。home.protected 和 enemyBase.protected 表示基地受保护，解除保护时触发 onBaseExposed。'],
-      ['myUnits, home, enemyBase','己方机动单位数组、己方基地、敌方基地。双方基地位置和耐久公开。'],
-      ['enemies, contacts','当前可见敌军数组（不含基地）。contacts 记录 12 秒内失联目标最后的 id,type,x,y,vx,vy,hp,time，可能已阵亡。共享友方视野，障碍阻挡观察，基地 300 范围雷达可穿透。所有敌军数量只统计可见机动单位。'],
-      ['单位字段','id,type,model（同 type）,lane,x,y,vx,vy,hp,maxHp,speed,armor,damage,vision,range,minRange,reloadTime,cooldown,ammo,maxAmmo,cargo,maxCargo,direction,aim,fireMode,targetId。速度按秒，角度弧度，冷却秒，未知目标 ID 为 0，无限弹药为 −1。'],
-      ['objectives, terrain','三个据点按上中下排列，含 lane,x,y,owner,capturer（我方 1、无 0、敌方 −1）,progress。terrain 是多边形数组，每项为顶点 {x,y} 数组。各图掩体数量、大小和方位不同，主路可能需要绕行。请根据本局地形、clearLine 和 nextStep 决定路线。'],
-      ['tick, side, seed, unitLimit','帧号（30 帧/秒）、阵营、地图种子、部队上限。行为种子仅供复盘，脚本不可读。'],
-      ['queue','本方已付费订单快照，详见编制与生产。']
-    ]],
-    ['查询与单兵命令',[
-      ['byId(id), nearest(u, array), distance(a,b)','按 ID 查当前快照，找距 u 最近的对象，无结果返回 null。距离和最近查询使用带 x,y 的对象。'],
-      ['clearLine(x1,y1,x2,y2), nextStep(x1,y1,x2,y2)','无遮挡返回真。nextStep 返回绕障的下一拐点 {x,y}，每次计 300 步。可用 terrain 自行规划路径。'],
-      ['moveTo(id,x,y), holdPosition(id), retreatUnit(id)','移动、驻守当前位置、撤到己方基地。移动和战斗命令持续生效，同级同一触发时间以后写的命令为准。'],
-      ['attackUnit(id, targetId)','追击可见目标或基地，失联后停止跟踪。'],
-      ['follow(id, allyId), setFormation(ids, shape)','跟随友军。ID 数组按顺序排成 LINE、COLUMN、WEDGE 或 SPREAD，对 moveTo、follow、advance、attack、defend 生效。'],
-      ['setFireMode(id, mode)','独立设置 AUTO 自动射击、HOLD 停火或 RETURN_FIRE 受击后 3 秒内还击。'],
-      ['resupply(id)','主动调回基地补满。下达新命令可重新调动。'],
-      ['phase("北翼牵制")','每轮首条生效，最多 32 字。仅变化时写入战报，便于核对策略何时转向。']
+const Handbook=(()=>{
+  const intro='API v'+EventCatalog.version+'. Use the supported JavaScript subset. Top level accepts optional muster declarations and named functions. Put orders inside handlers such as onMatchStarted. Each side acts on its own snapshot every 0.2 seconds.';
+  const limits='UTF-8 up to 128 KiB. Per side per round, all callbacks share 120,000 operations, 512 orders and 12,000 temporary storage units.';
+  const naming='Use the exact, case-sensitive English identifiers and field names listed here. Do not translate API calls, handler names, parameter keys or enum constants. For custom group names, timer names, signals, command goals, payloads, phase labels and notes, follow the language requested by the player. Chinese and other Unicode text are supported. Use the same string for each reference. The engine never translates player text.';
+  const syntax=[
+    ['API naming and user text',naming],
+    ['Budget',limits],
+    ['JavaScript subset',[
+      ['let, const, var','No shadowing. Use finite numbers, strings, booleans, null, arrays and plain objects. No destructuring, classes, optional chaining, arrows, imports, asynchronous operations or host access.'],
+      ['if / else, for, for of, while','break, continue, ternary, arithmetic, comparisons, &&, ||, !, ??, **, assignments, compound assignments, ++ and --. Equality is strict. Guard against division by zero.'],
+      ['function helper(x) { return x * 2; }','Named top-level functions only. Maximum call depth 24, 32 arguments and 256 local slots per function. Syntax tree limits are 36,000 nodes and depth 90.'],
+      ['a.push(v), a.pop(), a.shift(), a.includes(v), a.indexOf(v), a.slice(i,j)','Arrays up to 1,024 entries. Strings up to 512 characters. No map, filter, forEach or sort. Only mutate your own arrays, objects and memory.'],
+      ['memory.n = (memory.n ?? 0) + 1','Persists for your team in this match. Maximum 8,192 storage units including keys and strings, 16 levels, no cycles. Store IDs rather than entire snapshots.'],
+      ['PI, '+Commander.math.join(', '),'Call math functions directly. Angles in radians. random() gives a map-seeded number in [0,1). Soldier variation uses an independent seed.']
     ]]
-  ]
-};
-Handbook.reference.unshift(['步兵与补给规则',Handbook.combat]);
-// Assemble the human-readable API directly from the same contract used to dispatch it.
-Handbook.signature=fields=>Object.entries(fields).map(([key,type])=>key+': '+type).join(', ');
-Handbook.events=[
-  ['事件 API v'+EventCatalog.version+' · '+EventCatalog.systemCount+' 个系统事件与自定义信号',[
-    ['function onMatchStarted() { attack(ALL, MID); }','按 on + 对象 + 事件命名，大小写敏感。只声明需要的回调，每个接受 0 或 1 个参数。不要手动调用事件函数。辅助函数用其他名称，自定义行为用 emit 发送。'],
-    ['每条事件共有字段',Handbook.signature(EventCatalog.common)+'。kind 是完整函数名，domain 是类别，如 Unit。time 为检测秒数，deliveredAt 为派发秒数，与全局 time 相同。chainId 为本方决策链编号，depth 从 0 开始。下表仅列专属字段。'],
-    ['读取时机','e 是事件发生时的只读记录。每 0.2 秒刷新一次快照。先处理已到期通知和信号，同轮按入队顺序执行，再处理定时任务。延时自检测轮次起算。决策轮内共享 memory，命令在全部回调完成后执行。'],
-    ['对象有效性','收到事件时士兵可能已阵亡、敌军已失联或兵团已改变。先用 byId(e.id)、group(e.group)、scanArea 或当前快照复核。id 是数字，type 为兵种，group 为空字符串表示未入组。'],
-    ['兵团字段','size 为当前组员数，gunners 为其中机枪兵数，lowAmmo 为余弹不超过 24 的机枪兵数。ratio 等于 lowAmmo / gunners，没有机枪兵时为 0。'],
-    ['建筑与据点','建筑 ally 为真表示己方。owner、previous、capturer 用 1、0、−1 表示己方、无、敌方。progress 为 0–1 的占领进度。'],
-    ['结束与取消','解散兵团会使待派发的该组事件失效。缺弹与恢复告警送达前会复核状态。删除或重设监视区后旧通知失效。对局结束清空排队事件和定时器，onMatchEnded 可用 note 记入战报，指令不再执行。']
-  ]],
-  ...EventCatalog.domains.map(d=>[d.title+'事件 · '+d.domain+' · '+d.entries.length+' 项',
-    d.entries.map(e=>[e.name+'(e)',e.label+' · '+(e.seconds?e.seconds+' 秒':'立即')+'。'+e.description+
-      (Object.keys(e.fields).length?' 字段 '+Handbook.signature(e.fields)+'。':' 无额外字段。')])]),
-  ['司令部 · 复核与告警',[
-    ['watchCommand({interval:5, window:15, stalemate:30})','可省略，写了对应事件函数即启用。传入部分字段只更新这些阈值。以下为默认值和允许范围，时间单位秒。变更 interval 会从本轮重新计时。'],
-    ...Object.entries(CommandMonitor.limits).map(([key,[value,min,max,fraction]])=>[key,'默认 '+value+'，'+min+'–'+max+(fraction?'，允许小数':'，整数')]),
-    ['复核与冷却','每 interval 秒触发 onCommandReview，其他常规告警同轮检测、延迟 0.6 秒。持续条件按事件和路线分别冷却 cooldown 秒。优势取得与消失只在跨线时触发。全军覆灭与目标到期每 0.2 秒检查，不等复核。'],
-    ['触发标准','minForce 为单侧最低人数，advantage 为战力倍数，advance 为推进距离，damage 为建筑耐久变化量。stalemate、idleSeconds 为持续秒数。attrition、supply、rebuildRatio 是 0–1 比例。战损、攻城、重建、战线事件要求完整 window。'],
-    ['getStrategicReport(30)','返回最近整秒的只读报告。窗口为 1–60 的整数秒，省略取 window。time 为采样时刻，window 为实际跨度，开局可为 0。每次查询计 120 步。'],
-    ['units, enemyUnits, posts, funds','当前己方人数、可见敌兵数、己方据点数、余额。economicUtilization 为累计支出 /（开局预算 + 新增收入），0–1。可下单且余额达 idleFunds 时，报告 idleFunds 为余额，否则为 0。idleSeconds 为满足条件且未下单的连续时长。'],
-    ['casualties, reinforcements, attrition, supplyPressure','窗口内己方阵亡数、入场增援数、战损比例和当前机枪兵缺弹比例。没有机枪兵时缺弹比例为 0。ownRebuildCost 是窗口内本方重建支出。'],
-    ['damageDealt, damageReceived, structureDamage','窗口内对可见士兵及公开建筑造成的实际伤害、己方承伤、对敌建筑伤害，扣除溢出。enemyTowerNetDamage 与 enemyBaseNetDamage 为敌塔和基地的净耐久下降，可为负。enemyRebuiltHP 为窗口内敌方完工机枪塔的总初始耐久，不揭示敌方资金。'],
-    ['stalemateSeconds, siegeSeconds','据点归属变化、任一塔倒下或双方建筑总耐久比上次进展基准再下降 damage 时，僵持时长清零。围攻秒数按窗口内有可射击机枪兵在敌基地 260 范围内执行攻基地或定点打建筑的秒样本计。'],
-    ['fronts.TOP, fronts.MID, fronts.BOTTOM','各路含 getFrontLine 字段及 allyPower、enemyPower、threats（接近己方基地的可见敌兵数）、progress 和 forceRatio。progress 正值表示己方向前，任一端没有己方士兵则为 null。报告和各路的 forceRatio 为己方战力除以可见敌方战力，分母为 0 时为 null，不能推断无人防守。'],
-    ['setCommandGoal("夺点", "POSTS", 2, 25)','每方同时一个目标。名称 1–32 字，最后的期限为相对本轮 1–300 整秒。新目标替换旧目标。POSTS 是持有据点数 1–3，TOWERS 是新增拆塔数 1–4，DAMAGE 是对敌方全部建筑的净伤害 1–10000。达标即结束，过期未达标才触发 onCommandStrategyFailed。'],
-    ['setCommandGoal("突破", "ADVANCE", 90, 18, TOP)','只有 ADVANCE 追加路线参数。目标是相对设定时该路己方最前位置推进 1–1440，原本无人则从首次出现计。各目标值均为正整数。cancelCommandGoal() 取消当前目标及其待发失败事件。不要每轮重设同一目标。']
-  ]],
-  ['跨层信号与任务',[
-    ['watchGroup("先锋", 0.3, 0.1, 0.5, 0.8, 90)','在 onMatchStarted 中设置。组名和缺弹线必填。其余依次为恢复线、战损比例、集结比例、集结半径。未配置采用示例数值，省略恢复线则为缺弹线的一半。比例 0–1，恢复线低于缺弹线。'],
-    ['兵团统计','缺弹超过阈值只触发一次，降到恢复线后可再触发。战损按上次告警后阵亡人数除以阵亡加现员，调离不算战损。集结按进入兵团中心半径内的比例。解散即取消监听。'],
-    ['watchFunds(140)','资金首次达到阈值触发 onMatchFundsReached，降到线下后才能再次触发。'],
-    ['emit(BASE, "求援", {team: e.group}, 0.4)','目标为 BASE、ALL、组名或己方单位 ID。信号名限 1–32 字。数据可省略，支持标量和普通对象、数组，最多 512 存储单位、5 层。最后一项为延时秒数，默认及最少 0.2 秒。'],
-    ['function onSignalReceived(e) { if (e.name === "求援" && e.target === BASE && deployReady) deploy(SUPPLY, TOP); }','所有自定义信号进入同一个 onSignalReceived，读取 e.target、e.name、e.data。按名称和目标分派，系统事件不可伪造。组已解散或收件士兵已阵亡时取消。'],
-    ['after("复查", 5), at("总攻", 60)','分别为从现在起延时、指定未来的对局秒数。任务名 1–32 字。时间为非负秒数，不受对局时长限制，向上对齐到 0.2 秒，最早下一轮。'],
-    ['every("兵力", 10), cancel("复查")','周期至少 1 秒。所有任务共用最多 32 个名称，同名替换，取消未执行任务。对局结束清空。'],
-    ['function onTimerFired(e) { if (e.name === "总攻") attack(ALL, BASE); }','一律读取 e.name 区分任务。用 memory 存储额外参数。周期任务每次到期独立计入预算。'],
-    ['priority(90, 3)','本次回调后续调令优先级改为 0–100 的整数，第二项可选，为优先权持续秒数，默认仅本轮。任务持续到被新指令取代。默认单兵 60、组 40、兵种和全军 20。移动、姿态、开火、掩护偏好、队形分别仲裁，同级优先采用较新的触发，触发时间相同则后写优先。'],
-    ['note("左翼补给完成")','最多 96 字，加入导出战报。每方最多记录 1800 条关键决策，含链号和代码行。'],
-    ['周期任务与一次性延时','after 和 at 继承当前链，等待不会重置深度。不要在 onTimerFired 中反复用 after 同名续约，开局 after("开工", 0.2) 每次续约会在 2.4 秒第 12 次回调时被拒绝。长期任务在 onMatchStarted 注册一次 every("开工", 1)，每次触发独立起链。在 onTimerFired(e) 用 e.name 区分任务。'],
-    ['持续补兵','监听 onFactoryReady 处理兵工厂空闲，用 onFactoryCompleted 及时补队列。需要兜底时用 every，每次检查 deployReady、queue 和 funds。同轮重复请求只接受第一笔可执行的订单。预检只提示可能的自我续约，实际中止请核对战报 task、line、chain、depth。'],
-    ['防循环','连续信号最长 30 秒，单链最多转发 12 层、64 个后续事件。同轮同链同目标同名信号只送一次。待处理事件最多 2048 个。超限中止并记录。每方每轮事件 API 调用最多 512 次。所有回调共享本轮运算和指令限制。']
-  ]]
-];
-Handbook.reference.unshift(...Handbook.events,
-  ['写给策略作者的速查表',[
-    ['常量，直接使用，不加引号',Commander.constants.join('、')+'。组名、阶段名、信号名和任务名用引号。地图左右镜像，建议从 home 和 enemyBase 推导方向。'],
-    ['读写边界','全局数据都是快照。仅 memory、自己创建的对象和数组可写。不要直接修改 myUnits、group() 的返回值或事件参数。未赋值字段先用 ?? 给默认值，byId 可能返回 null。'],
-    ['API 调用','位置参数按顺序传入，示例里的中文占位符要替换。命令没有可供决策的成功返回值。新兵入场用 onUnitDeployed 接管，开局士兵由 onMatchStarted 统一指挥。'],
-    ['预算分配','一轮可能收到数百条受击或阵亡事件。单兵回调只记计数和 ID，按组或定时做一次全局分析。不要为每个士兵重复遍历所有人或重复查路径。地形查询 findCover 每次 3000 步，findSafePath 每次 22000 步另计地图成本。'],
-    ['调用限制','每个函数最多 256 个局部槽位，单次调用最多 32 个实参，语法树最多 36000 个节点、深度 90。没有浏览器、文件、网络、Date 或原生计时器。数组不支持 map、filter、sort、forEach，遍历用 for 或 for of。'],
-    ['常见错误','不要使用旧入口、每帧回调、可选链或箭头函数。不要在同一作用域重复定义名称，避免使用 time、funds、side 等已有名称作为参数或局部变量。数值为 0 时也要保留，给缺失值设置默认值可用 ??。']
-  ]],
-  ['战场态势 · 只读快照',[
-    ['视野与坐标','只统计本方单位、可见敌兵和公开建筑。未侦察不代表安全。圆形区域中心 x 范围 0–1440、y 范围 0–810，半径 r 大于 0 且不超过 1800。'],
-    ['scanArea(x, y, r)','返回圆内的 allies、enemies、myTowers、enemyTowers 四个单位数组，均不含基地。'],
-    ['getForceRatio(x, y, r)','只统计士兵。allies 和 enemies 为人数，allyPower 和 enemyPower 为各兵估计秒伤乘剩余生命比例后求和。ratio 为己方除以敌方，敌方战力为零时返回 null。'],
-    ['getFrontLine(lane)','按士兵当前位置划分上、中、下三路，分界 y 为 293.5 和 516.5。返回 lane、y、两军人数 allies 和 enemies、双方最前方的横坐标 allyX 和 enemyX、中点 x 和纵深间距 gap。负值表示交错，缺失值为 null。省略参数返回三路数组。'],
-    ['getBattleHistory(seconds)','每秒采样，默认取最近 30 秒，可选 0–30。由旧到新返回 time、units、enemyUnits、lowAmmo、cargo、funds、posts、enemyPosts、baseHP、enemyBaseHP、towers、enemyTowers 和 fronts 三路快照。敌兵数仅含当时所见。'],
-    ['predictPosition(unitOrId, seconds)','预测未来 0–5 秒，返回 x、y、age（情报秒龄）、visible。用最后已知速度从观测时刻直线推算，遇障或边界停止。仅可查己方、可见敌兵和最近 12 秒内的失联记录，否则返回 null。'],
-    ['网格格式','三种图共用 x0=95、y0=105、step=50、cols=26、rows=13。values[j][i] 对应 (x0+i*step, y0+j*step)，障碍格为 null。每轮首次查询计算，同轮复用。'],
-    ['getThreatMap()','可见敌兵和公开敌塔在各点的预计每秒火力，计入射程、掩体、单轮余弹和射速。停火、装弹、已知返程和空弹不计，忽略短时射击间隔。'],
-    ['getControlMap()','双方预计火力之差除以总和。+1 仅我方覆盖，−1 仅敌方覆盖，0 为火力相同或都未覆盖。'],
-    ['getSupplyMap()','各点可用己方补给来源数。48 范围内未返程、有弹且无遮挡的补给兵各算一个，距基地中心 96 内另加一个。'],
-    ['findSafePath(from, to, bias)','起终点均为含 x、y 的对象。权重 0–10，默认 1，越高越倾向避开已知火力。返回不含起点、含修正终点的路径点数组，无路返回空数组。每次消耗 22000 步，另计威胁图。不会自动行军，建议先检查长度，再用 advance 逐段下令。'],
-    ['watchArea("中路", 720, 405, 180, 5)','从下一轮起监听，最多同时 16 个区域，名称 1–32 字。末项为可见敌军人数阈值 1–200，默认 5。用 watchArea("中路") 解除。更改参数会重新观察，并取消旧通知。'],
-    ['区域事件','延时 0.8 秒。e 含 name、x、y、radius、threshold、count。onAreaEntered 的 ids 是新进入或首次看见的敌兵。onAreaExited 的 ids 是确认离开的敌兵，lost 是失去视野或消失的敌兵。onAreaClusterFormed 仅在人数从阈值以下升至达标时触发，ids 是当时区域内全部可见敌兵。下令前重新核对当前战况。']
-  ]]
-);
+  ];
+  const combat=[
+    ['Individual variation','A separate behavior seed varies autonomous marching speed by up to 2.5%, formation offsets by up to 4 units per axis and initial gunner readiness by up to 2 ticks. Use behavior seed 0 to disable variation.'],
+    ['Gunner · GUNNER','Cost 11, training 0.8 s, HP 160, speed 39, range 164, sight 212. Carries 48 rounds. Six shots per 0.8 s burst, two ticks apart, 4 damage each. Range and line of sight are checked for every shot.'],
+    ['Supplier · SUPPLY','Cost 16, training 1.2 s, HP 130, speed 55, sight 152. Pistol range 76, 12 rounds, 7 damage once per second. Carries 144 separate MG rounds. Neither weapon shoots through cover.'],
+    ['Engineer · ENGINEER','Cost 24, training 1.6 s, HP 140, speed 48, sight 152. Pistol only, range 76, 12 rounds, 7 damage once per second. Crossed dots show pistol ammo. Return to base when empty.'],
+    ['Continuous production','Income per second is 9 + 7 per post on standard maps, 11 + 7 per post with boosted income and 12 + 9 per post with rapid training. Full production averages 13.33–15 credits/s or 18.33–20 with rapid training. Holding one post sustains production. Losing all posts drains reserves. Income arrives once a second. Keep cash for prepaid orders and rebuilding.'],
+    ['Reconstruction','Bases and standing towers cannot be repaired. Order engineers to rebuild at destroyed friendly sites within 64 and clear line of sight. Work starts when 150 credits are available and charges once. One engineer takes 30 seconds, two take 15. Progress survives interruptions. The tower returns with its original ID, full HP and ammo. Repeat after each loss.'],
+    ['Read the dots','Cyan and orange are gunners. Green and yellow are suppliers. Fill shows remaining MG rounds or cargo. A hollow dot is empty. Firing flashes preserve the fill level. Hover for pistol ammo.'],
+    ['Deliveries','Suppliers seek gunners at 24 rounds or less. Up to 24 per delivery, within 48, clear line of sight, at least 0.4 s between transfers. Look for green links.'],
+    ['Reloading','Empty cargo or pistol sends a supplier home. An empty gunner looks within 185 for a supplier, returning if none is found or after 4 s. Stay within 96 of home for 1.5 s to reload and resume orders. Returning units do not shoot. Posts do not supply ammo.'],
+    ['Base','Base HP 2,400 or 4,000 for large. Once all four towers are down, the base stays exposed even after rebuilding. Attack orders redirect to towers until the base is exposed. Subtract 1 armor, multiply by min(1, 0.58 + 0.2 × owned posts) and round to the nearest integer, minimum 1.'],
+    ['MG tower · FORT','Fixed, public, HP 300 or 500 for large. Range 202. Six rounds per 0.6 s burst, 6 damage each, 36 per magazine. Automatic reload takes 3 s. No field supplies required.'],
+    ['Variation','Automatic stride varies by up to 2.5%, positioning by 4 per axis, first burst by up to 2 ticks. Target choices can vary. Weapon stats and precise orders stay fixed.']
+  ];
+  const signature=fields=>Object.entries(fields).map(([k,v])=>k+': '+v).join(', ');
+  const events=[
+    ['Event API v'+EventCatalog.version+' · '+EventCatalog.systemCount+' system events plus signals',[
+      ['function onMatchStarted() { attack(ALL, MID); }','Declare only the handlers you need, each with zero or one parameter. Names are case sensitive. Do not call handlers yourself. Use helper functions or emit.'],
+      ['Common fields',signature(EventCatalog.common)+'. kind is the handler name. domain is the subject, such as Unit. time is detection time, deliveredAt is current match time, both in seconds. chainId is per side and depth begins at zero. Only additional fields are listed below.'],
+      ['Timing','Due events and signals run in insertion order before timers. All callbacks share this round’s memory. Orders commit after callbacks. Check current snapshots before acting on historical events. Ending a match clears the queue. In onMatchEnded use note only.'],
+      ['Payloads','id is numeric. group is empty for unassigned units. Group size includes suppliers. ratio = lowAmmo / gunners or 0 with no gunners. ally means friendly. For posts, owner, capturer and previous are 1 friendly, 0 none or −1 enemy. progress runs from 0 to 1.']
+    ]],
+    ...EventCatalog.domains.map(d=>[d.title+' · '+d.domain+' ('+d.entries.length+')',d.entries.map(e=>[e.name+'(e)',e.label+' · '+(e.seconds?e.seconds+' s':'Immediate')+'. '+e.description+' Fields · '+(signature(e.fields)||'none')])]),
+    ['Command · reviews and alerts',[
+      ['watchCommand({interval:5, window:15, stalemate:30})','Handlers work with defaults. Pass a partial object to change thresholds. Changing interval restarts the clock. Times are simulation seconds.'],
+      ...Object.entries(CommandMonitor.limits).map(([key,[value,min,max,fraction]])=>[key,'Default '+value+', range '+min+'–'+max+(fraction?', decimals allowed':', integer')]),
+      ['Schedule','onCommandReview runs every interval seconds. Other regular alerts are detected then and delivered 0.6 s later. Persistent alerts repeat after cooldown per kind and lane. Advantage changes fire on crossings. Army depletion and goal expiry are checked every 0.2 s independently.'],
+      ['Thresholds','minForce is a headcount, advantage a power multiplier, advance a distance and damage a structure HP threshold. stalemate and idleSeconds are durations. attrition, supply and rebuildRatio are fractions. Front movement, attrition, siege and rebuild alerts need a full window.'],
+      ['getStrategicReport(30)','Read-only latest whole-second sample. Optional integer 1–60 seconds, default window. time is the sample time. window is the actual span and starts at zero. Each read costs 120 operations.'],
+      ['units, enemyUnits, posts, funds','Friendly soldiers, visible opponents, held posts and balance. economicUtilization is total spent / (initial budget + income), from 0 to 1. idleFunds is the balance when deployReady and at least the configured threshold, otherwise 0. idleSeconds counts continuous eligible seconds without ordering.'],
+      ['casualties, reinforcements, attrition, supplyPressure','Friendly losses, arrivals and loss fraction in the window, plus current low-ammo gunner fraction (0 without gunners). ownRebuildCost is reconstruction spending in the window.'],
+      ['damageDealt, damageReceived, structureDamage','Damage to visible soldiers and public buildings, friendly damage received and damage to enemy buildings during the window, excluding overkill. enemyTowerNetDamage and enemyBaseNetDamage are net HP decreases and can be negative. enemyRebuiltHP sums the full HP of enemy towers rebuilt in the window. Enemy funds stay private.'],
+      ['stalemateSeconds, siegeSeconds','Stalemate resets on post ownership change, tower destruction or a further combined structure HP drop of damage since last progress. Siege seconds count samples with an armed gunner ordered to attack the base or a building within 260 of the enemy base.'],
+      ['fronts.TOP, fronts.MID, fronts.BOTTOM','Each lane adds allyPower, enemyPower, threats (visible enemies near home), progress and forceRatio to getFrontLine fields. Positive progress means advancing on either side. Missing friendly troops at either endpoint yield null. Overall and lane forceRatio divide friendly by visible enemy power. A zero denominator yields null, never proof of safety.'],
+      ['setCommandGoal("Capture", "POSTS", 2, 25)','One active goal per side. A new goal replaces it. Name 1–32 characters, deadline 1–300 whole seconds from now. POSTS means posts held (1–3), TOWERS means additional towers destroyed (1–4), DAMAGE means net HP lost across enemy buildings (1–10000). First success clears the goal. Only a missed deadline triggers onCommandStrategyFailed.'],
+      ['setCommandGoal("Push", "ADVANCE", 90, 18, TOP)','Only ADVANCE takes a lane. Advance 1–1440 from the initial friendly front, starting at first presence if empty. Targets are positive integers. cancelCommandGoal() cancels a goal and pending failure. Do not reset a goal every review.']
+    ]],
+    ['Scheduling and coordination',[
+      ['watchGroup("Vanguard",0.3,0.1,0.5,0.8,90)','Name and low-ammo threshold required. Optional recovery, loss, rally share and radius. Defaults shown for unwatched groups. With a custom low line, omitted recovery is half of low. Loss is deaths since last trigger divided by deaths plus survivors. Disbanding cancels group notifications.'],
+      ['watchFunds(140)','Trigger on reaching funds. Drop below to rearm.'],
+      ['watchArea("North",720,182,150,5)','Up to 16 circles. Name 1–32 characters, radius (0,1800], optional visible enemy threshold 1–200, default 5. Cancel with watchArea("North"). Replacing a zone invalidates old events.'],
+      ['emit(BASE,"supply",{team:e.group},0.4)','Target BASE, ALL, a group name or own soldier ID. Name 1–32 characters. Optional data up to 512 units, depth 5. Delay defaults to 0.2 s, also the minimum. Branch on e.name and e.target in onSignalReceived. A dead recipient or disbanded group cancels delivery.'],
+      ['after("check",5), at("push",60), every("scan",2), cancel("scan")','Relative, absolute future time, repeating or cancel. Seconds rounded up to 0.2 s, minimum periodic interval 1 s. Use e.name in onTimerFired. Up to 32 names of 1–32 characters. Reusing a name replaces the timer.'],
+      ['priority(90,3)','Priority 0–100 applies to subsequent orders in this handler. Optional duration in seconds defaults to this round. Defaults for unit, group and team/role are 60, 40 and 20. At equal priority prefer newer triggers then later writes. Task, stance, fire, cover and formation are independent.'],
+      ['phase("Breach"), note("Send reserves")','First phase order per round wins, max 32 characters. Note up to 96 characters. At most 1,800 key decisions logged per side.'],
+      ['Timer chains','after and at inherit the current chain. Waiting does not reset depth. Rescheduling after("train", 0.2) from its own handler starting at time zero hits the depth limit on callback 12 at 2.4 s. Register every("train", 1) once in onMatchStarted. Each firing starts a fresh chain. Branch on e.name in onTimerFired(e).'],
+      ['Continuous production','Use onFactoryReady for an idle factory and onFactoryCompleted to replenish the queue. For periodic checks use every. Check deployReady, queue and funds. Only the first valid request per round succeeds. Preflight flags possible self-renewal. Inspect task, line, chain and depth in the report for actual timer stops.'],
+      ['Safety','512 event API operations per round. Signals expire after 30 s. Limit 12 levels, 64 children per chain and 2,048 pending events. Same chain, recipient and signal name coalesce within a round.']
+    ]]
+  ];
+  const reference=[...events,['Combat and supply',combat],
+    ['Roster and orders',[
+      ['Constants',Commander.constants.join(', ')+'. Quote custom names only.'],
+      ['unitLimit','Read-only per-side cap from match setup. Available in muster counts and all handlers. Standard has 120 slots and 1,500 credits (108 gunners and 12 suppliers by default). Large has 200 slots and 2,500 credits (180 and 20).'],
+      ['muster(ENGINEER, MID, floor(unitLimit / 30));','Optional top-level declaration. If used, declare the entire roster. Use GUNNER, SUPPLY or ENGINEER and TOP, MID or BOTTOM. Engineers are always available. Decide whether, when and how many to recruit.'],
+      ['Opening formulas','Use positive integers or unitLimit arithmetic, comparisons, ternaries, floor, ceil, round, min and max. Formulas return nonnegative integers, zero skips a row. Both sizes are validated, up to 200 declared. Formulas preserve intentional reserves. Fixed 120-person armies expand proportionally for large games. Smaller fixed counts stay fixed. Rosters exceeding budget or slots shrink proportionally with largest remainders first and declaration order breaking ties.'],
+      ['produce(GUNNER, TOP) / produce(SUPPLY, MID) / produce(ENGINEER, BOTTOM)','One factory per side. deploy is an alias. First feasible production request per decision wins. Pay in full and reserve a slot immediately. Check deployReady and funds >= quote(type).cost. Only the head trains. Four prepaid orders including the active one. Unaffordable or excess requests are discarded without charge.'],
+      ['economy (read-only rates)','baseIncome is the base rate, perPost the bonus and postIncome = posts × perPost. income = baseIncome + postIncome, identical to global income. incomeAfterLoss projects losing one more post, floored at the base rate.'],
+      ['economy.maxSpendPerSecond','Highest sustained factory cost per second using actual rounded training times. balancePerSecond = income − maxSpendPerSecond. canSustain is true for a nonnegative balance. Use quote(type).costPerSecond for a single unit type or total cost divided by total training time for a mix.'],
+      ['economy.reserveSeconds','If running a deficit at maximum spending, funds / (−balancePerSecond), otherwise null. Check for null first. Excludes queueSeconds of prepaid work, rebuilding and cancellations. Lump-sum orders and one-second payouts can cause earlier stalls. Always check funds >= quote(type).cost.'],
+      ['economy.earned, economy.postEarned, economy.rebuildSpent','Total income excluding the opening budget, the portion earned from posts and total reconstruction spending. Orders and started projects have already been deducted.'],
+      ['onMatchIncomeChanged(e)','Read economy in onMatchStarted, then reconsider captures and production on rate changes. onPostOwnerChanged identifies the lane. Budget site.cost for a planned rebuild only if site.destroyed && !site.paid.'],
+      ['factory / queue','Read-only. factory.busy, ready (idle, free unit slot and gunner affordable), orderId (0 if idle), type, lane, remaining, capacity (4), freeSlots. Each queue item has id, type, model, lane, cost, active, buildTime, remaining, refund. Seconds, full duration while waiting. Global capacity excludes reserved soldiers.'],
+      ['cancelProduction(queue[0].id)','Check queue.length first. Waiting orders refund in full. Active orders refund floor(cost × remaining ticks / total ticks). Release the slot and start the next immediately. Local order IDs only, stale cancellations do nothing. Observations precede command execution and refunds.'],
+      ['Factory events','Optionally subscribe to onFactoryQueued, onFactoryStarted, onFactoryCompleted, onFactoryCancelled or onFactoryReady. On completion e.orderId identifies the order and e.id the new unit. Choose either onFactoryCompleted or onUnitDeployed for orders. Recruits enter without handlers. Engineers guard the base until ordered.'],
+      ['deploy(SUPPLY,MID), quote(GUNNER)','deployReady checks free queue space and population, not funds. quote returns cost, buildTime, hp, pace, damage, range, vision, ammo, reloadTime and more. Read deployReady and check funds before ordering.'],
+      ['createGroup("Vanguard",12,GUNNER,TOP)','Name, size, optional role (default ALL), optional spawn lane. Keeps eligible members and fills from unassigned soldiers. One group per soldier. Name 1–24 characters, trimmed, no reserved names.'],
+      ['setGroup("Guard",[a.id,b.id]), joinGroup("Guard",id), leaveGroup(id), disbandGroup("Guard")','Replace roster, join, leave or disband. New groups can receive orders immediately. group("Guard") reads the starting snapshot, or an empty array. New reinforcements are unassigned.'],
+      ['rebuild(ENGINEER, AUTO)','Select an ID, group, type or ALL. Only engineers respond. Omit AUTO for the same ongoing assignment. Paid sites come first, then distance. A specific site is a one-time order for a destroyed friendly tower. Example function onTowerDestroyed(e) { if (e.ally) rebuild(ENGINEER, e.id); }'],
+      ['Rebuild orders','Other movement orders or holdPosition(ENGINEER) interrupt work. Reissue rebuild to resume. Order new recruits separately. Friendly rebuildId is the target site ID or 0. quote(ENGINEER) includes rebuildRange, rebuildCost and rebuildTime in solo seconds.'],
+      ['myTowerSites','Four friendly site snapshots with id, i, x, y, maxHp, destroyed, paid, workers, progress (0–1), remaining (solo seconds), cost, range, seconds and count (completed rebuilds). Attack workers to interrupt construction. Sites cannot be targeted.'],
+      ['attack(ALL,BASE), defend(GUNNER,MID,TOP)','First argument for tactical orders is ALL, role, own ID or group name. Target TOP, MID, BOTTOM, BASE or ENEMY. Optional third argument filters spawn lane. Attack pushes after capture, defense stays. BASE means enemy for attack and home for defense.'],
+      ['advance(ALL,x,y), retreat(ALL), moveTo(id,x,y), holdPosition(id), retreatUnit(id), resupply(id)','Rally, pull back, move precisely, hold, return or refill. Orders persist.'],
+      ['attackUnit(id,targetId), follow(id,allyId), setFormation(ids,LINE)','Focus a visible target, follow a friendly unit or arrange by ordered IDs. Shapes LINE, COLUMN, WEDGE and SPREAD.'],
+      ['setStance(ALL,BALANCED), setFireMode(id,AUTO)','Optional third stance argument filters spawn lane. BALANCED, CAUTIOUS, ASSAULT or MANUAL. Fire modes AUTO, HOLD and RETURN_FIRE (three seconds after a hit).'],
+      ['setCover(ALL,PREFER), findCover(unit,threat,96)','AUTO, PREFER or OFF. Balanced troops seek cover within 58 after damage or multiple threats. Cautious or preferred search up to 96. Assault normally pushes. Precise orders override. Query accepts units or IDs, radius (0,160], returns {x,y,peek} or null. peek is a firing point or null. Cost 3,000 operations.']
+    ]],
+    ['Snapshot and intelligence',[
+      ['time, tick, side, seed, unitLimit','Numbers. Elapsed seconds, simulation tick, side index, map seed and active per-side unit cap.'],
+      ['funds, income, capacity, baseHP, enemyBaseHP','Numbers. Spendable credits, credits per second, free slots after prepaid orders and current base health on each side.'],
+      ['units, enemyUnits, posts, enemyPosts','Numbers. Friendly soldiers, visible enemy soldiers and total posts held by each side.'],
+      ['gunners, carriers, engineers, enemyGunners, enemyCarriers, enemyEngineers','Numbers. Friendly and visible enemy counts by type. Carriers are SUPPLY units.'],
+      ['lowAmmo, emptyAmmo, cargo, returning','Numbers. Gunners at or below 24 rounds, empty gunners, spare rounds carried by suppliers and soldiers returning to base.'],
+      ['frontX, frontY','Numbers. Coordinates of the friendly soldier furthest along the attack axis, falling back to the friendly base.'],
+      ['deployReady, enemyNearBase','Booleans. Space for a factory order and a free unit slot, and any visible enemy within 300 of home. Check funds separately.'],
+      ['objectives','One entry per lane. owner and capturer are 1 for your side, -1 for the opponent and 0 for neutral or inactive. progress is a fraction from 0 to 1.'],
+
+      ['Globals',Commander.sensors.join(', ')+'. Read directly. time is seconds. 30 ticks per second. side 0 starts left, 1 right. capacity is free slots, unitLimit is total cap. seed identifies terrain. Enemy unit counts only include visible soldiers.'],
+      ['Coordinates','Map 1440 × 810, origin top left. Movement x 65–1375, y 82–728. terrain is an array of polygons with {x,y} vertices. objectives contains lane,x,y,owner,capturer,progress. queue holds model,lane,remaining.'],
+      ['myUnits, enemies, home, enemyBase, myTowers, enemyTowers','Unit fields id,type,model,lane,x,y,vx,vy,hp,maxHp,speed,armor,damage,vision,range,minRange,reloadTime,cooldown,ammo,maxAmmo,cargo,maxCargo,direction,aim,fireMode,targetId. Angular values in radians. Base protected, tower reloading and reloadLeft are public.'],
+      ['Your units','rebuildId, group, stance, coverMode, coverPoint, mission, missionTarget, missionY, returning, supplyId, action. Actions · '+UnitAI.actions.join(', ')],
+      ['contacts','Last observed id,type,x,y,vx,vy,hp,time for unseen enemies up to 12 s. No confirmed kill. Vision is shared. Base radar reaches 300 through cover.'],
+      ['byId(id), nearest(u,array), distance(a,b)','Use coordinates for distance. Missing lookups return null.'],
+      ['clearLine(x1,y1,x2,y2), nextStep(x1,y1,x2,y2)','Line of sight, or next navigation waypoint for 300 operations.'],
+      ['scanArea(x,y,r), getForceRatio(x,y,r)','Radius (0,1800]. Scan returns allies, enemies, myTowers, enemyTowers arrays. Ratio returns allies and enemies counts, allyPower, enemyPower and ratio, null when enemy power is zero.'],
+      ['getFrontLine(lane), getBattleHistory(seconds)','Omit lane for all fronts. Each has lane,y,allies,enemies,allyX,enemyX,x,gap. Missing coordinates are null. History 0–30 s, default 30, sampled each second. Fields time,units,enemyUnits,lowAmmo,cargo,funds,posts,enemyPosts,baseHP,enemyBaseHP,towers,enemyTowers,fronts.'],
+      ['predictPosition(unit,seconds)','Unit or ID, 0–5 s. Returns x,y,age,visible or null. Stops at obstacles or map edges.'],
+      ['getThreatMap(), getControlMap(), getSupplyMap()','Enemy damage per second, normalized control from −1 to +1, or number of supply sources. Grid fields x0=95,y0=105,step=50,cols=26,rows=13,values[row][col]. Blocked cells are null.'],
+      ['findSafePath(from,to,bias)','Use {x,y} endpoints. Risk 0–10, default 1. Returns waypoints without start, empty if unreachable. Costs 22,000 plus threat grid. Issue movement orders separately. Compute once per group, not per soldier.']
+    ]]
+  ];
+  return {intro,naming,limits,syntax,events,reference,combat};
+})();

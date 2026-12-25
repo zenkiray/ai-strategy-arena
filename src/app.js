@@ -622,8 +622,8 @@
       <div class="editArea p${i}"><div class="editorMain"><div class="editTools"><b>${mode.title}</b>
       <select id="templates" aria-label="切换示例"><option value="">载入策略模板</option>${mode.presets.map((t,j)=>`<option value="${j}">${t.name}</option>`).join('')}</select></div>
       <div id="editorBox"></div><div id="check"></div></div>
-      <div id="ref" class="reference">${shareTools()}<h3>指令参考</h3>${reference(mode.reference)}
-      <h3>通用语法</h3>${reference(game.syntax||Guide.syntax)}
+      <div id="ref" class="reference">${shareTools()}<h3>Strategy API</h3>${reference(mode.reference)}
+      <h3>JavaScript subset</h3>${reference(game.syntax||Guide.syntax)}
       <h3>试玩与上传</h3>${reference(Guide.upload)}</div></div>`,
       (editable?`<input id="saveAs" class="textField" aria-label="新策略名称" maxlength="40" placeholder="新策略名称" value="${esc(proposed)}">`:'')+
       btn('back','返回')+btn('save',svg('download')+'下载代码')+
@@ -715,15 +715,15 @@
   function help(fromLobby=false) {
     const starter=Guide.starterFor(game,room.unitLimit===200);
     const pages=[
-      ['入门示例',`<p>${esc(game.intro||Guide.intro)}${esc(starter.intro)}</p>
+      ['入门示例',`<p>${esc(game.intro||Guide.intro)} ${esc(starter.intro)}</p>
         <div class="sampleHead"><b>${game.id}-starter.js</b>${btn('downloadSample',svg('download')+'下载示例')}</div>
         <pre><code>${CodeEditor.highlight(starter.code)}</code></pre>
         <p>${esc(starter.tip)}</p>
-        <p>这段代码可以直接上传。另一方可在「准备对战」中下载自己的模板并上传。</p>`],
+        <p>Upload this script directly. Each side can also download its own template from Match setup.</p>`],
       ['指令与数据',reference(game.reference.slice(Handbook.events.length))],
       ['通用语法',reference(game.syntax||Guide.syntax)],
       ['试玩与上传',reference(Guide.upload)],
-      ['事件函数',`<input class="textField" id="eventSearch" type="search" aria-label="搜索事件" placeholder="搜索事件名、说明或字段"><div id="eventResults">${reference(Handbook.events)}</div>`],
+      ['事件函数',`<input class="textField" id="eventSearch" type="search" aria-label="搜索事件" placeholder="Search events, descriptions or fields"><div id="eventResults">${reference(Handbook.events)}</div>`],
       ['机制手册',`<div class="sampleHead"><b>${esc(Mechanics.summary)}</b>${btn('getManual','下载手册')}</div>${reference(Mechanics.sections)}`]
     ];
     const ready=room.phase==='ready';
@@ -742,7 +742,7 @@
       const term=e.target.value.trim().toLowerCase();
       const matches=Handbook.events.map(([title,rows])=>[title,rows.filter(row=>
         (title+' '+row.join(' ')).toLowerCase().includes(term))]).filter(([,rows])=>rows.length);
-      $('eventResults').innerHTML=matches.length?reference(matches):'<p>未找到匹配事件</p>';
+      $('eventResults').innerHTML=matches.length?reference(matches):'<p>No matching events</p>';
     };
     $('getManual').onclick=()=>download(Locale.en?'MECHANICS.en.md':'MECHANICS.md',Mechanics.markdown(),'text/markdown');
     page(0);

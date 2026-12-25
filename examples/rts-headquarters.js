@@ -1,11 +1,11 @@
 function onMatchStarted() {
   watchCommand({interval: 5, window: 15, stalemate: 25, cooldown: 15});
-  createGroup("机动队", floor(unitLimit / 4), GUNNER, MID);
+  createGroup("Mobile reserve", floor(unitLimit / 4), GUNNER, MID);
   attack(ALL, TOP, TOP);
   attack(ALL, BOTTOM, BOTTOM);
   defend(ALL, MID, MID);
-  setCommandGoal("开局夺点", "POSTS", 2, 25);
-  every("补员", 1);
+  setCommandGoal("Secure posts", "POSTS", 2, 25);
+  every("Reinforce", 1);
 }
 function train() {
   if (!deployReady || queue.length >= 2) return;
@@ -17,23 +17,23 @@ function train() {
   produce(support && funds >= quote(SUPPLY).cost ? SUPPLY : GUNNER, memory.wing ?? MID);
 }
 function onTimerFired(e) {
-  if (e.name === "补员") train();
+  if (e.name === "Reinforce") train();
 }
 function onCommandReview() {
   const r = getStrategicReport();
   if (units === 0 || r.idleFunds > 0) train();
   if (enemyNearBase || gunners < 6) return;
   if (r.supplyPressure >= 0.6) {
-    note("缺弹，暂停强攻");
+    note("Ammo low, ease pressure");
     setStance(GUNNER, CAUTIOUS);
     memory.push = false;
   } else if (!memory.push && (posts >= 2 || enemyTowers.length < 4)) {
     memory.push = true;
-    phase("攻城");
+    phase("Siege");
     setStance(GUNNER, ASSAULT);
     attack(GUNNER, BASE);
     attack(SUPPLY, BASE);
-    setCommandGoal("攻城进展", "DAMAGE", 120, 20);
+    setCommandGoal("Siege progress", "DAMAGE", 120, 20);
   }
 }
 function redirect() {
@@ -46,12 +46,12 @@ function redirect() {
   memory.wing = lane;
   memory.next = time + 15;
   memory.push = false;
-  note("预备队转向 " + lane);
+  note("Shift reserve to " + lane);
   priority(65, 8);
-  createGroup("机动队", floor(gunners / 3), GUNNER);
-  attack("机动队", lane);
+  createGroup("Mobile reserve", floor(gunners / 3), GUNNER);
+  attack("Mobile reserve", lane);
   attack(SUPPLY, lane, MID);
-  setCommandGoal("侧翼推进", "ADVANCE", 90, 18, lane);
+  setCommandGoal("Flank advance", "ADVANCE", 90, 18, lane);
 }
 function onCommandStrategyFailed(e) {
   note(e.name + " " + e.actual + "/" + e.target);
@@ -63,16 +63,16 @@ function onCommandRebuildPressure() {
   if (enemyNearBase || !enemyTowers.length) return;
   let target = enemyTowers[0];
   for (const t of enemyTowers) if (t.hp < target.hp) target = t;
-  note("集中拆塔");
+  note("Focus the weakest tower");
   priority(75, 6);
-  attackUnit("机动队", target.id);
+  attackUnit("Mobile reserve", target.id);
 }
 function onBaseThreatDetected() {
   priority(95, 4);
-  defend("机动队", ENEMY);
+  defend("Mobile reserve", ENEMY);
 }
 function onBaseThreatCleared() {
-  if (!enemyNearBase) attack("机动队", memory.wing ?? BASE);
+  if (!enemyNearBase) attack("Mobile reserve", memory.wing ?? BASE);
 }
 function onUnitDeployed(e) {
   if (e.type === ENGINEER) rebuild(e.id, AUTO);

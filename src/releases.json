@@ -1,5 +1,17 @@
 [
   {
+    "version": "3.0.0",
+    "date": "2026-12-25",
+    "zh": [
+      "策略 API v5 统一使用英文标识符和英文规范。切换游戏语言不会改变策略示例、事件接口、复制给 AI 的提示词或下载的 API。玩家界面和机制手册仍为双语。",
+      "自定义兵团名、定时任务名、信号及数据、指挥目标、阶段和战报标注可用中文，按原文匹配。新策略库独立存储，旧库保留在本地。移除 league、repair 和旧维修预警，使用 unitLimit、rebuild 和 onCommandRebuildPressure。"
+    ],
+    "en": [
+      "Strategy API v5 standardizes English identifiers and documentation. Both UI languages share identical examples, events, AI prompts and API downloads. The game interface and player manual remain bilingual.",
+      "Group names, timers, signals, payloads, command goals, phase labels and notes retain the original text, including Chinese. The new library is separate from prior local data. Use unitLimit, rebuild and onCommandRebuildPressure in place of league, repair and the old repair alert."
+    ]
+  },
+  {
     "version": "2.0.1",
     "date": "2026-12-25",
     "zh": [

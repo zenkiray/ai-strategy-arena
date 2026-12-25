@@ -1,7 +1,26 @@
 // The player manual and the in-game reader use identical sections.
 const Mechanics=(()=>{
   const en=typeof Locale!=='undefined'&&Locale.en;
-  const {domains,systemCount,version}=EventCatalog;
+  const {systemCount,version}=EventCatalog;
+  const domains=en?EventCatalog.domains:EventCatalog.domains.map(d=>({
+    ...d,title:manualEventsZh[d.domain],entries:d.entries.map(e=>{
+      const [label,description]=manualEventsZh[e.name];
+      return {...e,label,description};
+    })
+  }));
+  const combat=en?Handbook.combat:[
+    ['个体差异','默认每局独立生成行为种子。士兵自主行军步速在标称值上下 2.5% 内周期变化，自主站位每轴最多偏移 4，机枪兵首次开火准备时间最多偏移 2 帧。自动选敌时对评分相近的目标有轻微偏好。属性、连射间隔和射程固定，指定攻击目标、精确移动和停火指令仍优先执行。'],
+    ['机枪兵 GUNNER','造价 11，训练 0.8 秒，耐久 160，移速 39，射程 164。携弹 48 发，每 0.8 秒一轮 6 连射，逐发消耗，间隔 2 帧，每发伤害 4。每发检查射界与射程。'],
+    ['补给兵 SUPPLY','造价 16，训练 1.2 秒，耐久 130，移速 55。只用手枪自卫，携弹 12 发，射程 76，每秒一发，伤害 7。另携 144 发机枪弹。两种枪都不能穿透掩体。'],
+    ['工兵 ENGINEER','造价 24，训练 1.6 秒，耐久 140，移速 48，视野 152。只有手枪，12 发，射程 76，每秒一发，伤害 7。十字圆点显示手枪弹量，弹尽自动回基地装填。'],
+    ['持续生产','常规、加速补给、快速动员的每秒收入分别为 9 + 7 × 据点数、11 + 7 × 据点数、12 + 9 × 据点数。满产每秒平均消耗 13.33–15，快速动员为 18.33–20。零据点消耗储备，占一处可维持满产。每秒结算，订单预付，需另留排队和重建资金。'],
+    ['原址重建','基地和存活的机枪塔均不能维修。只有收到重建命令的工兵能在己方被毁塔址施工，距离不超过 64 且无遮挡。开工一次扣 150，余额不足等待。单人需 30 秒，人数翻倍耗时减半。无人施工时保留进度，复工免费。完工后原编号机枪塔满血满弹，被毁可再次重建，次数不限。'],
+    ['弹药标记','圆内填充高度代表剩余弹量，满弹为实心，耗尽为空心，开枪时短暂变亮。机枪兵显示自身弹药（蓝方青色，橙方橙色），补给兵显示可送出的机枪弹（蓝方绿色，橙方黄色）。悬停补给兵可另查手枪余弹。'],
+    ['送弹','机枪兵余弹不超过 24 时，补给兵会前往送弹。距离 48 以内且无遮挡时，每次最多转交 24 发，间隔至少 0.4 秒。绿色短线表示送弹。'],
+    ['返程','货物或手枪弹用完，补给兵自动回己方基地。弹尽的机枪兵寻找 185 内的补给兵，找不到或等待 4 秒仍未获补给则自行回基地。进入基地中心 96 以内连续装填 1.5 秒后补满并恢复任务。返程装填期间停火。据点不补弹。'],
+    ['基地防御','双方各有 4 座机枪塔。基地无武器，初始有守塔保护，装弹不影响保护。attack(ALL, BASE) 和直接点名基地时会先攻击守塔。四塔首次同时失守即永久解除保护，之后重建只恢复火力。基地耐久标准局 2400，大规模局 4000。对基地伤害扣除护甲 1 后乘 min(1, 0.58 + 0.2 × 攻方据点数)，四舍五入。'],
+    ['机枪塔 FORT','固定建筑，不可生产。标准局耐久 300，大规模 500。射程 202，受掩体阻挡，每 0.6 秒一轮 6 连射，每发伤害 6。弹匣 36 发，打空后停火 3 秒自动装弹，不消耗补给兵弹药。双方塔的位置、耐久、弹量和装弹状态公开。']
+  ];
   const title=en?'AI Strategy Arena · Command Front | Game mechanics':'AI 弈场 · 指令前线｜游戏机制手册';
   const summary=en?'Game v'+GameVersion+' · Strategy API v'+version+' · '+systemCount+' system events plus custom signals.':'游戏 v'+GameVersion+' · 策略 API v'+version+' · '+systemCount+' 种系统事件，另有自定义信号。';
   const opening=en?[
@@ -17,7 +36,7 @@ const Mechanics=(()=>{
       ['Budget utilization','Compare spending against the opening budget plus income. Post-opening utilization compares reinforcement and rebuilding costs against funds left after the initial roster plus income. A dash means no funds were available. Spending more does not guarantee victory.'],
       ['Training','Standard starts with 1,500 credits and 120 slots. Large starts with 2,500 and 200. Opening troops cost money. One factory per side trains one unit at a time with up to four prepaid orders. Cancel waiting orders for a full refund, active orders for the untrained fraction rounded down. Each reserves a slot and costs credits immediately. Fast training uses two thirds of normal time rounded up to the next decision round.']
     ]],
-    ['03  Weapons and logistics',Handbook.combat],
+    ['03  Weapons and logistics',combat],
     ['04  Who makes the decisions?',[
       ['Commander','Orders persist until replaced. Per-unit orders normally beat group orders, which beat team orders. Script priority can override this. Movement, stance, fire, cover and formation compete separately.'],
       ['Soldiers','Gunners can shoot on the move. They choose targets, avoid fire and peek if they can reach cover and a firing position. Cover only blocks intersecting rays. Suppliers prioritize deliveries.'],
@@ -45,7 +64,7 @@ const Mechanics=(()=>{
       ['经济利用率','总支出 ÷（开局预算＋新增收入）。开局后资金利用率只看（增援开销＋重建开销）÷（开局余额＋新增收入）。无可用资金时显示横线。高利用率只说明投入比例高，还要结合战损和重建次数判断效果。'],
       ['为什么不能无限出兵','标准局每方 1500 资金、120 个名额，大规模局 2500 资金、200 个名额。开局配兵也扣款。增援排队时立即扣款并占用名额，每方一座兵工厂，含在训者共 4 个订单，依次训练。取消等待订单全退，在训按剩余工时比例退款并向下取整。快速动员工期乘 2/3，向上取整到 0.2 秒。']
     ]],
-    ['03　武器、掩体与后勤',Handbook.combat],
+    ['03　武器、掩体与后勤',combat],
     ['04　谁在做决定',[
       ['指挥层','指令持续生效。默认单兵指令优先于兵团，兵团优先于全军或兵种。脚本可以调整优先级。移动、姿态、开火、掩体和队形各自判断冲突。'],
       ['单兵层','机枪兵可边走边打。自主行动时会分配目标，受威胁时寻找能挡住来火且有探身射界的位置。掩体只挡穿过它的射线，侧翼仍可命中。补给兵优先送弹。'],
@@ -91,5 +110,5 @@ const Mechanics=(()=>{
     lines.push('## '+closing[0],'',closing[1],'',en?'| Proposed event | Observer | Trigger and reset | Delay | Fields | Cancellation | Test case |':'| 拟增事件 | 观察方 | 触发与恢复条件 | 延时 | 字段 | 取消条件 | 验证场景 |','|---|---|---|---|---|---|---|','|　|　|　|　|　|　|　|','');
     return lines.join('\n');
   }
-  return {title,summary,sections:[...opening,...index,closing],markdown};
+  return {combat,title,summary,sections:[...opening,...index,closing],markdown};
 })();

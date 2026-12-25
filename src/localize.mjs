@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 const acorn=createRequire(import.meta.url)('./vendor/acorn.js');
 const read=name=>JSON.parse(readFileSync(new URL('./locales/'+name+'.en.json',import.meta.url),'utf8'));
-const words=Object.assign({},read('ui'),read('engine'),read('report'),read('examples'));
+const words=Object.assign({},read('ui'),read('engine'),read('report'));
 const han=/[\u4e00-\u9fff]+(?:[\u4e00-\u9fff，。、《》【】「」？！：；（）]*[\u4e00-\u9fff。？！：])?/gu;
 export function english(text){
   return text.replace(han,key=>{

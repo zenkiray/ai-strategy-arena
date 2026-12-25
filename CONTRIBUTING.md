@@ -6,7 +6,9 @@
 
 每次发布前，在 [src/releases.json](src/releases.json) 开头添加一条记录，写明 `version`、`date` 和逐项对应的 `zh`、`en` 更新内容。按用户可见的变化分条写明影响和必要的迁移步骤。保留以往记录。破坏兼容性时升级主版本，兼容功能升级次版本，修复升级补丁版本。策略 API 版本独立维护。
 
-运行 `node build.mjs` 生成 [更新日志](CHANGELOG.md)、单文件游戏和双语指南。CI 对比合并请求或主分支推送前后的代码，修改 `src/`、`build.mjs` 或 `index.html` 时检查是否新增版本并保留历史。可用 `node test/releases-browser.mjs` 检查更新日志。
+运行 `node build.mjs` 生成 [更新日志](CHANGELOG.md)、单文件游戏、英文策略指南和双语机制手册。CI 对比合并请求或主分支推送前后的代码，修改 `src/`、`build.mjs` 或 `index.html` 时检查是否新增版本并保留历史。可用 `node test/releases-browser.mjs` 检查更新日志。
+
+策略规范、提示词和模板以 [handbook.js](src/handbook.js)、[guide.js](src/guide.js)、[tactics.js](src/tactics.js) 为统一英文来源。界面语言切换不能改变 API 或脚本内容。不要翻译玩家自定义文本。
 
 ## 人数上限与兵工厂
 
@@ -22,7 +24,7 @@
 
 1. 在 [机制手册](MECHANICS.md) 末尾的检查表里写清谁能观察、怎样触发、怎样恢复和什么情况会取消。检查战争迷雾，避免向另一方泄露隐蔽单位的实时状态。
 2. 在 [event-catalog.js](src/event-catalog.js) 找到事件所属对象。用 `on + 对象 + 变化` 的英文大驼峰名称。新增时只填写变化部分，例如在 `Unit` 下声明 `SupplyDelivered`，系统会生成 `onUnitSupplyDelivered`。同一类事件尽量成对设计开始与结束、跌破与恢复。声明中文标签、触发条件、专属字段类型与延时，延时以 0.2 秒的决策轮计算。
-3. 在 [events.en.js](src/locales/events.en.js) 添加同名英文条目。在 [event-sources.js](src/event-sources.js) 从己方快照或战斗收件箱识别状态变化，通过 `K.UnitSupplyDelivered` 这样的目录键发布。禁止直接执行玩家函数。计时、派发和防循环集中在 [events.js](src/events.js)。
+3. 在英文事件目录中写入英文名称和触发条件。在 [events.zh.js](src/locales/events.zh.js) 补充玩家手册用的中文翻译。在 [event-sources.js](src/event-sources.js) 从己方快照或战斗收件箱识别状态变化，通过 `K.UnitSupplyDelivered` 这样的目录键发布。禁止直接执行玩家函数。计时、派发和防循环集中在 [events.js](src/events.js)。
 4. 仅向脚本公开目录声明的字段。检测器内部版本号等元数据留在引擎。修改事件参数或语义导致旧脚本失效时，升级事件目录版本并更新内置策略。新增兼容事件无需升级版本。
 5. 在 [测试](test/events.test.cjs) 覆盖触发、延时、重复抑制、失效和双方视野。运行构建与测试。事件数、编辑器参考、玩家手册和 AI 提示词由目录生成，不要手改生成文件。
 
@@ -51,7 +53,9 @@ node test/large-browser.mjs
 
 Prepend a release to [src/releases.json](src/releases.json) with `version`, `date` and matching `zh` and `en` lists. Explain user impact and any migration steps. Keep previous entries. Bump major for breaking changes, minor for compatible features and patch for fixes. The strategy API has its own version.
 
-Run `node build.mjs` to generate the [changelog](CHANGELOG.md), standalone game and bilingual guides. CI compares the pull request or main push against its base. Changes to `src/`, `build.mjs` or `index.html` require a new release and retained history. Run `node test/releases-browser.mjs` to check the viewer.
+Run `node build.mjs` to generate the [changelog](CHANGELOG.md), standalone game, English API reference and bilingual player manuals. CI compares the pull request or main push against its base. Changes to `src/`, `build.mjs` or `index.html` require a new release and retained history. Run `node test/releases-browser.mjs` to check the viewer.
+
+Keep the API, briefs and templates in English in [handbook.js](src/handbook.js), [guide.js](src/guide.js) and [tactics.js](src/tactics.js). UI language changes must leave them identical. Preserve player-authored text verbatim.
 
 ### Unit limits and factory
 
@@ -66,7 +70,7 @@ Pass the room limit into RTS.create for previews, live matches, replays and eval
 
 1. Use the [mechanics checklist](MECHANICS.en.md) to identify the observer, trigger, reset, delay, fields, cancellation and reproducible scenario. Respect fog of war.
 2. Add an entry in [event-catalog.js](src/event-catalog.js). The name is `on + Domain + Change` in PascalCase. For example, declaring `SupplyDelivered` under `Unit` creates `onUnitSupplyDelivered`. Specify the label, trigger, field types and delay in 0.2-second rounds. Consider a matching recovery event.
-3. Add the translation to [events.en.js](src/locales/events.en.js). Publish an edge from [event-sources.js](src/event-sources.js) using the generated key, such as `K.UnitSupplyDelivered`. Detection uses one side’s snapshots and combat inbox. Only the [dispatcher](src/events.js) schedules callbacks and manages chain limits.
+3. Write the English label and trigger in the event catalog. Add the Chinese player manual translation to [events.zh.js](src/locales/events.zh.js). Publish an edge from [event-sources.js](src/event-sources.js) using the generated key, such as `K.UnitSupplyDelivered`. Detection uses one side’s snapshots and combat inbox. Only the [dispatcher](src/events.js) schedules callbacks and manages chain limits.
 4. Keep internal metadata private. Only declared fields reach scripts. Bump the catalog version for incompatible changes and refresh strategies. Compatible additions do not need a version bump.
 5. Test timing, suppression, cancellation and visibility in [events.test.cjs](test/events.test.cjs). Rebuild the generated game, prompts and manuals. Both languages use the same event contract.
 

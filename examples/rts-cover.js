@@ -1,30 +1,30 @@
-// 分路推进，机枪兵利用墙角交替避火与探身。总攻时优先向前。
+// Approach under cover and peek before committing to an assault.
 function onMatchStarted() {
-  createGroup("先锋", unitLimit, GUNNER);
-  setCover("先锋", PREFER);
+  createGroup("Vanguard", unitLimit, GUNNER);
+  setCover("Vanguard", PREFER);
   setCover(SUPPLY, PREFER);
-  phase("借掩体推进");
+  phase("Cover advance");
   attack(ALL, TOP, TOP);
   attack(ALL, MID, MID);
   attack(ALL, BOTTOM, BOTTOM);
-  at("总攻", 30);
+  at("Push", 30);
 }
 function onUnitCoverReached(e) {
   if (e.type === GUNNER && !memory.first) {
     memory.first = e.id;
-    note("先锋已进入掩体");
+    note("Vanguard in cover");
   }
 }
 function onUnitPeekStarted(e) {
   if (e.id === memory.first && !memory.peek) {
     memory.peek = true;
-    note("先锋开始探身寻找射界");
+    note("Vanguard peeking");
   }
 }
 function onTimerFired(e) {
-  if (e.name !== "总攻") return;
+  if (e.name !== "Push") return;
   memory.push = true;
-  phase("集中拆塔");
+  phase("Focus the weakest tower");
   setCover(GUNNER, AUTO);
   setStance(GUNNER, ASSAULT);
   attack(ALL, BASE);
@@ -46,7 +46,7 @@ function onCommandStalemate(e) {
   const lane = north.enemyPower < south.enemyPower ? TOP : BOTTOM;
   const next = memory.lastWing === lane ? (lane === TOP ? BOTTOM : TOP) : lane;
   memory.lastWing = next;
-  note("僵持换线 " + next);
+  note("Break deadlock via " + next);
   priority(65, 8);
   let left = floor(gunners / (enemyNearBase ? 3 : 2));
   for (const u of myUnits) {

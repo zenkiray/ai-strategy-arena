@@ -52,7 +52,10 @@ test('standard setup has 108 gunners, 12 couriers per side, fixed weapons, indep
   assert(Object.isFrozen(BattleOps.book.GUNNER));
   assert.equal(battle('muster(SUPPLY,MID,108)').players[0].stats.initial,93);
   assert.throws(()=>battle('muster(GUNNER,MID,201)'),/上限/);
-  assert.equal(battle('league(200);'+one).rule.limit,120);
+  assert.throws(()=>battle('league(200);'+one));
+  assert.throws(()=>battle('repair(ENGINEER,AUTO)'));
+  assert.throws(()=>BattleOps.compile('function onCommandRepairPressure(){}'));
+  assert.throws(()=>run(battle('watchCommand({repairRatio:0.5})'),1));
   assert.throws(()=>battle('design("B",GUNNER,{damage:2})'),/自定义/);
   for(const model of ['TANK','ARTILLERY','INFANTRY','FIELD_GUN','MGV','SCOUT','FORT']){
     assert.throws(()=>battle('muster('+model+',MID,1)'));
@@ -250,11 +253,11 @@ test('even explicit fire redirects to turrets, last tower destruction unlocks th
 });
 test('group example is legal and every soldier belongs to at most one group',()=>{
   const s=run(battle(Tactics.groups,Tactics.groups),15);
-  for(const i of [0,1])assert.deepEqual(['先锋','弹药队','预备队'].map(g=>s.units.filter(u=>u.i===i&&u.group===g).length),[24,3,16]);
+  for(const i of [0,1])assert.deepEqual(['Vanguard','Supply team','Reserve'].map(g=>s.units.filter(u=>u.i===i&&u.group===g).length),[24,3,16]);
 });
 test('dense fields allow 200 soldiers in a single lane without overlap or a spawn in cover',()=>{
   for(const [seed,lane] of [[5541,'MID'],[584,'TOP'],[3442,'BOTTOM']]){
-    const code='league(200);muster(GUNNER,'+lane+',200);function onMatchStarted(){attack(ALL,BASE)}';
+    const code='muster(GUNNER,'+lane+',200);function onMatchStarted(){attack(ALL,BASE)}';
     const s=battle(code,code,seed,200);
     assert.equal(s.units.length,400);
     for(const [j,u] of s.units.slice(0,200).entries()){
@@ -283,7 +286,7 @@ function demolish(s,...targets){
   for(const target of targets)assert.ok(!s.forts.includes(target));
 }
 test('neither bases nor standing towers accept repairs or incur costs',()=>{
-  for(const order of ['repair(ENGINEER,AUTO);','rebuild(ENGINEER,AUTO);','rebuild(ENGINEER,myTowers[0].id);']){
+  for(const order of ['defend(ENGINEER,BASE);','rebuild(ENGINEER,AUTO);','rebuild(ENGINEER,myTowers[0].id);']){
     const {s,p,base,tower,place}=builders(2,order);
     base.hp-=40;tower.hp-=30;
     place(base);run(s,30);place(tower);run(s,30);

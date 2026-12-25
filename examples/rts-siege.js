@@ -1,10 +1,10 @@
 function onMatchStarted() {
   attack(ALL, MID);
-  phase("争夺中路");
-  at("突击", 14);
+  phase("Contest mid");
+  at("Rush", 14);
 }
 function onTimerFired(e) {
-  phase("突破防线");
+  phase("Breach");
   setStance(GUNNER, ASSAULT);
   attack(ALL, BASE);
 }

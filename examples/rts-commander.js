@@ -1,9 +1,9 @@
-// 开局分路，据点易手时决定是否总攻。
+// Split lanes, then push when posts change hands.
 function onMatchStarted() {
   attack(ALL, TOP, TOP);
   defend(ALL, MID, MID);
   attack(ALL, BOTTOM, BOTTOM);
-  at("总攻", 38);
+  at("Push", 38);
 }
 function onPostOwnerChanged(e) {
   if (posts >= 2) attack(ALL, BASE);

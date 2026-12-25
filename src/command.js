@@ -34,8 +34,7 @@ const CommandMonitor=(()=>{
     configure(options,tick,line){
       if(!options||typeof options!=='object'||Array.isArray(options))fail(line,'请提供司令部配置对象');
       const next={...this.config};
-      for(const [name,value] of Object.entries(options)){
-        const key=name==='repairRatio'?'rebuildRatio':name;
+      for(const [key,value] of Object.entries(options)){
         if(!Object.hasOwn(limits,key))fail(line,'未知司令部参数 '+key);
         const [,min,max,fractional]=limits[key];
         if(!Number.isFinite(value)||value<min||value>max||!fractional&&!Number.isInteger(value))

@@ -1,10 +1,10 @@
-# AI Strategy Arena · Strategy reference v4
+# AI Strategy Arena · Strategy reference v5
 
-Game v2.0.1 · Strategy API v4
+Game v3.0.0 · Strategy API v5
 
-[Game mechanics](MECHANICS.en.md) · [中文](STRATEGY.md)
+[Game mechanics](MECHANICS.en.md)
 
-API v4. Use the supported JavaScript subset. Top level accepts optional muster declarations and named functions. Put orders inside handlers such as onMatchStarted. Each side acts on its own snapshot every 0.2 seconds.
+API v5. Use the supported JavaScript subset. Top level accepts optional muster declarations and named functions. Put orders inside handlers such as onMatchStarted. Each side acts on its own snapshot every 0.2 seconds.
 
 ### Start
 
@@ -48,7 +48,7 @@ function onUnitDeployed(e) {
 }
 ```
 
-### Event API v4 · 73 system events plus signals
+### Event API v5 · 73 system events plus signals
 
 - `function onMatchStarted() { attack(ALL, MID); }` — Declare only the handlers you need, each with zero or one parameter. Names are case sensitive. Do not call handlers yourself. Use helper functions or emit.
 - `Common fields` — kind: string, domain: string, time: number, deliveredAt: number, chainId: number, depth: number. kind is the handler name. domain is the subject, such as Unit. time is detection time, deliveredAt is current match time, both in seconds. chainId is per side and depth begins at zero. Only additional fields are listed below.
@@ -207,6 +207,7 @@ function onUnitDeployed(e) {
 
 ### Combat and supply
 
+- `Individual variation` — A separate behavior seed varies autonomous marching speed by up to 2.5%, formation offsets by up to 4 units per axis and initial gunner readiness by up to 2 ticks. Use behavior seed 0 to disable variation.
 - `Gunner · GUNNER` — Cost 11, training 0.8 s, HP 160, speed 39, range 164, sight 212. Carries 48 rounds. Six shots per 0.8 s burst, two ticks apart, 4 damage each. Range and line of sight are checked for every shot.
 - `Supplier · SUPPLY` — Cost 16, training 1.2 s, HP 130, speed 55, sight 152. Pistol range 76, 12 rounds, 7 damage once per second. Carries 144 separate MG rounds. Neither weapon shoots through cover.
 - `Engineer · ENGINEER` — Cost 24, training 1.6 s, HP 140, speed 48, sight 152. Pistol only, range 76, 12 rounds, 7 damage once per second. Crossed dots show pistol ammo. Return to base when empty.
@@ -222,7 +223,7 @@ function onUnitDeployed(e) {
 ### Roster and orders
 
 - `Constants` — GUNNER, SUPPLY, ENGINEER, FORT, BASE, ALL, TOP, MID, BOTTOM, ENEMY, AUTO, HOLD, RETURN_FIRE, LINE, COLUMN, WEDGE, SPREAD, BALANCED, ASSAULT, CAUTIOUS, MANUAL, PREFER, OFF. Quote custom names only.
-- `unitLimit` — Read-only per-side cap from match setup. Available in muster counts and all handlers. Standard has 120 slots and 1,500 credits (108 gunners and 12 suppliers by default). Large has 200 slots and 2,500 credits (180 and 20). Legacy league declarations no longer choose the size.
+- `unitLimit` — Read-only per-side cap from match setup. Available in muster counts and all handlers. Standard has 120 slots and 1,500 credits (108 gunners and 12 suppliers by default). Large has 200 slots and 2,500 credits (180 and 20).
 - `muster(ENGINEER, MID, floor(unitLimit / 30));` — Optional top-level declaration. If used, declare the entire roster. Use GUNNER, SUPPLY or ENGINEER and TOP, MID or BOTTOM. Engineers are always available. Decide whether, when and how many to recruit.
 - `Opening formulas` — Use positive integers or unitLimit arithmetic, comparisons, ternaries, floor, ceil, round, min and max. Formulas return nonnegative integers, zero skips a row. Both sizes are validated, up to 200 declared. Formulas preserve intentional reserves. Fixed 120-person armies expand proportionally for large games. Smaller fixed counts stay fixed. Rosters exceeding budget or slots shrink proportionally with largest remainders first and declaration order breaking ties.
 - `produce(GUNNER, TOP) / produce(SUPPLY, MID) / produce(ENGINEER, BOTTOM)` — One factory per side. deploy is an alias. First feasible production request per decision wins. Pay in full and reserve a slot immediately. Check deployReady and funds >= quote(type).cost. Only the head trains. Four prepaid orders including the active one. Unaffordable or excess requests are discarded without charge.
@@ -248,10 +249,18 @@ function onUnitDeployed(e) {
 
 ### Snapshot and intelligence
 
+- `time, tick, side, seed, unitLimit` — Numbers. Elapsed seconds, simulation tick, side index, map seed and active per-side unit cap.
+- `funds, income, capacity, baseHP, enemyBaseHP` — Numbers. Spendable credits, credits per second, free slots after prepaid orders and current base health on each side.
+- `units, enemyUnits, posts, enemyPosts` — Numbers. Friendly soldiers, visible enemy soldiers and total posts held by each side.
+- `gunners, carriers, engineers, enemyGunners, enemyCarriers, enemyEngineers` — Numbers. Friendly and visible enemy counts by type. Carriers are SUPPLY units.
+- `lowAmmo, emptyAmmo, cargo, returning` — Numbers. Gunners at or below 24 rounds, empty gunners, spare rounds carried by suppliers and soldiers returning to base.
+- `frontX, frontY` — Numbers. Coordinates of the friendly soldier furthest along the attack axis, falling back to the friendly base.
+- `deployReady, enemyNearBase` — Booleans. Space for a factory order and a free unit slot, and any visible enemy within 300 of home. Check funds separately.
+- `objectives` — One entry per lane. owner and capturer are 1 for your side, -1 for the opponent and 0 for neutral or inactive. progress is a fraction from 0 to 1.
 - `Globals` — time, tick, side, seed, funds, income, economy, capacity, deployReady, baseHP, enemyBaseHP, units, enemyUnits, posts, enemyPosts, gunners, enemyGunners, carriers, enemyCarriers, engineers, enemyEngineers, lowAmmo, emptyAmmo, cargo, returning, frontX, frontY, enemyNearBase, memory, home, enemyBase, myTowers, enemyTowers, myUnits, enemies, objectives, terrain, myTowerSites, queue, factory, contacts, unitLimit. Read directly. time is seconds. 30 ticks per second. side 0 starts left, 1 right. capacity is free slots, unitLimit is total cap. seed identifies terrain. Enemy unit counts only include visible soldiers.
 - `Coordinates` — Map 1440 × 810, origin top left. Movement x 65–1375, y 82–728. terrain is an array of polygons with {x,y} vertices. objectives contains lane,x,y,owner,capturer,progress. queue holds model,lane,remaining.
 - `myUnits, enemies, home, enemyBase, myTowers, enemyTowers` — Unit fields id,type,model,lane,x,y,vx,vy,hp,maxHp,speed,armor,damage,vision,range,minRange,reloadTime,cooldown,ammo,maxAmmo,cargo,maxCargo,direction,aim,fireMode,targetId. Angular values in radians. Base protected, tower reloading and reloadLeft are public.
-- `Your units` — group, stance, coverMode, coverPoint, mission, missionTarget, missionY, returning, supplyId, action. Actions · MARCH, CAPTURE, GUARD, ENGAGE, COVER, HIDDEN, PEEK, FLANK, SIEGE, BREACH, DIRECT, AMBUSH, ESCORT, DELIVER, REFILL, RETURN, LOAD, PISTOL, REBUILD, APPROACH, WAIT_FUNDS, STANDBY
+- `Your units` — rebuildId, group, stance, coverMode, coverPoint, mission, missionTarget, missionY, returning, supplyId, action. Actions · MARCH, CAPTURE, GUARD, ENGAGE, COVER, HIDDEN, PEEK, FLANK, SIEGE, BREACH, DIRECT, AMBUSH, ESCORT, DELIVER, REFILL, RETURN, LOAD, PISTOL, REBUILD, APPROACH, WAIT_FUNDS, STANDBY
 - `contacts` — Last observed id,type,x,y,vx,vy,hp,time for unseen enemies up to 12 s. No confirmed kill. Vision is shared. Base radar reaches 300 through cover.
 - `byId(id), nearest(u,array), distance(a,b)` — Use coordinates for distance. Missing lookups return null.
 - `clearLine(x1,y1,x2,y2), nextStep(x1,y1,x2,y2)` — Line of sight, or next navigation waypoint for 300 operations.
@@ -261,11 +270,15 @@ function onUnitDeployed(e) {
 - `getThreatMap(), getControlMap(), getSupplyMap()` — Enemy damage per second, normalized control from −1 to +1, or number of supply sources. Grid fields x0=95,y0=105,step=50,cols=26,rows=13,values[row][col]. Blocked cells are null.
 - `findSafePath(from,to,bias)` — Use {x,y} endpoints. Risk 0–10, default 1. Returns waypoints without start, empty if unreachable. Costs 22,000 plus threat grid. Issue movement orders separately. Compute once per group, not per soldier.
 
+### API naming and user text
+
+Use the exact, case-sensitive English identifiers and field names listed here. Do not translate API calls, handler names, parameter keys or enum constants. For custom group names, timer names, signals, command goals, payloads, phase labels and notes, follow the language requested by the player. Chinese and other Unicode text are supported. Use the same string for each reference. The engine never translates player text.
+
 ### Budget
 
 UTF-8 up to 128 KiB. Per side per round, all callbacks share 120,000 operations, 512 orders and 12,000 temporary storage units.
 
-### Language
+### JavaScript subset
 
 - `let, const, var` — No shadowing. Use finite numbers, strings, booleans, null, arrays and plain objects. No destructuring, classes, optional chaining, arrows, imports, asynchronous operations or host access.
 - `if / else, for, for of, while` — break, continue, ternary, arithmetic, comparisons, &&, ||, !, ??, **, assignments, compound assignments, ++ and --. Equality is strict. Guard against division by zero.
