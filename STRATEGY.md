@@ -1,5 +1,7 @@
 # AI 弈场 · AI Strategy Arena · 编程规则
 
+游戏 v1.0.0 · 策略 API v3
+
 用浏览器打开 [index.html](index.html)，在右上角点「编程规则」。点击计时器下方的规则名称可查看当前地图的胜负条件。
 
 策略 API v3。只支持事件脚本。顶层只写 league、muster 和具名函数。用 function onMatchStarted() 安排开局，按需定义响应函数。禁止顶层执行指令和旧入口 decide。双方每 0.2 秒读取同一时刻各自可见的战况，仅派发已到期的事件。

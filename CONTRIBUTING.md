@@ -2,6 +2,12 @@
 
 [English](#english)
 
+## 版本与更新日志
+
+每次发布前，在 [src/releases.json](src/releases.json) 开头添加一条记录，写明 `version`、`date` 和逐项对应的 `zh`、`en` 更新内容。按用户可见的变化分条写明影响和必要的迁移步骤。保留以往记录。破坏兼容性时升级主版本，兼容功能升级次版本，修复升级补丁版本。策略 API 版本独立维护。
+
+运行 `node build.mjs` 生成 [更新日志](CHANGELOG.md)、单文件游戏和双语指南。CI 对比合并请求或主分支推送前后的代码，修改 `src/`、`build.mjs` 或 `index.html` 时检查是否新增版本并保留历史。可用 `node test/releases-browser.mjs` 检查更新日志。
+
 ## 司令部模块
 
 [战况统计](src/strategic-intel.js)按阵营保留最近 61 个秒样本，只读取本方观测和本方累计计数。[司令部](src/command.js)维护阈值、冷却、优势状态和目标，产生 `onCommand…` 事件。[调度器](src/events.js)负责延时、预算和派发。需要响应这些消息的战术放入[策略模板](src/tactics.js)。调整阈值时同步运行[司令部测试](test/command.test.cjs)，两种语言的参数范围都从同一份配置生成。
@@ -34,6 +40,12 @@ node test/large-browser.mjs
 <a id="english"></a>
 
 ## English
+
+### Game releases and changelog
+
+Prepend a release to [src/releases.json](src/releases.json) with `version`, `date` and matching `zh` and `en` lists. Explain user impact and any migration steps. Keep previous entries. Bump major for breaking changes, minor for compatible features and patch for fixes. The strategy API has its own version.
+
+Run `node build.mjs` to generate the [changelog](CHANGELOG.md), standalone game and bilingual guides. CI compares the pull request or main push against its base. Changes to `src/`, `build.mjs` or `index.html` require a new release and retained history. Run `node test/releases-browser.mjs` to check the viewer.
 
 ### Command modules
 

@@ -29,10 +29,13 @@ try{
     return readFile(await dl.path(),'utf8');
   };
   const report=JSON.parse(await download('json'));
+  assert.equal('v'+report.gameVersion,await p.innerText('#gameVersion'));
   assert.equal(report.teams[0].events.counts.onCommandReview,1);
   assert.equal(report.teams[1].events.counts.onCommandReview,undefined);
   assert.equal(report.teams[0].events.stopped,0);
-  assert.match(await download('html'),/onCommandReview/);
+  const html=await download('html');
+  assert.match(html,/onCommandReview/);
+  assert.ok(html.includes('v'+report.gameVersion));
   assert.deepEqual(errors,[]);
   console.log('Command catalog, both templates, scheduled review and report exports OK');
 }finally{await browser.close()}

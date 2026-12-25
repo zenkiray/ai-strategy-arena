@@ -2,11 +2,15 @@
 import {readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import {runInNewContext,Script} from 'node:vm';
 import {bilingual,pageLabels} from './src/localize.mjs';
+import {validateReleases,changelog} from './src/releases.mjs';
 const read=file=>readFileSync(new URL('src/'+file,import.meta.url),'utf8');
 const write=(file,text)=>writeFileSync(new URL(file,import.meta.url),text);
+const releases=JSON.parse(read('releases.json'));
+validateReleases(releases);
+const gameVersion=releases[0].version;
 const source=name=>read(name+'.js');
 const bundle=names=>names.map(name=>bilingual(source(name))).join('\n;\n');
-const page=read('page.html').replace(/<meta [^>]*data-template-only>\n/,'');
+const page=read('page.html').replaceAll('{{GAME_VERSION}}',gameVersion).replace(/<meta [^>]*data-template-only>\n/,'');
 const locale=source('locale').replace('/* STATIC_LABELS */{}',()=>JSON.stringify(pageLabels(page)));
 const effects=new URL('src/sfx/',import.meta.url);
 const clips=Object.fromEntries(readdirSync(effects).filter(name=>name.endsWith('.mp3')&&!['laser.mp3','reflect.mp3','charge.mp3','shield.mp3'].includes(name))
@@ -31,6 +35,7 @@ function reloadResources(){
 }
 reloadResources();`;
 const js=['"use strict";','/* '+read('vendor/acorn.LICENSE')+' */','const soundClips='+JSON.stringify(clips),
+  'const Releases='+JSON.stringify(releases),'const GameVersion=Releases[0].version',
   locale,core,bundle(['terrain','units','editor','paint','camera','report','sound','library','map-pool']),resources,bundle(['app'])].join('\n;\n');
 new Script(js,{filename:'index.html'});
 const html=page.replace('/* ARENA_CSS */',()=>read('ui.css')).replace('/* ARENA_JS */',()=>js.replace(/<\/script/gi,'<\\/script'));
@@ -43,9 +48,10 @@ for(const en of [false,true]){
       name:'rts-'+key+(Locale.en?'.en':'')+'.js',text:game.presets[i].code
     }));
     ({guide:Guide.markdown(Games.values()),manual:Mechanics.markdown(),briefs,examples})
-  `,{Locale:{en},Paint:{},BattleReport:{}});
+  `,{GameVersion:gameVersion,Locale:{en},Paint:{},BattleReport:{}});
   for(const {name,text} of [...briefs,...examples])write('examples/'+name,text);
   write(en?'STRATEGY.en.md':'STRATEGY.md',guide);
   write(en?'MECHANICS.en.md':'MECHANICS.md',manual);
 }
+write('CHANGELOG.md',changelog(releases));
 write('index.html',html);

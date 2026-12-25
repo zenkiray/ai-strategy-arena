@@ -182,7 +182,7 @@
       room.behaviorSeed=nextBehavior();
       const s=room.sim=newSimulation();
       room.frames=[RTS.frame(s)];
-      room.stats=game.report.stream({seed:room.seed,state:s,opening:room.frames[0],names:teams.slice(),
+      room.stats=game.report.stream({gameVersion:GameVersion,seed:room.seed,state:s,opening:room.frames[0],names:teams.slice(),
         strategies:room.files.map(f=>f.name),files:room.files.map(f=>f.file),sources:room.files.map(f=>f.source)});
       room.rule=s.rule;
     }catch(err){return scriptError(err);}
@@ -259,7 +259,7 @@
       <div class="versus"><div>${teamName(0)}<small>${esc(left.strategyName)}</small><b class="a0">${left.baseHP??left.score}</b></div>
       <div><h3>${esc(head)}</h3><small>${esc(r.reason)} · ${clock(Math.floor(r.durationSeconds))}</small></div>
       <div>${teamName(1)}<small>${esc(right.strategyName)}</small><b class="a1">${right.baseHP??right.score}</b></div></div>
-      <div class="muted">${r.game==='rts'?'双方基地剩余耐久　/　':''}${game.title}　/　${room.rule.name}　/　地图种子 ${seedText(room.seed)}　/　行为种子 ${r.behaviorSeed}</div>
+      <div class="muted">${r.game==='rts'?'双方基地剩余耐久　/　':''}${game.title} v${r.gameVersion}　/　${room.rule.name}　/　地图种子 ${seedText(room.seed)}　/　行为种子 ${r.behaviorSeed}</div>
       <div class="chainSummary">${r.teams.map((v,i)=>`<span class="a${i}">${Object.values(v.events.counts).reduce((n,k)=>n+k,0)} 次响应 · ${v.events.stopped} 次中止</span>`).join('<b>事件调度</b>')}</div>
       <table>${game.report.economyRows(r.teams)}</table>
       <small class="fundNote">已用资金 / 可用资金。开局后只算增援与维修，分母扣除开局配兵费用。</small>
@@ -570,7 +570,7 @@
         players:order.map(j=>({hp:s.bases[j].hp,economy:game.report.economy(s.rule.budget,s.players[j].stats,s.players[j].metrics.repairCost),funds:s.players[j].funds,...s.players[j].stats,...s.players[j].metrics}))});
     }
     const wins=sides.map(i=>results.filter(r=>r.winner===i).length);
-    const data={apiVersion:EventCatalog.version,teams:teams.slice(),strategies:files.map(f=>f.name),files:files.map(f=>f.file),limit:files[0].program.large?200:120,wins,draws:6-wins[0]-wins[1],results};
+    const data={gameVersion:GameVersion,apiVersion:EventCatalog.version,teams:teams.slice(),strategies:files.map(f=>f.name),files:files.map(f=>f.file),limit:files[0].program.large?200:120,wins,draws:6-wins[0]-wins[1],results};
     const rows=results.map(r=>'<tr>'+[seedText(r.seed),r.behaviorSeed,r.rule,r.blue?'B':'A',r.seconds+' s',r.players.map(p=>p.hp).join(' / '),r.winner===-1?'平局':r.winner?'B':'A'].map(v=>'<td>'+v+'</td>').join('')+'</tr>');
     show('evaluation','换边评测 · 6 局',
       '<h3>A 胜 '+wins[0]+'　 B 胜 '+wins[1]+'　 平局 '+data.draws+'</h3><p>A　'+esc(teams[0]+' · '+files[0].name)+'<br>B　'+esc(teams[1]+' · '+files[1].name)+'</p>'+
@@ -755,6 +755,16 @@
     }
   };
   $('seed').onclick=$('rules').onclick=options;
+  $('gameVersion').onclick=()=>{
+    const language=Locale.en?'en':'zh';
+    const sections=Releases.map((entry,i)=>{
+      const label=entry.version?'v'+entry.version:entry.commit;
+      const archive=entry.commit&&Releases[i-1].version?'<h3>版本编号启用前</h3>':'';
+      const items=entry[language].map(line=>`<li>${esc(line)}</li>`).join('');
+      return `${archive}<section><h3>${esc(label)} <small>${esc(entry.date)}</small></h3><ul>${items}</ul></section>`;
+    });
+    show('changelog','更新日志',sections.join(''));
+  };
   $('help').onclick=()=>help();
   $('full').onclick=async()=>{
     try{

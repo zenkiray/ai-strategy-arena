@@ -59,7 +59,7 @@ const BattleReport = (() => {
     }
   }
 
-  function stream({ game='rts', seed, state, opening, files=[], sources=[], names=['VECTOR','EMBER'], strategies=[] }) {
+  function stream({ game='rts', gameVersion, seed, state, opening, files=[], sources=[], names=['VECTOR','EMBER'], strategies=[] }) {
     const { hz } = RTS;
     const { rule, players } = state;
     const seconds = n => Math.round(n * 100 / hz) / 100;
@@ -232,7 +232,7 @@ const BattleReport = (() => {
       advice.splice(3);
     });
     return {
-      game, title:'AI 弈场 · AI Strategy Arena',apiVersion:state.programs?.[0]?.apiVersion,mode:'指令前线 · RTS 步兵战场',seed,behaviorSeed:state.behaviorSeed??0,
+      game, gameVersion, title:'AI 弈场 · AI Strategy Arena',apiVersion:state.programs?.[0]?.apiVersion,mode:'指令前线 · RTS 步兵战场',seed,behaviorSeed:state.behaviorSeed??0,
       rule:{...(state.v2?BattleOps.rules(seed,state.programs[0].large):rule),objective:RTS.objective,limitSeconds:null},hz,ticks:tick,durationSeconds:seconds(tick),
       both50Seconds:seconds(both50Ticks),baseCurve,
       winner:!fallen.length?'未决':winner < 0 ? '平局' : names[winner], reason, teams, curve, timeline,
@@ -395,7 +395,7 @@ const BattleReport = (() => {
     }).join('');
     return `<!doctype html><html lang="${typeof Locale!=='undefined'&&Locale.en?'en':'zh-Hans'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
       <title>AI 弈场 · AI Strategy Arena · 对战报告 · ${esc(report.seed)}</title><style>${style}</style></head><body><main>
-      <header><b>AI <span class="a0">弈场</span> · AI Strategy Arena　对战报告</b><small>${esc(report.mode)}　 /　地图种子 ${esc(String(report.seed).padStart(4,'0'))}　 /　行为种子 ${esc(report.behaviorSeed??0)}</small></header>
+      <header><b>AI <span class="a0">弈场</span> · AI Strategy Arena　对战报告</b><small>${esc(report.mode)}${report.gameVersion?' v'+esc(report.gameVersion):''}　 /　地图种子 ${esc(String(report.seed).padStart(4,'0'))}　 /　行为种子 ${esc(report.behaviorSeed??0)}</small></header>
       <div class="teams">${score(0)}<div><h1>${esc(winner)}${winner==='平局'||winner==='未决' ? '' : ' 获胜'}</h1><small>${esc(report.reason)} · ${clock(report.durationSeconds)}</small></div>${score(1)}</div>
       <div class="row"><h2>${esc(rule.name)} · ${esc(rule.extra)}</h2><small>${report.baseCurve?'摧毁敌方基地':'目标 '+esc(rule.goal)+' 分'}　 /　不限时</small></div>
       <p>${esc(rule.objective||'')}${esc(rule.desc)}${esc(rule.effect)}</p>

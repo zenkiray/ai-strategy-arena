@@ -27,7 +27,7 @@ const Guide = (() => {
       return '- 障碍 '+(i+1)+'　'+coords.join(' ')+(mirror>=0?'　镜面 '+coords[mirror]+' 至 '+coords[(mirror+1)%coords.length]:'');
     });
     const text=[
-      '# AI 弈场 · AI Strategy Arena · '+game.name+' · 规则与 API','',
+      '# AI 弈场 · AI Strategy Arena · '+game.name+' · 规则与 API','','游戏 v'+GameVersion+' · 策略 API v'+EventCatalog.version,'',
       '请为「'+game.title+'」编写一方的完整策略，目标是赢得下述比赛。除非我指定了阵营，请让同一份策略能在两侧运行。',
       '请按 AI 弈场的策略 API v'+EventCatalog.version+' 生成合法脚本，导出为可直接上传的 UTF-8 文件 `'+scriptName+'`。',
       game.intro?game.intro+'请作为指挥官安排分路、增援和攻防转换，优先用 attack、defend、advance 和 setStance 调动部队。选敌、走位、补给和返程交给自主单位，确有需要时再接管单兵。根据侦察、资金或战损改变计划，用 phase 标注关键变化。'+(large?'':'本次编写标准局策略，无需声明 league。'):intro+'只使用本文列出的指令、战场数据和数学函数。不要写入口函数、调用游戏引擎或生成整个游戏。','',
@@ -64,7 +64,7 @@ const Guide = (() => {
     return {name:'ai-strategy-arena-'+game.id+(large?'-200-':'-')+number+'-api.md',text};
   }
   function markdown(games) {
-    const lines=['# AI 弈场 · AI Strategy Arena · 编程规则','','用浏览器打开 [index.html](index.html)，在右上角点「编程规则」。点击计时器下方的规则名称可查看当前地图的胜负条件。','',intro,''];
+    const lines=['# AI 弈场 · AI Strategy Arena · 编程规则','','游戏 v'+GameVersion+' · 策略 API v'+EventCatalog.version,'','用浏览器打开 [index.html](index.html)，在右上角点「编程规则」。点击计时器下方的规则名称可查看当前地图的胜负条件。','',intro,''];
     lines.push('要请 AI 编写策略，在「编程规则」中点「复制给 AI」或「导出 Markdown」。内容按当前规模和种子生成，不包含玩家上传的源码。下载 AI 提供的 .js 文件后即可上传。若 AI 仅返回纯源码，请自行保存为 UTF-8 编码的 .js 文件。','');
     lines.push('## 试玩与上传','');
     lines.push(...sections(upload));

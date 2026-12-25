@@ -13,7 +13,7 @@ const Guide=(()=>{
   function forAI(game,seed,large=false){
     const n=String(seed).padStart(4,'0'),base='ai-strategy-arena-rts-'+(large?'200-':'')+n;
     const file=base+'-strategy.js',starter=starterFor(game,large),rule=game.engine.rules(seed,large);
-    const text=['# AI Strategy Arena · Command Front · API v'+EventCatalog.version,'',
+    const text=['# AI Strategy Arena · Command Front · API v'+EventCatalog.version,'','Game v'+GameVersion,'',
       'Write a complete legal strategy for one side in the restricted JavaScript dialect below. It must work on either side. Deliver a downloadable UTF-8 file named `'+file+'`.',
       '## Match '+n+' · '+rule.name+' · '+rule.extra,'','Capture a post by holding it alone for one second. Each post gives '+rule.control+' points every 2 seconds. Each kill gives '+rule.kill+' points. Score does not decide the winner.',
       'Earn '+rule.income+' credits per second plus 4 per owned post. Training is sequential.'+(rule.mod===2?' Fast training multiplies time by 2/3 and rounds up to the next 0.2 s.':''),
@@ -36,7 +36,7 @@ const Guide=(()=>{
   }
   function markdown(games){
     const [game]=games;
-    return ['# AI Strategy Arena · Strategy reference v'+EventCatalog.version,'','[Game mechanics](MECHANICS.en.md) · [中文](STRATEGY.md)','',intro,'',...sections(upload),'```js',game.starter.code,'```','',...sections(game.reference),...sections(syntax)].join('\n');
+    return ['# AI Strategy Arena · Strategy reference v'+EventCatalog.version,'','Game v'+GameVersion+' · Strategy API v'+EventCatalog.version,'','[Game mechanics](MECHANICS.en.md) · [中文](STRATEGY.md)','',intro,'',...sections(upload),'```js',game.starter.code,'```','',...sections(game.reference),...sections(syntax)].join('\n');
   }
   return {intro,syntax,upload,starterFor,forAI,markdown};
 })();

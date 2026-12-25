@@ -478,3 +478,28 @@ html[lang=en] .brand h1{letter-spacing:.025em}
 html[lang=en] #extras span{word-spacing:1px}
 html[lang=en] .help .reference code{white-space:normal}
 html[lang=en] .help pre code{white-space:pre-wrap}
+
+#gameVersion{margin-left:-7px;min-height:28px;padding:0 7px;border:1px solid var(--stroke);border-radius:6px;background:#071d2bd9;color:#b6ddea;font:600 12px var(--mono)}
+#gameVersion:hover{color:var(--blue);border-color:var(--blue)}
+.changelog{width:min(670px,94vw)}
+.changelog section+section,.changelog #dialogBody>h3{border-top:1px solid var(--stroke);padding-top:16px}
+.changelog section h3{color:var(--blue);font:700 16px var(--mono)}
+.changelog h3 small{margin-left:8px;font:12px var(--mono)}
+.changelog ul{margin:10px 0 16px;padding-left:19px;color:#d5e4ed;font-size:14px;line-height:1.7}
+.changelog li+li{margin-top:5px}
+.changelog li::marker{color:var(--mute)}
+@media(max-width:1439px){
+  .identity{gap:7px}
+  .identity .brand svg{display:none}
+  #gameVersion{margin:0;font-size:11px;padding:0 5px}
+}
+@media(max-width:1160px){
+  .brand h1{font-size:19px}
+  .brand h1 small{display:none}
+}
+@media(max-width:900px){#gameVersion{margin-left:5px}}
+@media(orientation:portrait){
+  #gameVersion{position:absolute;left:0;top:calc(100% + 2px);min-height:20px;margin:0;font-size:11px;padding:0 5px}
+  .scoreboard{top:calc(max(12px,env(safe-area-inset-top)) + 63px)}
+  #extras span,#extras .p0{top:calc(max(12px,env(safe-area-inset-top)) + 141px)}
+}

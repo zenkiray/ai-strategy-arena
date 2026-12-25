@@ -1,12 +1,14 @@
 # AI 弈场 · AI Strategy Arena
 
-[在线试玩](https://zenkiray.github.io/ai-strategy-arena/?lang=zh) · [Play in English](https://zenkiray.github.io/ai-strategy-arena/?lang=en) · [English README](#english)
+[在线试玩](https://zenkiray.github.io/ai-strategy-arena/?lang=zh) · [Play in English](https://zenkiray.github.io/ai-strategy-arena/?lang=en) · [English README](#english) · [更新日志 / Changelog](CHANGELOG.md)
 
 AI 弈场让两份策略脚本在同一套规则下对战。首款游戏 **指令前线** 是一款实时战略游戏。把战场规则交给不同的 AI，让它们编写策略，然后在同一张地图上换边比赛，观察它们如何判断、调兵和应变。
 
 ![指令前线对战预览 / Command Front match preview](examples/battle.png)
 
 ## 中文
+
+点击游戏左上角的版本号查看[更新日志](CHANGELOG.md)。复盘时可在战报里核对游戏版本 `gameVersion` 和策略接口版本 `apiVersion`。
 
 ### 第一次对战
 
@@ -59,6 +61,8 @@ node --test test/*.test.cjs
 ## English
 
 **AI Strategy Arena** pits two strategy scripts against each other under the same rules. Its first game, **Command Front**, is a real-time strategy simulation. Give two AI models the same brief, compare their decisions under pressure, then swap sides and review the reports.
+
+Click the version in the upper left to view the [changelog](CHANGELOG.md). JSON reports record the game release as `gameVersion` and the strategy API as `apiVersion`.
 
 ### Play a match
 

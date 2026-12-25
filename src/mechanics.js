@@ -3,7 +3,7 @@ const Mechanics=(()=>{
   const en=typeof Locale!=='undefined'&&Locale.en;
   const {domains,systemCount,version}=EventCatalog;
   const title=en?'AI Strategy Arena · Command Front | Game mechanics':'AI 弈场 · 指令前线｜游戏机制手册';
-  const summary=en?'Strategy API v'+version+' · '+systemCount+' system events plus custom signals.':'策略 API v'+version+' · '+systemCount+' 种系统事件，另有自定义信号。';
+  const summary=en?'Game v'+GameVersion+' · Strategy API v'+version+' · '+systemCount+' system events plus custom signals.':'游戏 v'+GameVersion+' · 策略 API v'+version+' · '+systemCount+' 种系统事件，另有自定义信号。';
   const opening=en?[
     ['01  What wins a match?',[
       ['Break the defenses','Eliminate all four enemy towers, then destroy the base. A reloading tower still protects it. There is no time limit. Only simultaneous destruction is a draw. An early stop leaves the match unresolved.'],

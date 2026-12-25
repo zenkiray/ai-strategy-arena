@@ -1,5 +1,7 @@
 # AI Strategy Arena · Strategy reference v3
 
+Game v1.0.0 · Strategy API v3
+
 [Game mechanics](MECHANICS.en.md) · [中文](STRATEGY.md)
 
 API v3. Use the supported JavaScript subset. Declare league, muster and named functions at the top level. Put orders inside handlers such as onMatchStarted. Each side acts on its own snapshot every 0.2 seconds.
