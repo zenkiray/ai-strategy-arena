@@ -6,15 +6,15 @@ const Mechanics=(()=>{
   const summary=en?'Game v'+GameVersion+' · Strategy API v'+version+' · '+systemCount+' system events plus custom signals.':'游戏 v'+GameVersion+' · 策略 API v'+version+' · '+systemCount+' 种系统事件，另有自定义信号。';
   const opening=en?[
     ['01  What wins a match?',[
-      ['Break the defenses','Eliminate all four enemy towers, then destroy the base. A reloading tower still protects it. There is no time limit. Only simultaneous destruction is a draw. An early stop leaves the match unresolved.'],
+      ['Break the defenses','Eliminate all four enemy towers, then destroy the base. Reloading preserves protection. Once exposed, the base remains vulnerable after reconstruction. There is no time limit. Only simultaneous destruction is a draw. An early stop leaves the match unresolved.'],
       ['How to play','In Match setup, load a template for each side or import two strategy files. Both must use the same force limit. Simulation runs locally in one browser. There is no online matchmaking.'],
       ['Map and fairness','Both sides share mirrored terrain. Reuse map seed, behavior seed, scripts and side order for comparisons. Seed 0 for behavior disables individual variation. Swap sides to compare starting positions.']
     ]],
     ['02  Territory and resources',[
       ['A, B and C','Hold the top, middle or bottom post uncontested for one second. A contested or empty post resets capture progress. The old owner keeps earning until ownership changes.'],
-      ['Income','Earn 6 per second, or 7 with boosted income, plus 1 per owned post. Posts also increase damage against the base. Points are for review only.'],
-      ['Engineers','Any strategy may recruit engineers at the start or during combat. A cross marks each pistol-only engineer. Each costs 24 and restores 5 HP/s within 64 of an unobstructed allied tower or base. Four can restore 20 HP/s for 20 credits/s. They stop at full HP or when funds run out. Destroyed structures cannot be rebuilt.'],
-      ['Budget utilization','Compare spending against the opening budget plus income. Post-opening utilization compares reinforcement and repair costs against funds left after the initial roster plus income. A dash means no funds were available. Spending more does not guarantee victory.'],
+      ['Income','Income per second is 9 + 7 per post on standard maps, 11 + 7 per post with boosted income and 12 + 9 per post with rapid training. Full production averages 13.33–15 credits/s or 18.33–20 with rapid training. Holding one post sustains production. Losing all posts drains reserves. Income arrives once a second. Keep cash for prepaid orders and rebuilding. Posts also increase damage against the base. Points are for review only.'],
+      ['Engineers','Pistol-only engineers cost 24 and have a cross marker. Bases and standing towers cannot be repaired. Order engineers to rebuild at destroyed friendly sites within 64 and clear line of sight. Work starts when 150 credits are available and charges once. One engineer takes 30 seconds, two take 15. Progress survives interruptions. The tower returns with its original ID, full HP and ammo. Repeat after each loss.'],
+      ['Budget utilization','Compare spending against the opening budget plus income. Post-opening utilization compares reinforcement and rebuilding costs against funds left after the initial roster plus income. A dash means no funds were available. Spending more does not guarantee victory.'],
       ['Training','Standard starts with 1,500 credits and 120 slots. Large starts with 2,500 and 200. Opening troops cost money. One factory per side trains one unit at a time with up to four prepaid orders. Cancel waiting orders for a full refund, active orders for the untrained fraction rounded down. Each reserves a slot and costs credits immediately. Fast training uses two thirds of normal time rounded up to the next decision round.']
     ]],
     ['03  Weapons and logistics',Handbook.combat],
@@ -33,15 +33,15 @@ const Mechanics=(()=>{
     ]]
   ]:[
     ['01　怎样赢得一局',[
-      ['先拆塔，再打基地','双方各有四座机枪塔，最后一座倒下才可攻击基地。塔在装弹时仍提供保护。摧毁敌方基地即可获胜，双方基地同帧被毁才算平局。没有倒计时，提前停止只生成未决战报。'],
+      ['先拆塔，再打基地','双方各有四座机枪塔，最后一座倒下才可攻击基地。塔在装弹时仍提供保护。四塔同时失守后基地永久暴露，重建只恢复火力。摧毁敌方基地即可获胜，双方基地同帧被毁才算平局。没有倒计时，提前停止只生成未决战报。'],
       ['谁在对战','在对战准备中分别载入模板或上传策略，双方人数上限须一致。两份脚本在同一浏览器里对战。分享网址后，每位访客各自运行游戏，策略库也各自保存。'],
       ['怎样公平比较','地图左右镜像。复盘时固定地图种子、行为种子、策略和阵营顺序。行为种子设为 0 可关闭个体差异。换边评测让两份策略在相同条件下互换出生侧。']
     ]],
     ['02　据点、收入与兵力',[
       ['A、B、C 有什么用','依次对应上、中、下路据点。只有一方在圈内连续驻留 1 秒才能占领。双方同时在场或全部离开会重置进度。易手前，原占领方仍获得收入。'],
-      ['资金与攻城','基础收入每秒 6，加速补给时为 7。每占一处，每秒多 1 资金，还能提高对基地的伤害。击杀和占点积分仅供复盘。'],
-      ['工兵与维修','所有策略都能选择开局配备工兵或战中生产。带十字的圆点是工兵，每人造价 24，只配手枪。距离己方基地或机枪塔中心 64 内且无遮挡时，每人每秒修复 5 点，每点花费 1 资金。四人协作每秒最多修复 20 点。资金不足暂停，满血停修，摧毁后无法重建。'],
-      ['经济利用率','总支出 ÷（开局预算＋新增收入）。开局后资金利用率只看（增援开销＋维修开销）÷（开局余额＋新增收入）。无可用资金时显示横线。高利用率只说明投入比例高，还要结合战损和修复量判断效果。'],
+      ['资金与攻城','常规、加速补给、快速动员的每秒收入分别为 9 + 7 × 据点数、11 + 7 × 据点数、12 + 9 × 据点数。满产每秒平均消耗 13.33–15，快速动员为 18.33–20。零据点消耗储备，占一处可维持满产。每秒结算，订单预付，需另留排队和重建资金。据点还能提高对基地的伤害。积分仅供复盘。'],
+      ['工兵与重建','工兵造价 24，配手枪，用十字标记。基地和存活的机枪塔均不能维修。只有收到重建命令的工兵能在己方被毁塔址施工，距离不超过 64 且无遮挡。开工一次扣 150，余额不足等待。单人需 30 秒，人数翻倍耗时减半。无人施工时保留进度，复工免费。完工后原编号机枪塔满血满弹，被毁可再次重建，次数不限。'],
+      ['经济利用率','总支出 ÷（开局预算＋新增收入）。开局后资金利用率只看（增援开销＋重建开销）÷（开局余额＋新增收入）。无可用资金时显示横线。高利用率只说明投入比例高，还要结合战损和重建次数判断效果。'],
       ['为什么不能无限出兵','标准局每方 1500 资金、120 个名额，大规模局 2500 资金、200 个名额。开局配兵也扣款。增援排队时立即扣款并占用名额，每方一座兵工厂，含在训者共 4 个订单，依次训练。取消等待订单全退，在训按剩余工时比例退款并向下取整。快速动员工期乘 2/3，向上取整到 0.2 秒。']
     ]],
     ['03　武器、掩体与后勤',Handbook.combat],
@@ -60,11 +60,11 @@ const Mechanics=(()=>{
     ]]
   ];
   opening.push(en?['06  Command reviews',[
-    ['When to act','Adaptive command reviews the battle every 5 seconds. Strategies can choose 3–10 seconds. They can still recruit after the last soldier dies, redirect a stalled wing or focus a tower whose repairs absorb fire.'],
+    ['When to act','Adaptive command reviews the battle every 5 seconds. Strategies can choose 3–10 seconds. They can still recruit after the last soldier dies, redirect a stalled wing or disrupt enemy reconstruction.'],
     ['What counts as progress','A post changes hands, a tower falls or combined building HP drops by another 20 by default. After 30 seconds without progress the next review flags a stalemate. Persistent alerts normally repeat no sooner than 15 seconds later.'],
     ['Who decides','The strategy chooses its objectives and response. Each side sees only its own information, visible enemy troops and public buildings. A failed objective never ends the match. Inspect Command callbacks and their orders in the report.']
   ]]:['06　司令部怎样复核战局',[
-    ['何时调兵','载入「司令部应变」即可体验。默认每 5 秒复核一次，可改为 3–10 秒。全军覆灭时仍能安排征兵，战线停滞时可以换路，敌方维修抵消火力时可集中攻塔。'],
+    ['何时调兵','载入「司令部应变」即可体验。默认每 5 秒复核一次，可改为 3–10 秒。全军覆灭时仍能安排征兵，战线停滞时可以换路，敌方反复重建时可拦截工兵。'],
     ['什么算进展','据点易手、机枪塔倒下或双方建筑总耐久比上次进展再降低 20 点，都算进展。默认连续 30 秒没有进展，下一次复核会报告僵持。持续告警默认至少间隔 15 秒。'],
     ['谁作决定','每方只看己方信息、可见敌兵和公开建筑。战略目标与应对方式由脚本决定，目标失败不结束比赛。可在战报「事件决策链」中查找 Command 回调与调令。']
   ]]);

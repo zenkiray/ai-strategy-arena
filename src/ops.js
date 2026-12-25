@@ -1,5 +1,6 @@
 // Production, tactical orders and observation for the RTS programming arena.
 const BattleOps=(()=>{
+  const construction=typeof TowerConstruction==='undefined'?require('./construction.js'):TowerConstruction;
   const factory=typeof UnitFactory==='undefined'?require('./factory.js'):UnitFactory;
   const lanes=['TOP','MID','BOTTOM'],hz=30,period=6;
   const limit=120,budget=1500,maxLimit=200,maxBudget=2500;
@@ -9,7 +10,7 @@ const BattleOps=(()=>{
     SUPPLY:Object.freeze({type:'SUPPLY',model:'SUPPLY',get name(){return '补给兵';},cost:16,hp:130,armor:0,damage:7,range:76,vision:152,
       pace:55,radius:5,reload:1,velocity:720,traverse:420,muzzle:6,ammo:12,cargo:144,buildTicks:36}),
     ENGINEER:Object.freeze({type:'ENGINEER',model:'ENGINEER',get name(){return '工兵';},cost:24,hp:140,armor:0,damage:7,range:76,vision:152,
-      pace:48,radius:5,reload:1,velocity:720,traverse:420,muzzle:6,ammo:12,buildTicks:48,repairRange:64,repairCost:1,repairRate:hz/period})
+      pace:48,radius:5,reload:1,velocity:720,traverse:420,muzzle:6,ammo:12,buildTicks:48,rebuildRange:construction.range,rebuildCost:construction.cost,rebuildTime:construction.seconds})
   }));
   const tower=Object.freeze({type:'FORT',get name(){return '机枪塔';},hp:300,armor:0,damage:6,range:202,vision:235,
     radius:15,reload:.6,burst:6,burstGap:2,velocity:810,traverse:360,muzzle:19,ammo:36,reloadTicks:90});
@@ -81,8 +82,13 @@ const BattleOps=(()=>{
   function rules(seed,unitLimit=limit){
     if(unitLimit!==limit&&unitLimit!==maxLimit)throw Error('无效的每方人数上限');
     const rule=RTS.rules(seed);
-    rule.income=rule.mod===1?7:6;
-    rule.postIncome=1;
+    // One post covers even the most expensive continuous production mix.
+    // Use actual rounded training ticks, including accelerated mobilization.
+    const peak=Math.max(...Object.values(book).map(spec=>spec.cost*hz/factory.duration({rule},spec)));
+    const standard=rule.mod===2?12:9;
+    rule.maxSpendPerSecond=peak;
+    rule.income=standard+(rule.mod===1?2:0);
+    rule.postIncome=Math.floor(peak)+1-standard;
     rule.limit=unitLimit;rule.budget=unitLimit===maxLimit?maxBudget:budget;
     rule.effect='每秒收入 '+rule.income+'，每个据点额外提供 '+rule.postIncome+' 资金/秒。据点不补弹。增援依次训练'+(rule.mod===2?'，快速动员工期乘 2/3':'')+'。';
     return rule;
@@ -91,7 +97,21 @@ const BattleOps=(()=>{
   function config(s,i,name){
     const t=s.programs[i].book[name];
     if(!t)return null;
-    return {...t,name:t.type,buildTime:price(s,t)/hz,reloadTime:t.reload};
+    const buildTime=price(s,t)/hz;
+    return {...t,name:t.type,buildTime,costPerSecond:t.cost/buildTime,reloadTime:t.reload};
+  }
+  // Snapshot rates are credits per second. Prepaid orders are already absent
+  // from funds. Training runway is a separate quantity from cash runway.
+  function economy(s,p,{income,posts,funds},queue){
+    const {income:baseIncome,postIncome:perPost,maxSpendPerSecond}=s.rule;
+    const balancePerSecond=income-maxSpendPerSecond;
+    return {
+      baseIncome,perPost,postIncome:perPost*posts,income,
+      incomeAfterLoss:income-(posts?perPost:0),maxSpendPerSecond,balancePerSecond,
+      canSustain:balancePerSecond>=0,reserveSeconds:balancePerSecond<0?funds/-balancePerSecond:null,
+      queueSeconds:queue.reduce((sum,q)=>sum+q.remaining,0),
+      earned:p.stats.income,postEarned:p.stats.postIncome,rebuildSpent:p.metrics.rebuildCost
+    };
   }
   // Separate ID streams prevent inferring hidden production from allied IDs.
   function allocateId(s,i){
@@ -102,19 +122,14 @@ const BattleOps=(()=>{
   function init(s){
     s.forts=[];s.intel=[new Set(),new Set()];s.profile=new Map();
     s.players.forEach((p,i)=>{
-      Object.assign(p.stats,{damageReceived:0,damageDealt:0,structureDamage:0});
+      Object.assign(p.stats,{damageReceived:0,damageDealt:0,structureDamage:0,enemyRebuiltHP:0});
       Object.assign(p,{bus:s.programs[i].createBus(),serial:0,memory:Object.create(null),queue:[],lastOrderId:0,contacts:new Map(),inbox:[],random:s.map.seed+12481,phase:'',
         groups:new Set(),metrics:{coverUses:0,facilities:0,towerLoads:0,deliveries:0,supplyRuns:0,flanks:0,depotLoads:0,gunnerLoads:0,pistolLoads:0,
-          steps:0,maxSteps:0,decisions:0,orders:0,supplies:0,production:0,refunds:0,cancelled:0,repairCost:0,baseRepaired:0,towerRepaired:0}});
+          steps:0,maxSteps:0,decisions:0,orders:0,supplies:0,production:0,refunds:0,cancelled:0,rebuildCost:0,towersRebuilt:0}});
       const b=s.bases[i],scale=s.rule.limit>limit?5/3:1;
       b.hp=b.maxHp=Math.round(RTS.baseStats.hp*scale);
       b.spec={type:'BASE',name:'基地',hp:b.hp,radius:48,armor:1,vision:300,damage:0,range:0,reload:0};
-      b.protected=true;
-      for(const [j,[x,y]] of [[70,-78],[70,78],[-70,-78],[-70,78]].entries()){
-        const hp=Math.round(tower.hp*scale),facing=i?Math.PI:0;
-        s.forts.push({id:10001+2*j+i,type:'FORT',i,x:b.x+(i?-x:x),y:b.y+y,hp,maxHp:hp,
-          spec:tower,ready:0,ammo:tower.ammo,reloadAt:0,angle:facing,aim:facing,slot:j});
-      }
+      construction.init(s,i,tower,scale);
     });
   }
   // Visibility is shared by ALL scripts including legacy orders and automatic
@@ -145,7 +160,7 @@ const BattleOps=(()=>{
     return {id:u.id,type:u.type,model:u.model||u.type,x:u.x,y:u.y,vx:(u.dx||0)*hz,vy:(u.dy||0)*hz,
       ...(u.type==='BASE'?{protected:u.protected}:{}),
       ...(u.type==='FORT'?{reloadLeft:Math.max(0,(u.reloadAt-s.tick)/hz),reloading:!!u.reloadAt}:{}),
-      ...(u.i===i&&u.lane?{group:u.group||'',stance:u.stance,coverMode:u.coverMode||'AUTO',coverPoint:u.ai.hide?point(u.dest.x,u.dest.y):null,action:u.action,mission:u.order.name,missionTarget:u.order.args[1]??null,missionY:u.order.args[2]??null,returning:!!u.ai.home,supplyId:u.ai.client||0,repairId:u.ai.repair?.hp>0?u.ai.repair.id:0}:{}),
+      ...(u.i===i&&u.lane?{group:u.group||'',stance:u.stance,coverMode:u.coverMode||'AUTO',coverPoint:u.ai.hide?point(u.dest.x,u.dest.y):null,action:u.action,mission:u.order.name,missionTarget:u.order.args[1]??null,missionY:u.order.args[2]??null,returning:!!u.ai.home,supplyId:u.ai.client||0,rebuildId:u.ai.site?.destroyed?u.ai.site.id:0}:{}),
       lane:u.lane||'MID',hp:u.hp,maxHp:u.maxHp,speed:a.pace||0,armor:a.armor,damage:a.damage,
       vision:a.vision,range:a.range,minRange:a.minRange||0,reloadTime:a.reload,cooldown:Math.max(0,(u.ready-s.tick)/hz),
       ammo:u.ammo??-1,maxAmmo:a.ammo??-1,cargo:u.cargo||0,maxCargo:a.cargo||0,direction:u.angle,aim:u.aim,fireMode:u.fireMode||'AUTO',
@@ -169,8 +184,10 @@ const BattleOps=(()=>{
     const env={...basic,seed:s.map.seed,tick:s.tick,side:i,unitLimit:s.rule.limit,
       ...factory.snapshot(p,s.tick),events:p.inbox,contacts,objectives,
       terrain:s.terrain,home:unit(s,s.bases[i],i),enemyBase:unit(s,s.bases[1-i],i),
+      myTowerSites:p.sites.map(construction.snapshot),
       myTowers:s.forts.filter(f=>f.i===i).map(f=>unit(s,f,i)),enemyTowers:s.forts.filter(f=>f.i!==i).map(f=>unit(s,f,i)),
       myUnits,enemies,memory:p.memory};
+    env.economy=economy(s,p,basic,env.queue);
     env.factory.ready=!env.factory.busy&&env.capacity>0&&env.funds>=book.GUNNER.cost;
     p.inbox=[];
     return env;
@@ -259,6 +276,7 @@ const BattleOps=(()=>{
         if(tagged)continue;tagged=true;
         if(p.phase!==a){p.bus.phaseChanged(order.source,a);p.phase=a;s.events.push({kind:'phase',i,label:a,line});}continue;
       }
+      if(name==='repair')continue;
       if(name==='cancelProduction'){
         if(!Number.isInteger(a))error();
         if(factory.cancel(p,s.tick,a))counts.set(order,1);
@@ -317,12 +335,11 @@ const BattleOps=(()=>{
       else if(validModel(a))selected=ownUnits.filter(u=>u.type===a);
       else if(p.groups.has(a))selected=ownUnits.filter(u=>u.group===a);
       else error();
-      if(name==='repair'){
+      if(name==='rebuild'){
         selected=selected.filter(u=>u.type==='ENGINEER');
-        if(args.length===2&&b!=='AUTO'&&b!=='BASE'){
+        if(args.length===2&&b!=='AUTO'){
           if(!Number.isInteger(b))error();
-          const target=s.identities.get(b);
-          if(!target||target.i!==i||!['FORT','BASE'].includes(target.type))continue;
+          if(!p.sites.some(site=>site.id===b&&site.destroyed))continue;
         }
       }
       if(name==='setFormation'){
@@ -372,8 +389,8 @@ const BattleOps=(()=>{
   function assign(s,u){
     const {name,args,at}=u.order,[,b,c]=args,d=u.dest,ally=s.bases[u.i],v=s.identities.get(b);
     u.focus=null;
-    if(name==='repair'){
-      // Guard the home perimeter until the local planner finds a repair job.
+    if(name==='rebuild'){
+      // Stay close to home while waiting for a ruined site.
       const angle=u.ai.serial*2.4;
       d.x=ally.x+(u.i?-1:1)*Math.cos(angle)*67;
       d.y=ally.y+Math.sin(angle)*67;
@@ -404,6 +421,6 @@ const BattleOps=(()=>{
     const gap=f.shape==='SPREAD'?31:15;
     u.dest.x=bounded(u.dest.x-side*row*gap,65,1375);u.dest.y=bounded(u.dest.y+col*gap,82,728);
   }
-  return {tower,nearestTower,allocateId,price,compile,rules,init,observe,plan,orders,factory,production:factory.advance,assign,formation,period,models,book,opening,roster,limit,budget};
+  return {tower,nearestTower,allocateId,price,compile,rules,init,observe,plan,orders,factory,construction,production:factory.advance,assign,formation,period,models,book,opening,roster,limit,budget};
 })();
 if(typeof module!=='undefined')module.exports=BattleOps;

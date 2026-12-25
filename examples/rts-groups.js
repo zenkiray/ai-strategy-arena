@@ -36,7 +36,7 @@ function onGroupLossThresholdReached(e) {
 function onTimerFired(e) {
   if (e.name === "出击") attack(ALL, BASE);
   if (e.name === "重建") {
-    if (gunners < unitLimit / 3) rebuild();
+    if (gunners < unitLimit / 3) restoreArmy();
     else cancel("重建");
   }
   if (e.name === "复查") {
@@ -51,18 +51,18 @@ function onBaseThreatDetected() {
   priority(90, 4);
   defend("预备队", ENEMY);
 }
-function rebuild() {
+function restoreArmy() {
   if (!deployReady || queue.length > 0) return;
   deploy(gunners >= 8 && carriers < gunners / 10 ? SUPPLY : GUNNER, MID);
 }
 function onCommandArmyDepleted() {
   note("全军覆灭，重建部队");
-  rebuild();
+  restoreArmy();
 }
 function onCommandReview() {
   if (gunners < unitLimit / 3) {
     every("重建", 1);
-    rebuild();
+    restoreArmy();
   }
 }
 function onCommandStalemate(e) {

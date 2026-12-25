@@ -31,7 +31,7 @@ function onTimerFired(e) {
 function onUnitDeployed(e) {
   joinGroup(e.lane === TOP ? "North" : e.lane === MID ? "Center" : "South", e.id);
   if (memory.push && e.type === GUNNER) setStance(e.id, ASSAULT);
-  if (e.type === ENGINEER) repair(e.id, AUTO);
+  if (e.type === ENGINEER) rebuild(e.id, AUTO);
   else if (enemyNearBase) defend(e.id, ENEMY);
   else attack(e.id, memory.push ? BASE : e.lane);
 }

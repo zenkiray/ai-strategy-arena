@@ -36,7 +36,7 @@ function onGroupLossThresholdReached(e) {
 function onTimerFired(e) {
   if (e.name === "Sortie") attack(ALL, BASE);
   if (e.name === "Rebuild") {
-    if (gunners < unitLimit / 3) rebuild();
+    if (gunners < unitLimit / 3) restoreArmy();
     else cancel("Rebuild");
   }
   if (e.name === "Check") {
@@ -51,18 +51,18 @@ function onBaseThreatDetected() {
   priority(90, 4);
   defend("Reserve", ENEMY);
 }
-function rebuild() {
+function restoreArmy() {
   if (!deployReady || queue.length > 0) return;
   deploy(gunners >= 8 && carriers < gunners / 10 ? SUPPLY : GUNNER, MID);
 }
 function onCommandArmyDepleted() {
   note("Army lost, rebuild");
-  rebuild();
+  restoreArmy();
 }
 function onCommandReview() {
   if (gunners < unitLimit / 3) {
     every("Rebuild", 1);
-    rebuild();
+    restoreArmy();
   }
 }
 function onCommandStalemate(e) {

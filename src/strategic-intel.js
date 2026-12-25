@@ -43,7 +43,7 @@ const StrategicIntel=(()=>{
       economicUtilization:ratio(stats.spent,available)??0,supplyPressure:env.gunners?env.lowAmmo/env.gunners:0,
       casualties:stats.initial+stats.built-env.units,reinforcements:stats.built,
       damageDealt:stats.damageDealt,damageReceived:stats.damageReceived,structureDamage:stats.structureDamage,
-      ownRepairCost:metrics.repairCost,production:metrics.production,...strength(env,positions)
+      ownRebuildCost:metrics.rebuildCost,enemyRebuiltHP:stats.enemyRebuiltHP??0,production:metrics.production,...strength(env,positions)
     };
   }
   class History{
@@ -61,8 +61,7 @@ const StrategicIntel=(()=>{
       const current=capture(env,stats,metrics,positions),last=this.latest;
       current.siegeSeconds=(last?.siegeSeconds||0)+(last&&current.besieging?1:0);
       const integrity=current.baseHP+current.ownTowerHP+current.enemyBaseHP+current.enemyTowerHP;
-      // Repaired damage cannot keep resetting the clock. A new low or an
-      // irreversible tower loss counts even if another building was repaired.
+      // Repeated damage to a single position only counts after a new low or a tower change.
       if(!last||last.owners!==current.owners||last.ownTowers!==current.ownTowers||
          last.enemyTowers!==current.enemyTowers||this.low-integrity>=config.damage){
         this.low=integrity;this.lastProgress=env.time;
@@ -85,15 +84,14 @@ const StrategicIntel=(()=>{
           forceRatio:ratio(row.allyPower,row.enemyPower)};
       }
       const enemyTowerNetDamage=prev.enemyTowerHP-now.enemyTowerHP,enemyBaseNetDamage=prev.enemyBaseHP-now.enemyBaseHP;
-      const net=enemyTowerNetDamage+enemyBaseNetDamage;
       const report={
         time:now.time,window:diff('time'),stalemateSeconds:now.time-this.lastProgress,
         economicUtilization:now.economicUtilization,funds:now.funds,idleFunds:this.idle?now.funds:0,
-        idleSeconds:this.idle?now.time-this.idleSince:0,ownRepairCost:diff('ownRepairCost'),
+        idleSeconds:this.idle?now.time-this.idleSince:0,ownRebuildCost:diff('ownRebuildCost'),
         casualties:diff('casualties'),reinforcements:diff('reinforcements'),units:now.units,enemyUnits:now.enemyUnits,
         attrition:ratio(diff('casualties'),prev.units+diff('reinforcements'))??0,supplyPressure:now.supplyPressure,
         damageDealt:diff('damageDealt'),damageReceived:diff('damageReceived'),structureDamage:diff('structureDamage'),siegeSeconds:diff('siegeSeconds'),
-        enemyTowerNetDamage,enemyBaseNetDamage,estimatedRepairs:Math.max(0,diff('structureDamage')-net),
+        enemyTowerNetDamage,enemyBaseNetDamage,enemyRebuiltHP:diff('enemyRebuiltHP'),
         forceRatio:ratio(now.allyPower,now.enemyPower),posts:now.posts,fronts
       };
       this.cache.set(seconds,report);

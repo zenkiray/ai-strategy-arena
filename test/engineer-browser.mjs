@@ -1,4 +1,4 @@
-// Exercise a real repair, not just a roster entry or a manually stopped match.
+// Exercise real reconstruction, not just a roster entry or a manually stopped match.
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {readFile,mkdtemp} from 'node:fs/promises';
@@ -14,14 +14,14 @@ try{
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
   await p.goto(process.env.ARENA_URL||new URL('../index.html',import.meta.url).href);
-  await p.click('#seed');await p.fill('#number','0729');await p.fill('#behaviorSeed','0');await p.click('#apply');
+  await p.click('#seed');await p.fill('#number','0042');await p.fill('#behaviorSeed','0');await p.click('#apply');
   await p.click('#start');await p.click('#write0');
   await p.selectOption('#templates',{label:'工事防卫'});
   assert.match(await p.innerText('#check'),/1432/);
   await p.click('#storeCode');
   await p.setInputFiles('.upload.p1 input[type=file]',fileURLToPath(new URL('../examples/rts-siege.js',import.meta.url)));
   await p.click('#launch');
-  await p.waitForSelector('#json',{timeout:65000});
+  await p.waitForSelector('#json',{timeout:150000});
   await p.screenshot({path:join(dir,'report.png')});
   const download=async ext=>{
     const [dl]=await Promise.all([p.waitForEvent('download'),p.click('#'+ext)]);
@@ -32,13 +32,16 @@ try{
   assert.ok(r.teams.some(t=>t.baseHP===0));
   const t=r.teams[0],f=t.economy;
   assert.equal(t.forces.find(u=>u.type==='ENGINEER').initial,4);
-  assert.ok(t.metrics.towerRepaired>0);
-  assert.equal(f.repairs,t.metrics.towerRepaired+t.metrics.baseRepaired);
-  assert.equal(f.spent,t.stats['开局配兵开销']+f.reinforcements+f.repairs);
+  assert.ok(t.metrics.towersRebuilt>0);
+  assert.equal(f.rebuilding,t.metrics.rebuildCost);
+  assert.ok(t.stats['其中据点收入']>0);
+  assert.equal(t.stats['新增收入'],t.stats['其中据点收入']+Math.floor(r.durationSeconds)*r.rule.income);
+  assert.equal(f.spent,t.stats['开局配兵开销']+f.reinforcements+f.rebuilding);
   assert.equal(f.available,f.spent+f.remaining);
   for(const text of [html,await p.innerText('#dialogBody')]){
     assert.match(text,/经济利用率/);
-    assert.match(text,/维修开销/);
+    assert.match(text,/重建开销/);
+    assert.match(text,/其中据点收入/);
     assert.ok(text.includes(f.utilizationPct.toFixed(1)+'%'));
   }
   await p.click('#replay');await p.waitForSelector('#progress');

@@ -89,7 +89,7 @@ try {
   await p.click('#help');
   const changed=await exportAPI('rts','0004');
   assert.match(changed,/种子 0004 · 歼灭竞赛 · 加速补给/);
-  assert.match(changed,/每秒收入 7/);
+  assert.match(changed,/每秒收入 11/);
   await p.click('#copyForAI');
   assert.equal(await p.evaluate(()=>window.copied),changed);
   await p.click('#close');

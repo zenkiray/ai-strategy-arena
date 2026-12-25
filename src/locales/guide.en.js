@@ -17,10 +17,12 @@ const Guide=(()=>{
       'Write a complete legal strategy for one side in the restricted JavaScript dialect below. It must work on either side. Deliver a downloadable UTF-8 file named `'+file+'`.',
       '## Match '+n+' · '+rule.name+' · '+rule.extra,'','Capture a post by holding it alone for one second. Each post gives '+rule.control+' points every 2 seconds. Each kill gives '+rule.kill+' points. Score does not decide the winner.',
       'Earn '+rule.income+' credits per second plus '+rule.postIncome+' per owned post. Training is sequential.'+(rule.mod===2?' Fast training multiplies time by 2/3 and rounds up to the next 0.2 s.':''),
+      'On this map, holding 0 / 1 / 2 / 3 posts earns '+[0,1,2,3].map(n=>rule.income+n*rule.postIncome).join(' / ')+' credits per second. Peak sustained production costs '+rule.maxSpendPerSecond+' per second. Holding one post covers production. Additional posts fund rebuilding.',
+      'Plan the first capture, defense of the last post and recovery after losing it. Check economy.canSustain and income - quote(type).costPerSecond. Recheck ownership in onMatchIncomeChanged. Check deployReady and cash before ordering and reserve funds for planned rebuilds.',
       game.engine.objective,large?starter.intro:'Standard. Each side has 1,500 credits and 120 slots. Default per lane is 36 gunners and 4 suppliers, leaving 120 credits.',
       'Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=720 and y=182,405,628 respectively. Radius '+game.engine.postRadius+'. Contested capture resets progress. The owner earns income until ownership changes. No friendly fire.','',
       '## Design and validation','',
-      '1. Use unitLimit for both sizes. Decide how many engineers to muster or produce. Manage the factory queue, supply and repair costs. No template or switch required. Verify opening costs and slots including suppliers. Never rely on score to win.',
+      '1. Use unitLimit for both sizes. Decide how many engineers to muster or produce. Manage the factory queue, post income, supply and rebuilding costs. No template or switch required. Verify opening costs and slots including suppliers. Never rely on score to win.',
       '2. Set initial missions in onMatchStarted. Only subscribe to events you use. Prefer group orders, reserve management and staged attacks. Units already handle targeting and supply.',
       '3. Recheck current visibility before reacting. Use memory for phases and cooldowns. Plan for empty ammo, lost contacts, an exposed base, reinforcements, resuming after defense and breaking stalemates.',
       '4. Use only the API below. Check event names, arities, argument types, null results, resource costs and per-round budgets. No direct handler calls. Timers and signals use e.name. Do not repeat full-map queries inside per-unit callbacks.','',
@@ -32,7 +34,7 @@ const Guide=(()=>{
       'Subscribe to onCommandReview and use getStrategicReport to reassess forces, logistics and siege results. Plan ongoing recovery after losing all troops, provide an alternative for stalemates and change orders only when necessary.','',
       '```js',Tactics.headquarters,'```','',
       '## Independent example · Adaptive opening and factory','',
-      'Choose the number of engineers in code. Factory callbacks are optional. Check prepaid orders before replacing missing units.','',
+      'This example retakes mid after losing the last post and budgets for one unpaid site when production is sustainable. Construction uses engineers, independently of the factory.','',
       '```js',Tactics.engineering,'```','',
       '## Output','Verify every branch. '+limits+' Provide only executable strategy code and optional // comments in the file. No Markdown fences, pseudocode or explanation. If attachments are unavailable, return raw source only. Do not invent a link.',''].join('\n');
     return {name:base+'-api.en.md',text};

@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
-const definitions=['vendor/acorn','intel','event-catalog','strategic-intel','command','event-sources','events','commander','brain','factory','ops','tactics','handbook','strategy','geometry','rts','games','guide']
+const definitions=['vendor/acorn','intel','event-catalog','strategic-intel','command','event-sources','events','commander','brain','factory','construction','ops','tactics','handbook','strategy','geometry','rts','games','guide']
   .map(name=>read('src/'+name+'.js')).join('\n;\n');
 const {Games,Guide}=vm.runInNewContext(definitions+'\n;({Games,Guide})',{GameVersion:require('../src/releases.json')[0].version,Paint:{},BattleReport:{}});
 
@@ -44,6 +44,7 @@ for(const game of Games.values()) {
       const {text}=Guide.forAI(game,seed),r=game.engine.rules(seed);
       assert(text.includes(r.name+' · '+r.extra));
       assert(text.includes(r.desc+r.effect));
+      assert.ok(text.includes([0,1,2,3].map(n=>r.income+n*r.postIncome).join(' / ')));
       const walls=game.map(seed).walls;
       assert.equal(text.match(/^- 障碍 /gm).length,walls.length);
       assert.equal((text.match(/　镜面 \(/g)||[]).length,walls.filter(w=>w.mirror>=0).length);
@@ -63,6 +64,7 @@ test('both languages cover all events and both match sizes ship compilable AI ex
     for(const size of ['','200-']){
       const brief=read('examples/ai-strategy-arena-rts-'+size+'0729-api'+lang+'.md');
       for(const e of catalog.all)assert.ok(brief.includes(e.name+'(e)'),e.name);
+      for(const field of ['economy.canSustain','quote(type).costPerSecond','economy.reserveSeconds','economy.rebuildSpent','onMatchIncomeChanged','myTowerSites','rebuild(ENGINEER','9 / 16 / 23 / 30'])assert.ok(brief.includes(field),field);
       const snippets=[...brief.matchAll(/```js\n([\s\S]+?)```/g)];
       assert.ok(snippets.length>=2);
       for(const [,code] of snippets){

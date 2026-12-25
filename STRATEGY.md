@@ -1,10 +1,10 @@
 # AI 弈场 · AI Strategy Arena · 编程规则
 
-游戏 v1.1.0 · 策略 API v3
+游戏 v2.0.0 · 策略 API v4
 
 用浏览器打开 [index.html](index.html)，在右上角点「编程规则」。点击计时器下方的规则名称可查看当前地图的胜负条件。
 
-策略 API v3。只支持事件脚本。顶层只写 muster 和具名函数。用 function onMatchStarted() 安排开局，按需定义响应函数。禁止顶层执行指令和旧入口 decide。双方每 0.2 秒读取同一时刻各自可见的战况，仅派发已到期的事件。
+策略 API v4。只支持事件脚本。顶层只写 muster 和具名函数。用 function onMatchStarted() 安排开局，按需定义响应函数。禁止顶层执行指令和旧入口 decide。双方每 0.2 秒读取同一时刻各自可见的战况，仅派发已到期的事件。
 
 要请 AI 编写策略，在「编程规则」中点「复制给 AI」或「导出 Markdown」。内容按当前规模和种子生成，不包含玩家上传的源码。下载 AI 提供的 .js 文件后即可上传。若 AI 仅返回纯源码，请自行保存为 UTF-8 编码的 .js 文件。
 
@@ -64,7 +64,7 @@ function onUnitDeployed(e) {
 
 示例文件　[两翼压制](examples/rts-vector.js)　[三线布防](examples/rts-ember.js)　[掩体推进](examples/rts-cover.js)　[态势增援](examples/rts-awareness.js)　[分组作战](examples/rts-groups.js)　[基础调度](examples/rts-commander.js)　[满编攻城](examples/rts-siege.js)　[工兵与生产](examples/rts-engineer.js)
 
-### 事件 API v3 · 68 个系统事件与自定义信号
+### 事件 API v4 · 73 个系统事件与自定义信号
 
 - `function onMatchStarted() { attack(ALL, MID); }`　按 on + 对象 + 事件命名，大小写敏感。只声明需要的回调，每个接受 0 或 1 个参数。不要手动调用事件函数。辅助函数用其他名称，自定义行为用 emit 发送。
 - `每条事件共有字段`　kind: string, domain: string, time: number, deliveredAt: number, chainId: number, depth: number。kind 是完整函数名，domain 是类别，如 Unit。time 为检测秒数，deliveredAt 为派发秒数，与全局 time 相同。chainId 为本方决策链编号，depth 从 0 开始。下表仅列专属字段。
@@ -74,10 +74,11 @@ function onUnitDeployed(e) {
 - `建筑与据点`　建筑 ally 为真表示己方。owner、previous、capturer 用 1、0、−1 表示己方、无、敌方。progress 为 0–1 的占领进度。
 - `结束与取消`　解散兵团会使待派发的该组事件失效。缺弹与恢复告警送达前会复核状态。删除或重设监视区后旧通知失效。对局结束清空排队事件和定时器，onMatchEnded 可用 note 记入战报，指令不再执行。
 
-### 对局事件 · Match · 4 项
+### 对局事件 · Match · 5 项
 
 - `onMatchStarted(e)`　开局部署 · 立即。第 0 秒执行一次。开局士兵已在 myUnits 中，不另发增援事件。 无额外字段。
 - `onMatchPhaseChanged(e)`　阶段变化 · 0.2 秒。本方 phase 实际改变，name 为新阶段。 字段 name: string。
+- `onMatchIncomeChanged(e)`　收入变化 · 0.2 秒。本方每秒总收入改变时触发一次。previous 和 income 为变化前后的收入，posts 为现有据点数，canSustain 表示可持续满产。 字段 previous: number, income: number, posts: number, canSustain: boolean。
 - `onMatchFundsReached(e)`　资金达标 · 0.2 秒。watchFunds 生效后首次达标或从线下回升。funds 为检测时余额。 字段 funds: number。
 - `onMatchEnded(e)`　对局结束 · 立即。基地被摧毁后执行一次。result 为 1 胜、0 平、−1 负。手动停止不触发。 字段 result: number。
 
@@ -102,7 +103,7 @@ function onUnitDeployed(e) {
 - `onCommandAttritionHigh(e)`　高战损 · 0.6 秒。窗口阵亡人数占期初兵力与期间增援之和的比例达到 attrition。 字段 ratio: number, casualties: number, window: number。
 - `onCommandSupplyCrisis(e)`　全军缺弹 · 0.6 秒。机枪兵缺弹比例达到 supply。 字段 ratio: number。
 - `onCommandSiegeIneffective(e)`　攻城无效 · 0.6 秒。窗口内对敌建筑伤害达到 damage 或至少一半时间在围攻，但净耐久下降低于 damage。 字段 dealt: number, net: number, window: number。
-- `onCommandRepairPressure(e)`　敌方维修抵消 · 0.6 秒。窗口内对敌建筑伤害达到 damage，估计修复量占伤害比例达到 repairRatio。 字段 dealt: number, net: number, window: number, estimatedRepairs: number。
+- `onCommandRebuildPressure(e)`　敌方重建抵消 · 0.6 秒。窗口内对敌建筑伤害达到 damage，敌方重建恢复的塔耐久占伤害比例达到 rebuildRatio。 字段 dealt: number, net: number, window: number, enemyRebuiltHP: number。
 - `onCommandDefenseWeak(e)`　防线薄弱 · 0.6 秒。同路至少 minForce 名可见敌兵距己方基地横向不超过 360，敌方战力超过己方的 advantage 倍。 字段 lane: string, allies: number, enemies: number。
 - `onCommandOpportunity(e)`　局部优势 · 0.6 秒。本路己方人数达 minForce 且对可见敌军的战力比达到 advantage。无有效敌军火力时不推断安全。 字段 lane: string, allies: number, enemies: number, ratio: number。
 - `onCommandStrategyFailed(e)`　战略目标未达成 · 0.6 秒。指定期限内从未达标。actual 是到期值。取消或替换目标会撤回未送达的通知。 字段 name: string, metric: string, lane: string, target: number, actual: number。
@@ -144,12 +145,16 @@ function onUnitDeployed(e) {
 - `onBaseDamaged(e)`　基地受击 · 0.6 秒。己方基地同一轮的命中次数与伤害总量。 字段 id: number, ally: boolean, count: number, damage: number。
 - `onBaseHealthLow(e)`　基地危急 · 0.6 秒。己方基地耐久降至 30% 或以下。 字段 id: number, ally: boolean。
 
-### 机枪塔事件 · Tower · 4 项
+### 机枪塔事件 · Tower · 8 项
 
 - `onTowerDamaged(e)`　机枪塔受击 · 0.6 秒。仅己方塔，按塔和轮次汇总命中次数与伤害总量。 字段 id: number, ally: boolean, count: number, damage: number。
 - `onTowerReloadStarted(e)`　机枪塔装弹 · 0.6 秒。弹匣耗尽，开始装弹。 字段 id: number, ally: boolean。
 - `onTowerReloaded(e)`　机枪塔就绪 · 0.6 秒。装弹完成。 字段 id: number, ally: boolean。
-- `onTowerDestroyed(e)`　机枪塔被毁 · 0.6 秒。该塔从存活列表消失。 字段 id: number, ally: boolean。
+- `onTowerDestroyed(e)`　机枪塔被毁 · 0.6 秒。该塔从存活列表消失。可用 e.id 在己方原址重建。 字段 id: number, ally: boolean。
+- `onTowerRebuildStarted(e)`　开始重建 · 0.6 秒。己方塔址已一次性扣款，workers 为现场施工人数。 字段 id: number, ally: boolean, workers: number。
+- `onTowerRebuildPaused(e)`　重建暂停 · 0.6 秒。己方最后一名施工者离开或失去工作能力。保留 progress（0–1）。 字段 id: number, ally: boolean, progress: number。
+- `onTowerRebuildResumed(e)`　继续重建 · 0.6 秒。己方工兵回到已付款的塔址继续施工。 字段 id: number, ally: boolean, workers: number, progress: number。
+- `onTowerRebuilt(e)`　机枪塔重建完成 · 0.6 秒。任一方机枪塔以原编号重新服役，满耐久、满弹药。 字段 id: number, ally: boolean。
 
 ### 敌情事件 · Enemy · 4 项
 
@@ -194,13 +199,13 @@ function onUnitDeployed(e) {
 - `advantage`　默认 1.5，1.1–10，允许小数
 - `attrition`　默认 0.35，0.01–1，允许小数
 - `supply`　默认 0.5，0.01–1，允许小数
-- `repairRatio`　默认 0.5，0.01–1，允许小数
+- `rebuildRatio`　默认 0.5，0.01–1，允许小数
 - `复核与冷却`　每 interval 秒触发 onCommandReview，其他常规告警同轮检测、延迟 0.6 秒。持续条件按事件和路线分别冷却 cooldown 秒。优势取得与消失只在跨线时触发。全军覆灭与目标到期每 0.2 秒检查，不等复核。
-- `触发标准`　minForce 为单侧最低人数，advantage 为战力倍数，advance 为推进距离，damage 为建筑耐久变化量。stalemate、idleSeconds 为持续秒数。attrition、supply、repairRatio 是 0–1 比例。战损、攻城、维修、战线事件要求完整 window。
+- `触发标准`　minForce 为单侧最低人数，advantage 为战力倍数，advance 为推进距离，damage 为建筑耐久变化量。stalemate、idleSeconds 为持续秒数。attrition、supply、rebuildRatio 是 0–1 比例。战损、攻城、重建、战线事件要求完整 window。
 - `getStrategicReport(30)`　返回最近整秒的只读报告。窗口为 1–60 的整数秒，省略取 window。time 为采样时刻，window 为实际跨度，开局可为 0。每次查询计 120 步。
 - `units, enemyUnits, posts, funds`　当前己方人数、可见敌兵数、己方据点数、余额。economicUtilization 为累计支出 /（开局预算 + 新增收入），0–1。可下单且余额达 idleFunds 时，报告 idleFunds 为余额，否则为 0。idleSeconds 为满足条件且未下单的连续时长。
-- `casualties, reinforcements, attrition, supplyPressure`　窗口内己方阵亡数、入场增援数、战损比例和当前机枪兵缺弹比例。没有机枪兵时缺弹比例为 0。ownRepairCost 是窗口内本方维修支出。
-- `damageDealt, damageReceived, structureDamage`　窗口内对可见士兵及公开建筑造成的实际伤害、己方承伤、对敌建筑伤害，扣除溢出。enemyTowerNetDamage 与 enemyBaseNetDamage 为敌塔和基地的净耐久下降，可为负。estimatedRepairs 为建筑伤害减净损失，最低 0，不揭示敌方资金。
+- `casualties, reinforcements, attrition, supplyPressure`　窗口内己方阵亡数、入场增援数、战损比例和当前机枪兵缺弹比例。没有机枪兵时缺弹比例为 0。ownRebuildCost 是窗口内本方重建支出。
+- `damageDealt, damageReceived, structureDamage`　窗口内对可见士兵及公开建筑造成的实际伤害、己方承伤、对敌建筑伤害，扣除溢出。enemyTowerNetDamage 与 enemyBaseNetDamage 为敌塔和基地的净耐久下降，可为负。enemyRebuiltHP 为窗口内敌方完工机枪塔的总初始耐久，不揭示敌方资金。
 - `stalemateSeconds, siegeSeconds`　据点归属变化、任一塔倒下或双方建筑总耐久比上次进展基准再下降 damage 时，僵持时长清零。围攻秒数按窗口内有可射击机枪兵在敌基地 260 范围内执行攻基地或定点打建筑的秒样本计。
 - `fronts.TOP, fronts.MID, fronts.BOTTOM`　各路含 getFrontLine 字段及 allyPower、enemyPower、threats（接近己方基地的可见敌兵数）、progress 和 forceRatio。progress 正值表示己方向前，任一端没有己方士兵则为 null。报告和各路的 forceRatio 为己方战力除以可见敌方战力，分母为 0 时为 null，不能推断无人防守。
 - `setCommandGoal("夺点", "POSTS", 2, 25)`　每方同时一个目标。名称 1–32 字，最后的期限为相对本轮 1–300 整秒。新目标替换旧目标。POSTS 是持有据点数 1–3，TOWERS 是新增拆塔数 1–4，DAMAGE 是对敌方全部建筑的净伤害 1–10000。达标即结束，过期未达标才触发 onCommandStrategyFailed。
@@ -251,11 +256,12 @@ function onUnitDeployed(e) {
 - `机枪兵 GUNNER`　造价 11，训练 0.8 秒，耐久 160，移速 39，射程 164。携弹 48 发，每 0.8 秒一轮 6 连射，逐发消耗，间隔 2 帧，每发伤害 4。每发检查射界与射程。
 - `补给兵 SUPPLY`　造价 16，训练 1.2 秒，耐久 130，移速 55。只用手枪自卫，携弹 12 发，射程 76，每秒一发，伤害 7。另携 144 发机枪弹。两种枪都不能穿透掩体。
 - `工兵 ENGINEER`　造价 24，训练 1.6 秒，耐久 140，移速 48，视野 152。只有手枪，12 发，射程 76，每秒一发，伤害 7。十字圆点显示手枪弹量，弹尽自动回基地装填。
-- `协同维修`　工兵默认在家待修。距己方存活机枪塔或基地中心 64 内且无遮挡，每人每 0.2 秒修复 1 点耐久并消耗 1 资金。多人叠加，按实际修复量付费，资金不足暂停。满血不扣款，已摧毁的建筑不能复活。
+- `持续生产`　常规、加速补给、快速动员的每秒收入分别为 9 + 7 × 据点数、11 + 7 × 据点数、12 + 9 × 据点数。满产每秒平均消耗 13.33–15，快速动员为 18.33–20。零据点消耗储备，占一处可维持满产。每秒结算，订单预付，需另留排队和重建资金。
+- `原址重建`　基地和存活的机枪塔均不能维修。只有收到重建命令的工兵能在己方被毁塔址施工，距离不超过 64 且无遮挡。开工一次扣 150，余额不足等待。单人需 30 秒，人数翻倍耗时减半。无人施工时保留进度，复工免费。完工后原编号机枪塔满血满弹，被毁可再次重建，次数不限。
 - `弹药标记`　圆内填充高度代表剩余弹量，满弹为实心，耗尽为空心，开枪时短暂变亮。机枪兵显示自身弹药（蓝方青色，橙方橙色），补给兵显示可送出的机枪弹（蓝方绿色，橙方黄色）。悬停补给兵可另查手枪余弹。
 - `送弹`　机枪兵余弹不超过 24 时，补给兵会前往送弹。距离 48 以内且无遮挡时，每次最多转交 24 发，间隔至少 0.4 秒。绿色短线表示送弹。
 - `返程`　货物或手枪弹用完，补给兵自动回己方基地。弹尽的机枪兵寻找 185 内的补给兵，找不到或等待 4 秒仍未获补给则自行回基地。进入基地中心 96 以内连续装填 1.5 秒后补满并恢复任务。返程装填期间停火。据点不补弹。
-- `基地防御`　双方各有 4 座机枪塔。基地无武器，只要还有己方塔存活就免疫攻击，包括装弹期间。attack(ALL, BASE) 和直接点名基地时会先攻击守塔。最后一座塔被摧毁后基地才可受击。基地耐久标准局 2400，大规模局 4000。对基地伤害扣除护甲 1 后乘 min(1, 0.58 + 0.2 × 攻方据点数)，四舍五入。
+- `基地防御`　双方各有 4 座机枪塔。基地无武器，初始有守塔保护，装弹不影响保护。attack(ALL, BASE) 和直接点名基地时会先攻击守塔。四塔首次同时失守即永久解除保护，之后重建只恢复火力。基地耐久标准局 2400，大规模局 4000。对基地伤害扣除护甲 1 后乘 min(1, 0.58 + 0.2 × 攻方据点数)，四舍五入。
 - `机枪塔 FORT`　固定建筑，不可生产。标准局耐久 300，大规模 500。射程 202，受掩体阻挡，每 0.6 秒一轮 6 连射，每发伤害 6。弹匣 36 发，打空后停火 3 秒自动装弹，不消耗补给兵弹药。双方塔的位置、耐久、弹量和装弹状态公开。
 
 ### 编制与生产
@@ -264,9 +270,14 @@ function onUnitDeployed(e) {
 - `muster(ENGINEER, MID, floor(unitLimit / 30));`　顶层可选。写了 muster 就要声明全部开局兵力。兵种 GUNNER、SUPPLY、ENGINEER，路线 TOP、MID、BOTTOM。工兵始终可用，自主决定是否配备、配多少或仅在战时生产。
 - `开局公式`　人数可写正整数或基于 unitLimit 的算术、比较、三元表达式，支持 floor、ceil、round、min、max。公式结果须为非负整数，0 跳过。两种规模都会预检，声明总数最多 200。按公式保留预备名额。纯固定满编 120 人转大局按比例放大，其他不足上限的固定人数保留；超出本局人数或预算时按比例缩减，余数大的优先，同余数按声明顺序。
 - `produce(GUNNER, TOP) / produce(SUPPLY, MID) / produce(ENGINEER, BOTTOM)`　每方一座兵工厂，deploy 同义。每轮按指令顺序接受第一笔可执行的生产请求。先扣全款再占一个名额，要求 deployReady 且 funds >= quote(兵种).cost。每次仅训练队首，最多 4 单含在训者。资金或名额不足、队满时不扣费、不保留请求。
+- `economy（只读，每秒资金）`　baseIncome 是基础收入，perPost 是单点加成，postIncome = posts × perPost，income = baseIncome + postIncome，与全局 income 一致。incomeAfterLoss 表示再丢一处后的收入，零据点时保持基础值。
+- `economy.maxSpendPerSecond`　本图单厂连续生产最费钱兵种的平均每秒开销，已计入工期取整。balancePerSecond = income − maxSpendPerSecond，非负时 canSustain 为 true。单一兵种用 quote(type).costPerSecond。混合出兵用总造价除以总工期。
+- `economy.reserveSeconds`　满产赤字时为 funds / (−balancePerSecond)，否则为 null，比较前先检查。该估算不含已预付的 queueSeconds 秒训练、不含重建和取消。每秒到账、整单预扣，可能更早停工。不能用长期盈余代替 funds >= quote(type).cost 检查。
+- `economy.earned, economy.postEarned, economy.rebuildSpent`　累计总收入（含据点，不含开局预算）、其中的据点收入、累计重建支出。已付款订单和已开工项目都已扣款，不要二次扣除。
+- `onMatchIncomeChanged(e)`　开局在 onMatchStarted 读取 economy。收入改变后按最新 economy.canSustain 决定抢点或扩产，配合 onPostOwnerChanged 确定哪一路易手。若要留钱建塔，检查 site.destroyed && !site.paid，预留 site.cost。
 - `factory / queue`　只读。factory.busy、ready（空闲、有兵位且够买机枪兵）、orderId（空闲为 0）、type、lane、remaining、capacity（4）、freeSlots。queue 按先后列出 id、type、model、lane、cost、active、buildTime、remaining、refund。时间单位秒，等待订单显示完整工期。capacity 全局变量为剩余兵位，已扣队列人数。
 - `cancelProduction(queue[0].id)`　先判断 queue.length。等待中全退，在训退 floor(cost × 剩余帧 / 总工期帧)，立刻释放名额，下一单接替。编号仅本方有效，过期或重复取消无效。同一轮读取的是指令执行前快照，退款在执行时入账。
-- `兵工厂事件`　按需实现 onFactoryQueued、onFactoryStarted、onFactoryCompleted、onFactoryCancelled、onFactoryReady。出厂时 e.orderId 是订单号，e.id 是新兵编号。可在 onFactoryCompleted 或 onUnitDeployed 中调兵，避免重复命令。不写回调也会出厂，工兵默认自动维修。
+- `兵工厂事件`　按需实现 onFactoryQueued、onFactoryStarted、onFactoryCompleted、onFactoryCancelled、onFactoryReady。出厂时 e.orderId 是订单号，e.id 是新兵编号。可在 onFactoryCompleted 或 onUnitDeployed 中调兵，避免重复命令。不写回调也会出厂，工兵默认守卫基地，不主动花钱。
 - `quote(GUNNER) / quote(SUPPLY) / quote(ENGINEER)`　可读 cost,buildTime（本图实际秒数）,damage,hp,range,pace,vision,reloadTime,ammo 等。
 
 ### 命名分组与单兵控制
@@ -280,8 +291,9 @@ function onUnitDeployed(e) {
 
 ### 指挥与自主行动
 
-- `repair(ENGINEER, AUTO)`　可指定单兵 ID、组名、兵种或 ALL，只影响工兵。自动模式优先修受损基地，再找最近的受损塔。repair(id, BASE) 驻守基地，repair(ENGINEER, myTowers[0].id) 驻守指定塔，先检查塔是否存在。塔被毁后自动转修。
-- `维修调度`　出场默认自动维修。defend(ENGINEER, BASE) 也启用自动维修。其他移动或攻击任务会中断维修，可用 holdPosition(ENGINEER) 暂停支出，repair(ENGINEER) 恢复。可响应 onTowerDamaged、onBaseDamaged，检查 funds。己方士兵 repairId 为当前维修目标 ID 或 0。quote(ENGINEER) 提供 repairRange、repairRate（每秒）、repairCost（每点）。
+- `rebuild(ENGINEER, AUTO)`　首参为单兵 ID、组名、兵种或 ALL，仅工兵执行。AUTO 可省略，持续优先选择已付款的塔址，同等条件就近施工。指定塔址只执行一次，非己方或尚存的塔无效。例如 function onTowerDestroyed(e) { if (e.ally) rebuild(ENGINEER, e.id); }。
+- `重建调度`　其他移动命令或 holdPosition(ENGINEER) 中断施工，重发 rebuild 续建。新兵需单独下令。工兵的 rebuildId 是目标塔址 ID 或 0。quote(ENGINEER) 含 rebuildRange、rebuildCost、rebuildTime（单人工期秒数）。
+- `myTowerSites`　己方四个固定塔址快照。id、i、x、y、maxHp、destroyed、paid、workers、progress（0–1）、remaining（剩余单人工时秒数）、cost、range、seconds、count（累计完工次数）。施工中可攻击工兵，不能直接攻击塔址。
 - `attack(ALL, TOP, MID), defend(GUNNER, BASE)`　第一参为 ALL、兵种、组名或单兵 ID，第二参为路线、BASE 或 ENEMY。第三参可选，按出生路线筛选。attack 夺点后向敌方基地推进，defend 留守目标。BASE 分别指敌方和己方基地。
 - `advance(ALL,x,y), retreat(ALL)`　调往指定位置或撤回己方基地。命令持续生效，同一士兵的冲突按优先级处理。新兵需要重新下达分组命令。
 - `setStance(兵种或单位ID, 姿态, 可选原路线)`　也可对 ALL 使用。BALANCED 均衡，CAUTIOUS 提前找掩护，ASSAULT 优先推进，MANUAL 关闭自主调动。送弹范围内仍能交付，弹尽仍会补给。
@@ -290,7 +302,7 @@ function onUnitDeployed(e) {
 - `COVER、HIDDEN、PEEK`　依次为移向掩体、到达隐蔽位置、探出寻找射界，随后恢复原任务。己方单位 coverMode 表示偏好，coverPoint 表示该阶段的目标坐标，未执行掩护时为 null。onUnitCoverReached 和 onUnitPeekStarted 含 id、group、type、x、y，后者是开始探身，不保证已开火。
 - `findCover(unitOrId, threatOrId, radius)`　以己方士兵和可见敌兵或敌方机枪塔为参数，返回可直接到达且能遮挡该威胁的 {x,y,peek}，peek 为附近能射击的 {x,y}，补给兵不探身，peek 为 null。无合适位置或目标不可见则返回 null。半径默认 96，大于 0 且最多 160，每次消耗 3000 步。此查询不会下令或预留位置。
 - `己方单位反馈`　mission 当前命令名、missionTarget、missionY 分别为第二、第三参数或 null，returning 表示返程装填、stance 姿态、supplyId 正在服务的机枪兵 ID 或 0、action 上轮行动。
-- `action 可选值`　MARCH 执行调动、CAPTURE 争夺据点、GUARD 据点布防、ENGAGE 机枪压制、COVER 移向掩体、HIDDEN 隐蔽避火、PEEK 探身射击、FLANK 寻找射界、SIEGE 攻击基地、BREACH 拆除机枪塔、DIRECT 直接指挥、AMBUSH 隐蔽待命、ESCORT 随队补给、DELIVER 前送弹药、REFILL 接取弹药、RETURN 回撤取弹、LOAD 基地装填、PISTOL 手枪自卫、REPAIR 维修中、APPROACH 前往维修、WAIT_FUNDS 等待维修资金、STANDBY 驻守待修
+- `action 可选值`　MARCH 执行调动、CAPTURE 争夺据点、GUARD 据点布防、ENGAGE 机枪压制、COVER 移向掩体、HIDDEN 隐蔽避火、PEEK 探身射击、FLANK 寻找射界、SIEGE 攻击基地、BREACH 拆除机枪塔、DIRECT 直接指挥、AMBUSH 隐蔽待命、ESCORT 随队补给、DELIVER 前送弹药、REFILL 接取弹药、RETURN 回撤取弹、LOAD 基地装填、PISTOL 手枪自卫、REBUILD 重建机枪塔、APPROACH 前往塔址、WAIT_FUNDS 等待重建资金、STANDBY 驻守待建
 
 ### 只读战场数据 · 数值
 

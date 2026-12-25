@@ -62,12 +62,12 @@ try{
   const r=JSON.parse(await download('json'));
   assert.equal(r.teams[0].forces.find(u=>u.type==='ENGINEER').initial,4);
   assert.equal(r.teams[0].economy.available,r.teams[0].economy.remaining+r.teams[0].economy.spent);
-  assert.equal(r.apiVersion,3);
+  assert.equal(r.apiVersion,4);
   assert.ok(r.teams.every(t=>t.events.counts.onMatchStarted===1));
   assert.equal(r.teams[0].name,'先锋');
   const html=await download('html');
   assert.match(html,/Battle report/);
-  assert.match(html,/Repair cost/);
+  assert.match(html,/Rebuild cost/);
   assert.match(html,/Post-opening utilization/);
   assert.ok(html.includes(r.teams[0].economy.utilizationPct.toFixed(1)+'%'));
   await shot('report');

@@ -84,7 +84,7 @@ const Paint = (() => {
     }
     c.restore();
   }
-  function post(p,j,t) {
+  function post(p,j,t,rule) {
     const ink=colors[p.owner] || '#ceebff';
     c.save();c.translate(p.x,p.y);
     halo(0,0,85,ink+'33');ring(0,0,RTS.postRadius,ink+'65',1.5);
@@ -93,6 +93,11 @@ const Paint = (() => {
     if(p.capturer>=0) ring(0,0,RTS.postRadius,colors[p.capturer],5,-Math.PI/2,tau*p.progress-Math.PI/2);
     polygon([[-21,0],[-10,-18],[10,-18],[21,0],[10,18],[-10,18]],'#081927ac',ink,1.6);
     c.fillStyle=ink;c.font='bold 21px Menlo, monospace';c.textAlign='center';c.fillText('ABC'[j],0,7);
+    if(p.owner>=0){
+      c.font='bold 14px Menlo, monospace';
+      c.fillStyle='#081927dc';c.fillRect(-25,21,50,19);
+      c.fillStyle=ink;c.fillText('+'+rule.postIncome+'/s',0,35);
+    }
     c.restore();
   }
   function describe(frame,unit){
@@ -114,7 +119,7 @@ const Paint = (() => {
     }
     if((intel&&(unit.type==='SUPPLY'||unit.type==='ENGINEER'))||unit.type==='BASE'){
       c.save();c.setLineDash([3/scale,3/scale]);
-      ring(unit.x,unit.y,unit.type==='BASE'?96:spec.repairRange||48,'#8affc8',1.4/scale);c.restore();
+      ring(unit.x,unit.y,unit.type==='BASE'?96:spec.rebuildRange||48,'#8affc8',1.4/scale);c.restore();
     }
     const stance={BALANCED:'均衡',CAUTIOUS:'谨慎',ASSAULT:'强攻',MANUAL:'手动'};
     if(unit.type==='BASE')return {side:unit.i,title:'基地',hp:unit.hp+'/'+unit.maxHp,
@@ -133,7 +138,7 @@ const Paint = (() => {
     const weapon=supply||unit.type==='ENGINEER'?'手枪 · 单发':'机枪 · '+spec.burst+' 连射';
     const ammo=intel?' · 弹药 '+unit.ammo+'/'+spec.ammo+(supply?'\n携行机枪弹 '+unit.cargo+'/'+spec.cargo+' · 补给距离 48':''):'';
     return {side:unit.i,title:(unit.type==='SUPPLY'?'补给兵':unit.type==='GUNNER'?'机枪兵':spec.name||'基地')+' #'+unit.id,hp:unit.hp+'/'+unit.maxHp,
-      details:behavior+weapon+ammo+(unit.type==='ENGINEER'?'\n维修距离 64 · 每秒修复 5':''),range:'射程 '+spec.range+' · 每发 '+spec.damage+' · 间隔 '+Number(spec.reload.toFixed(2))+' 秒'};
+      details:behavior+weapon+ammo+(unit.type==='ENGINEER'?'\n重建距离 64 · 单人 30 秒':''),range:'射程 '+spec.range+' · 每发 '+spec.damage+' · 间隔 '+Number(spec.reload.toFixed(2))+' 秒'};
   }
 
   // Reuse small soft sprites for smoke and hot gases. Only a few lit particles
@@ -384,7 +389,7 @@ const Paint = (() => {
       }
       c.fill();c.restore();
     }
-    f.posts.forEach((p,j)=>post(p,j,t));
+    f.posts.forEach((p,j)=>post(p,j,t,rule));
     const tail=Math.min(30,Math.floor(ending*RTS.hz/1000));
     const recoil=new Map(),labels=new Map();
     for(let j=n;j>=Math.max(0,n-8);j--) for(const e of frames[j].events) {
@@ -393,6 +398,17 @@ const Paint = (() => {
       recoil.set(e.id,clamp(1-(n-j+tail)/period)**2);
     }
     for(const p of f.bases) if(visible(p,100)) { if(p.hp)Units.base(c,p);else ruins(p); }
+    for(const site of f.sites||[])if(visible(site,36)){
+      const {x,y,progress,i,workers}=site;
+      c.save();c.setLineDash([5,4]);ring(x,y,20,colors[i]+'99',2);c.setLineDash([]);
+      if(progress){
+        ring(x,y,20,workers?'#ffcf72':'#bbc7d0',4,-Math.PI/2,tau*progress-Math.PI/2);
+        c.textAlign='center';c.font='bold 13px Menlo, monospace';c.fillStyle='#fff';
+        c.fillText(Math.floor(progress*100)+'%',x,y+4);
+        if(zoom>=1.5)c.fillText('×'+workers,x,y+35);
+      }
+      c.restore();
+    }
     for(const p of f.forts||[]) if(visible(p,36))Units.draw(c,p,zoom,recoil.get(p.id)||0);
     for(const p of f.units) if(visible(p,24)) Units.draw(c,p,zoom,recoil.get(p.id)||0);
     let budget=zoom>=1.7?620:360;
@@ -400,11 +416,11 @@ const Paint = (() => {
       if(f.perspective!=null && e.i!==f.perspective && e.type!=='BASE' && !f.detected.has(e.id) &&
         !(e.kind==='impact'&&e.hits.some(h=>f.detected.has(h.id))))continue;
       const dt=n-j+tail, spec=weaponSpec(e.type),p=e.point;
-      if(e.kind==='repair'&&dt<6&&visible(p,70)){
+      if(e.kind==='build'&&(f.perspective==null||f.perspective===e.i)&&dt<6&&visible(p,70)){
         const q=point(p,e.end,dt/6);
         c.save();c.globalAlpha=.85-dt*.09;
-        stroke(p.x,p.y,e.end.x,e.end.y,'#b8ffcd',1/scale);
-        c.fillStyle='#ceffdc';c.fillRect(q.x-3,q.y-1,6,2);c.fillRect(q.x-1,q.y-3,2,6);c.restore();
+        stroke(p.x,p.y,e.end.x,e.end.y,'#ffd77d',1/scale);
+        c.fillStyle='#fff3a9';c.fillRect(q.x-2,q.y-2,4,4);c.restore();
       }else if(e.kind==='supply'&&dt<11&&visible(p,55)){
         const q=point(p,e.end,dt/10);
         c.save();c.globalAlpha=Math.min(1,(11-dt)/4);

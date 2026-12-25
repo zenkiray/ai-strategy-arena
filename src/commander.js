@@ -4,8 +4,8 @@ const Commander=(()=>{
   const dispatcher=typeof BattleEvents==='undefined'?require('./events.js'):BattleEvents;
   const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
   const constants='GUNNER SUPPLY ENGINEER FORT BASE ALL TOP MID BOTTOM ENEMY AUTO HOLD RETURN_FIRE LINE COLUMN WEDGE SPREAD BALANCED ASSAULT CAUTIOUS MANUAL PREFER OFF'.split(' ');
-  const sensors='time tick side seed funds income capacity deployReady baseHP enemyBaseHP units enemyUnits posts enemyPosts gunners enemyGunners carriers enemyCarriers engineers enemyEngineers lowAmmo emptyAmmo cargo returning frontX frontY enemyNearBase memory home enemyBase myTowers enemyTowers myUnits enemies objectives terrain queue factory contacts unitLimit'.split(' ');
-  const commands={createGroup:[2,3,4],setGroup:2,joinGroup:2,leaveGroup:1,disbandGroup:1,setStance:[2,3],deploy:2,produce:2,cancelProduction:1,attack:[2,3],defend:[2,3],retreat:1,advance:3,moveTo:3,attackUnit:2,holdPosition:1,follow:2,retreatUnit:1,setFormation:2,setFireMode:2,setCover:2,resupply:1,repair:[1,2],phase:1};
+  const sensors='time tick side seed funds income economy capacity deployReady baseHP enemyBaseHP units enemyUnits posts enemyPosts gunners enemyGunners carriers enemyCarriers engineers enemyEngineers lowAmmo emptyAmmo cargo returning frontX frontY enemyNearBase memory home enemyBase myTowers enemyTowers myUnits enemies objectives terrain myTowerSites queue factory contacts unitLimit'.split(' ');
+  const commands={createGroup:[2,3,4],setGroup:2,joinGroup:2,leaveGroup:1,disbandGroup:1,setStance:[2,3],deploy:2,produce:2,cancelProduction:1,attack:[2,3],defend:[2,3],retreat:1,advance:3,moveTo:3,attackUnit:2,holdPosition:1,follow:2,retreatUnit:1,setFormation:2,setFireMode:2,setCover:2,resupply:1,rebuild:[1,2],repair:[1,2],phase:1};
   const queries={...dispatcher.field.api,getStrategicReport:[0,1],group:1,findCover:[2,3],distance:2,nearest:2,clearLine:4,nextStep:4,quote:1,random:0,byId:1};
   const math='min max abs sqrt sin cos tan atan2 hypot floor ceil round pow sign log exp'.split(' ');
   const valueSet=new Set([...constants,...sensors,'undefined','PI']);
@@ -100,7 +100,9 @@ const Commander=(()=>{
     for(const n of ast.body){if(n.type==='EmptyStatement')continue;
       const l=n.loc.start.line;
       if(n.type==='FunctionDeclaration'){
-        if(n.async||n.generator||functions.has(n.id.name)||valueSet.has(n.id.name)||own(commands,n.id.name)||own(queries,n.id.name)||own(dispatcher.api,n.id.name))fail(l,'函数名称无效或重复');
+        // Before the site API, the built-in squad strategy used rebuild() for recruitment.
+        const legacyRoster=n.id.name==='rebuild'&&!n.params.length;
+        if(n.async||n.generator||functions.has(n.id.name)||valueSet.has(n.id.name)||(!legacyRoster&&own(commands,n.id.name))||own(queries,n.id.name)||own(dispatcher.api,n.id.name))fail(l,'函数名称无效或重复');
         functions.set(n.id.name,{n});continue;
       }
       const call=n.type==='ExpressionStatement'&&n.expression.type==='CallExpression'?n.expression:null;
@@ -122,7 +124,10 @@ const Commander=(()=>{
       }else steps.push(n);
     }
     const handlers=new Set();
+    let obsoleteRepair=false;
     for(const [key,{n}] of functions){
+      // Keep existing libraries readable. Retired repair calls never spend money.
+      if(key==='onCommandRepairPressure'){obsoleteRepair=true;continue;}
       if(key==='decide')fail(n.loc.start.line,'旧版 decide 已停用，请改写为事件函数');
       if(Object.hasOwn(dispatcher.catalog.byName,key)){
         if(n.params.length>1)fail(n.loc.start.line,'事件函数只接受一个事件对象');
@@ -226,6 +231,7 @@ const Commander=(()=>{
           if(n.optional||n.arguments.length>32)fail(l,'调用形式不受支持');
           const args=n.arguments.map(expr),values=c=>args.map(f=>f(c));
           let name=cal.name;
+          if(name==='repair')obsoleteRepair=true;
           if((name==='deploy'||name==='produce')&&n.arguments[0]?.name==='FORT')fail(l,'机枪塔不可生产');
           if(cal.type==='MemberExpression'&&!cal.computed){
             name=cal.property.name;
@@ -255,7 +261,7 @@ const Commander=(()=>{
             if(!arity(args.length,dispatcher.api[name]))fail(l,'参数数量不匹配 '+name);
             return c=>c.bus.call(c,name,values(c),l);
           }
-          if(functions.has(name))return c=>invoke(c,functions.get(name),values(c),l);
+          if(functions.has(name)&&(name!=='rebuild'||!args.length))return c=>invoke(c,functions.get(name),values(c),l);
           if(math.includes(name))return c=>{
             const v=values(c);
             if(!v.every(Number.isFinite))fail(l,'数学函数需要数字');
@@ -358,7 +364,7 @@ const Commander=(()=>{
       bus.dispatch(c,(name,event)=>invoke(c,functions.get(name),[event],functions.get(name).n.loc.start.line));
       return {orders:c.orders,ops,memory:checkpoint(env.memory)};
     }
-    return Object.assign(program,{v2:true,apiVersion:dispatcher.catalog.version,roster,handlers,createBus:()=>new dispatcher.Dispatch(program)});
+    return Object.assign(program,{v2:true,apiVersion:dispatcher.catalog.version,roster,handlers,obsoleteRepair,createBus:()=>new dispatcher.Dispatch(program)});
   }
   return {compile,constants,sensors,commands,queries,math,catalog:dispatcher.catalog,field:dispatcher.field};
 })();

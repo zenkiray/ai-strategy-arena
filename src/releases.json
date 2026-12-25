@@ -1,5 +1,19 @@
 [
   {
+    "version": "2.0.0",
+    "date": "2026-12-25",
+    "zh": [
+      "据点决定能否持续满产。常规、加速补给、快速动员每秒基础收入分别为 9、11、12，每个据点分别增加 7、7、9。观战显示每秒收入，战报单列据点收益。",
+      "基地和机枪塔取消维修。工兵可按 rebuild 命令反复重建被毁的己方机枪塔。每次开工花费 150，单人需 30 秒，多人协作加速。四塔同时失守后基地永久暴露。",
+      "策略 API v4 沿用原策略库。economy、quote(type).costPerSecond 和 onMatchIncomeChanged 公开满产收支与据点变化。新增 myTowerSites、施工事件及司令部重建预警。旧 repair 调用不再生效，请改用 rebuild。更新中英文策略指南和工兵示例。"
+    ],
+    "en": [
+      "One captured post sustains full production. Standard, boosted and rapid maps pay 9, 11 and 12 per second plus 7, 7 and 9 per post respectively. Spectators see live rates and reports itemize post earnings.",
+      "Repairs are disabled. Use rebuild to replace a destroyed friendly tower repeatedly. Each project costs 150 and takes 30 seconds with one engineer. Workers share the load. Once all four towers are down, the base stays exposed.",
+      "Strategy API v4 retains the strategy library. Read economy, quote(type).costPerSecond and onMatchIncomeChanged to manage resources. Added myTowerSites, construction events and a command alert for enemy rebuilds. Migrate inactive repair calls to rebuild. Updated both language guides and the engineer example."
+    ]
+  },
+  {
     "version": "1.1.0",
     "date": "2026-12-25",
     "zh": [

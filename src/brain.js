@@ -2,16 +2,16 @@
 const UnitAI=(()=>{
   const stateLabels=()=>({MARCH:'执行调动',CAPTURE:'争夺据点',GUARD:'据点布防',ENGAGE:'机枪压制',COVER:'移向掩体',HIDDEN:'隐蔽避火',PEEK:'探身射击',
     FLANK:'寻找射界',SIEGE:'攻击基地',BREACH:'拆除机枪塔',DIRECT:'直接指挥',AMBUSH:'隐蔽待命',ESCORT:'随队补给',
-    DELIVER:'前送弹药',REFILL:'接取弹药',RETURN:'回撤取弹',LOAD:'基地装填',PISTOL:'手枪自卫',REPAIR:'维修中',APPROACH:'前往维修',WAIT_FUNDS:'等待维修资金',STANDBY:'驻守待修'});
+    DELIVER:'前送弹药',REFILL:'接取弹药',RETURN:'回撤取弹',LOAD:'基地装填',PISTOL:'手枪自卫',REBUILD:'重建机枪塔',APPROACH:'前往塔址',WAIT_FUNDS:'等待重建资金',STANDBY:'驻守待建'});
   const states=stateLabels();
   const actions=Object.keys(states),stances=['BALANCED','ASSAULT','CAUTIOUS','MANUAL'];
-  const taskLabels=()=>['待命','进攻 A','进攻 B','进攻 C','攻击基地','追击敌军','防守 A','防守 B','防守 C','守卫基地','拦截敌军','集结','撤退','移动','定点攻击','原地守卫','跟随','撤退','补给','维修'];
+  const taskLabels=()=>['待命','进攻 A','进攻 B','进攻 C','攻击基地','追击敌军','防守 A','防守 B','防守 C','守卫基地','拦截敌军','集结','撤退','移动','定点攻击','原地守卫','跟随','撤退','补给','重建'];
   const tasks=taskLabels();
   function refreshLanguage(){
     Object.assign(states,stateLabels());
     tasks.splice(0,tasks.length,...taskLabels());
   }
-  const verbs=['advance','retreat','moveTo','attackUnit','holdPosition','follow','retreatUnit','resupply','repair'];
+  const verbs=['advance','retreat','moveTo','attackUnit','holdPosition','follow','retreatUnit','resupply','rebuild'];
   const sq=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
   const sign=u=>u.i?-1:1;
   const automatic=u=>u.stance!=='MANUAL'&&['attack','defend','advance'].includes(u.order.name);
@@ -237,39 +237,20 @@ const UnitAI=(()=>{
     }
   }
   function engineer(s,u){
-    const {name,args}=u.order,home=s.bases[u.i],ai=u.ai;
-    ai.repair=null;
-    if(ai.home||!u.ammo||name==='resupply'&&u.ammo<u.spec.ammo)return depot(s,u);
+    const {ai,order}=u,construction=BattleOps.construction;
+    ai.site=null;
+    if(ai.home||!u.ammo||order.name==='resupply'&&u.ammo<u.spec.ammo)return depot(s,u);
     u.action=u.preferred?'PISTOL':'DIRECT';
-    if(name!=='repair'&&!(name==='defend'&&args[1]==='BASE'))return;
-    const aim=name==='repair'?args[1]:'AUTO';
-    let target=aim==='BASE'?home:s.identities.get(aim);
-    if(!target||target.hp<=0){
-      target=null;
-      if(home.hp>0&&home.hp<home.maxHp)target=home;
-      else for(const f of s.forts){
-        if(f.i!==u.i||f.hp<=0||f.hp>=f.maxHp)continue;
-        if(!target||sq(u,f)<sq(u,target))target=f;
-      }
-    }
-    if(!target){if(!u.preferred)u.action='STANDBY';return;}
-    ai.repair=target;
-    if(sq(u,target)>u.spec.repairRange**2||!Geo.clear(s.map,u,target)){
-      goto(u,target.x,target.y);u.action='APPROACH';
+    if(order.name!=='rebuild')return;
+    const site=construction.target(s,u);
+    if(!site){if(!u.preferred)u.action='STANDBY';return;}
+    ai.site=site;
+    if(!construction.inReach(s,u,site)){
+      goto(u,site.x,site.y);u.action='APPROACH';
     }else{
       goto(u,u.x,u.y);
-      u.action=target.hp>=target.maxHp?'STANDBY':s.players[u.i].funds<u.spec.repairCost?'WAIT_FUNDS':'REPAIR';
+      u.action=!site.work&&s.players[u.i].funds<construction.cost?'WAIT_FUNDS':'REBUILD';
     }
-  }
-  // Settle each point after combat. Later workers cannot spend on a full or dead structure.
-  function repair(s,u){
-    const t=u.ai.repair,p=s.players[u.i],{repairCost,repairRange}=u.spec;
-    if(!t||u.ai.home||!u.ammo||t.i!==u.i||t.hp<=0||t.hp>=t.maxHp||p.funds<repairCost||
-       sq(u,t)>repairRange**2||!Geo.clear(s.map,u,t))return;
-    t.hp++;
-    p.funds-=repairCost;p.stats.spent+=repairCost;p.metrics.repairCost+=repairCost;
-    if(t.type==='BASE')p.metrics.baseRepaired++;else p.metrics.towerRepaired++;
-    s.events.push({kind:'repair',type:u.type,id:u.id,i:u.i,to:t.id,amount:1,point:{x:u.x,y:u.y},end:{x:t.x,y:t.y}});
   }
   function gunner(s,u,g){
     const ai=u.ai;
@@ -347,7 +328,6 @@ const UnitAI=(()=>{
     }
     if(s.tick%BattleOps.period)return;
     for(const u of s.units){
-      if(u.type==='ENGINEER'){repair(s,u);continue;}
       if(u.type!=='SUPPLY'||!u.cargo||!u.ammo||u.ai.home||u.ai.nextDrop>s.tick)continue;
       let target=null,best=Infinity;
       for(const a of guns[u.i]){

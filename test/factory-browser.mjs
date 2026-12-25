@@ -28,7 +28,7 @@ try{
       if(e.name==="second")produce(SUPPLY,MID);
       else {cancelProduction(queue[1].id);produce(GUNNER,BOTTOM)}
     }
-    function onFactoryCompleted(e){if(e.type===ENGINEER)repair(e.id,AUTO)}
+    function onFactoryCompleted(e){if(e.type===ENGINEER)rebuild(e.id,AUTO)}
     function onFactoryCancelled(e){note("refund "+e.refund)}`;
   await p.setInputFiles('.upload.p0 input[type=file]',{name:'factory.js',mimeType:'text/javascript',buffer:Buffer.from(source)});
   await p.waitForSelector('.p0 .planInfo');
@@ -46,6 +46,7 @@ try{
   assert.deepEqual(await ids(),picks);
   await p.click('#launch');
   await p.waitForFunction(()=>document.querySelector('#info0').dataset.factory?.includes('工兵'));
+  assert.match(await p.getAttribute('#info0','data-factory'),/资金 \d+ \(\+\d+\/s\)/);
   await p.waitForFunction(()=>new Set(window.shots).size===3);
   await p.waitForFunction(()=>document.querySelector('#clock').textContent>='00:06');
   const shots=await p.evaluate(()=>window.shots);

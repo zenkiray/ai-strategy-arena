@@ -266,73 +266,91 @@ test('dense fields allow 200 soldiers in a single lane without overlap or a spaw
   }
 });
 
-function repairSquad(size=2,orders='repair(ENGINEER,AUTO);'){
-  const s=battle(`muster(ENGINEER,MID,${size}); function onMatchStarted(){${orders}}`);
+function builders(size=2,orders='rebuild(ENGINEER,AUTO);',handlers=''){
+  const s=battle(`muster(ENGINEER,MID,${size}); function onMatchStarted(){${orders}}${handlers}`);
   const crew=s.units.filter(u=>u.i===0),p=s.players[0],tower=s.forts[0],base=s.bases[0];
   function place(target){
     crew.forEach((u,j)=>{u.x=target.x+20;u.y=target.y+j*14;u.waypoint=null;});
   }
   return {s,p,crew,tower,base,place};
 }
-test('engineers cooperate, charge only actual tower HP, and resume with new funds',()=>{
-  const {s,p,crew,tower,place}=repairSquad();
-  place(tower);tower.hp-=20;
-  const funds=p.funds;
-  run(s,6);
-  assert.equal(tower.hp,tower.maxHp-18);
-  assert.equal(p.funds,funds-2);
-  assert.equal(s.events.filter(e=>e.kind==='repair').length,2);
-  assert.ok(crew.every(u=>u.action==='REPAIR'));
-  assert.equal(RTS.sense(s,0).engineers,2);
-  assert.equal(RTS.sense(s,0).carriers,0);
-  assert.equal(RTS.sense(s,1).enemyEngineers,0);
-  p.funds=1;run(s,6);
-  assert.equal(p.funds,0);assert.equal(p.metrics.towerRepaired,3);
-  run(s,6);assert.equal(p.metrics.towerRepaired,3);
-  assert.ok(crew.every(u=>u.action==='WAIT_FUNDS'));
-  p.funds=10;tower.hp=tower.maxHp-1;run(s,6);
-  assert.equal(p.funds,9);assert.equal(tower.hp,tower.maxHp);
-  assert.equal(p.metrics.repairCost,4);
-  run(s,6);assert.equal(p.metrics.repairCost,4);
+function demolish(s,...targets){
+  for(const target of targets){
+    target.hp=1;
+    s.shells.push({type:'GUNNER',spec:BattleOps.book.GUNNER,i:1,at:s.tick+1,target,end:{x:target.x,y:target.y}});
+  }
+  run(s,1);
+  for(const target of targets)assert.ok(!s.forts.includes(target));
+}
+test('neither bases nor standing towers accept repairs or incur costs',()=>{
+  for(const order of ['repair(ENGINEER,AUTO);','rebuild(ENGINEER,AUTO);','rebuild(ENGINEER,myTowers[0].id);']){
+    const {s,p,base,tower,place}=builders(2,order);
+    base.hp-=40;tower.hp-=30;
+    place(base);run(s,30);place(tower);run(s,30);
+    assert.equal(base.hp,base.maxHp-40);
+    assert.equal(tower.hp,tower.maxHp-30);
+    assert.equal(p.stats.spent,48);
+  }
+  const {s,p,tower,place}=builders(1,'holdPosition(ENGINEER);rebuild(ENGINEER,enemyTowers[0].id);');
+  place(tower);demolish(s,tower);run(s,60);
+  assert.equal(p.metrics.rebuildCost,0);
 });
-test('base repair scales per living engineer and a destroyed structure stays down',()=>{
+test('each living engineer adds one work tick, with one payment per site and no overdraft',()=>{
   for(const size of [1,3]){
-    const {s,p,base,place,tower}=repairSquad(size);
-    place(base);base.hp-=60;tower.hp-=20;
-    run(s,30);
-    assert.equal(p.metrics.baseRepaired,5*size);
-    assert.equal(base.hp,base.maxHp-60+5*size);
-    assert.equal(p.metrics.towerRepaired,0);
-    base.hp=0; s.tick=35; run(s,1);
-    assert.equal(base.hp,0);assert.equal(s.winner,1);
+    const {s,p,crew,place,tower}=builders(size,'rebuild(ENGINEER,AUTO);at("sample",3);',`
+      function onTimerFired(){
+        memory.progress=myTowerSites[0].progress;
+        memory.workers=myTowerSites[0].workers;
+        memory.id=myUnits[0].rebuildId;
+      }`);
+    place(tower);p.funds=145;
+    demolish(s,tower);run(s,28);
+    assert.equal(p.metrics.rebuildCost,0);
+    run(s,1);assert.equal(p.funds,4);
+    run(s,59);
+    assert.equal(p.sites[0].work,60*size);
+    assert.equal(p.metrics.rebuildCost,150);
+    run(s,2);
+    assert.equal(p.memory.progress,61*size/900);
+    assert.equal(p.memory.workers,size);
+    assert.equal(p.memory.id,tower.id);
+    assert.equal(crew[0].spec.ammo,12);
+    assert.equal(crew[0].spec.damage,7);
   }
 });
-test('engineers move to a specified tower, respect a pause, and cannot repair enemies',()=>{
-  const {s,p,tower,crew}=repairSquad(1,'repair(ENGINEER,myTowers[0].id);');
-  tower.hp-=30;
-  run(s,6);assert.equal(p.metrics.repairCost,0);
-  assert.equal(crew[0].action,'APPROACH');
-  run(s,360);assert.ok(p.metrics.towerRepaired>0);
-  const other=repairSquad(1,'holdPosition(ENGINEER); repair(ENGINEER,enemyTowers[0].id);');
-  other.place(other.tower);other.tower.hp-=15;other.s.forts[1].hp-=15;
-  run(other.s,60);assert.equal(other.p.metrics.repairCost,0);
-  assert.equal(other.crew[0].order.name,'holdPosition');
+test('destroyed site ID, group rebuild order, pause, resume and completion events agree with the report',()=>{
+  const {s,p,tower,place}=builders(2,'createGroup("crew",2,ENGINEER);produce(ENGINEER,MID);',`
+    function onTowerDestroyed(e){if(e.ally) rebuild("crew",e.id)}
+    function onTowerRebuildStarted(e){memory.start=e.workers;holdPosition("crew")}
+    function onTowerRebuildPaused(e){memory.paused=e.progress;rebuild("crew",e.id)}
+    function onTowerRebuildResumed(e){memory.resume=e.progress}
+    function onTowerRebuilt(e){memory.id=e.id;memory.cost=quote(ENGINEER).rebuildCost}
+  `);
+  const opening=RTS.frame(s);place(tower);demolish(s,tower);run(s,600);
+  assert.equal(p.memory.start,2);
+  assert.ok(p.memory.paused>0);
+  assert.equal(p.memory.resume,p.memory.paused);
+  assert.equal(p.memory.id,tower.id);assert.equal(p.memory.cost,150);
+  assert.equal(p.metrics.towersRebuilt,1);
+  assert.equal(s.players[1].stats.enemyRebuiltHP,300);
+  const r=BattleReport.build({state:s,seed:729,frames:[opening,RTS.frame(s)]});
+  const {economy,stats}=r.teams[0];
+  assert.equal(economy.rebuilding,150);assert.equal(economy.reinforcements,24);
+  assert.equal(stats['总支出'],48+24+150);assert.equal(economy.remaining,p.funds);
+  assert.match(BattleReport.html(r),/重建开销/);
 });
-test('engineer pistol, repair accounting, queued spending and report totals agree',()=>{
-  const {s,p,tower,place,crew}=repairSquad(2,'createGroup("crew",2,ENGINEER);repair("crew",AUTO);deploy(ENGINEER,MID);');
-  const opening=RTS.frame(s);place(tower);tower.hp-=20;
-  run(s,6);
-  assert.equal(crew[0].spec.ammo,12);assert.equal(crew[0].spec.damage,7);
-  assert.equal(crew[0].spec.burst,undefined);
-  const report=BattleReport.build({state:s,seed:729,frames:[opening,RTS.frame(s)]});
-  const {economy,stats}=report.teams[0];
-  assert.equal(p.queue.length,1);
-  assert.deepEqual(economy,{available:1500,spent:74,remaining:1426,reinforcements:24,repairs:2,
-    utilizationPct:4.9,afterOpening:1452,afterOpeningSpent:26,afterOpeningPct:1.8});
-  assert.equal(stats['维修开销'],2);assert.equal(stats['机枪塔修复耐久'],2);
-  assert.equal(stats['开局配兵开销']+stats['增援开销']+stats['维修开销'],stats['总支出']);
-  const html=BattleReport.html(report);
-  assert.match(html,/经济利用率/);assert.match(html,/4\.9%/);assert.match(html,/1\.8%/);
-  assert.equal(BattleReport.economy(1500,{spent:1500,income:0,initialCost:1500}).afterOpeningPct,null);
-  run(s,60);assert.equal(RTS.sense(s,0).engineers,3);
+test('repeatable full replacements do not re-shield an exposed base',()=>{
+  const {s,p,tower,place,base}=builders(3,'','function onTowerDestroyed(e){if(e.id===10001)rebuild(ENGINEER,e.id)}');
+  place(tower);demolish(s,...s.forts.filter(f=>!f.i));
+  let old=tower;
+  for(let n=1;n<=3;n++){
+    if(n>1)demolish(s,old);
+    run(s,400);
+    const rebuilt=s.forts.find(f=>f.id===tower.id);
+    assert.ok(rebuilt&&rebuilt!==old);
+    assert.equal(rebuilt.hp,tower.maxHp);assert.equal(rebuilt.ammo,36);
+    assert.equal(base.protected,false);assert.equal(p.metrics.rebuildCost,n*150);
+    assert.equal(p.sites[0].count,n);old=rebuilt;
+  }
+  demolish(s,base);assert.equal(s.winner,1);
 });

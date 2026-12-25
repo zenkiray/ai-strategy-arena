@@ -266,7 +266,7 @@
       <div class="muted">${r.game==='rts'?'双方基地剩余耐久　/　':''}${game.title} v${r.gameVersion}　/　${room.rule.name}　/　地图种子 ${seedText(room.seed)}　/　行为种子 ${r.behaviorSeed}</div>
       <div class="chainSummary">${r.teams.map((v,i)=>`<span class="a${i}">${Object.values(v.events.counts).reduce((n,k)=>n+k,0)} 次响应 · ${v.events.stopped} 次中止</span>`).join('<b>事件调度</b>')}</div>
       <table>${game.report.economyRows(r.teams)}</table>
-      <small class="fundNote">已用资金 / 可用资金。开局后只算增援与维修，分母扣除开局配兵费用。</small>
+      <small class="fundNote">已用资金 / 可用资金。开局后只算增援与重建，分母扣除开局配兵费用。</small>
       <table>${stats}</table>
       <div class="insights">${r.teams.map((v,i)=>`<p>${teamName(i)}${esc(v.advice[0]||'查看详细战报以分析策略。')}</p>`).join('')}</div>
       <small>导出包含事件决策链、对局时间线、双方统计与指令行号，不含策略源码。</small>`,
@@ -576,7 +576,7 @@
         controls();return lobby();
       }
       results.push({seed,behaviorSeed,rule:s.rule.extra,blue:order[0],winner:s.winner<0?-1:order[s.winner],seconds:+(s.tick/RTS.hz).toFixed(2),
-        players:order.map(j=>({hp:s.bases[j].hp,economy:game.report.economy(s.rule.budget,s.players[j].stats,s.players[j].metrics.repairCost),funds:s.players[j].funds,...s.players[j].stats,...s.players[j].metrics}))});
+        players:order.map(j=>({hp:s.bases[j].hp,economy:game.report.economy(s.rule.budget,s.players[j].stats,s.players[j].metrics.rebuildCost),funds:s.players[j].funds,...s.players[j].stats,...s.players[j].metrics}))});
     }
     const wins=sides.map(i=>results.filter(r=>r.winner===i).length);
     const data={gameVersion:GameVersion,apiVersion:EventCatalog.version,teams:teams.slice(),strategies:files.map(f=>f.name),files:files.map(f=>f.file),limit:room.unitLimit,wins,draws:6-wins[0]-wins[1],results};
@@ -594,7 +594,7 @@
     if(!game.camera||i<0)return frame;
     const seen=u=>u.i===i||u.spotted;
     const units=frame.units.filter(seen),forts=frame.forts.filter(seen);
-    return {...frame,units,forts,perspective:i,detected:new Set([...units,...forts,...frame.bases].map(u=>u.id))};
+    return {...frame,units,forts,sites:frame.sites.filter(site=>site.i===i),perspective:i,detected:new Set([...units,...forts,...frame.bases].map(u=>u.id))};
   }
   $('showActions').onclick=()=>{
     pinned=null;pointer=null;const b=$('showActions');b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));dirty=true;

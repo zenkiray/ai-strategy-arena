@@ -1,34 +1,37 @@
-# AI Strategy Arena · Command Front · API v3
+# AI Strategy Arena · Command Front · API v4
 
-Game v1.1.0
+Game v2.0.0
 
 Write a complete legal strategy for one side in the restricted JavaScript dialect below. It must work on either side. Deliver a downloadable UTF-8 file named `ai-strategy-arena-rts-200-0729-strategy.js`.
 ## Match 0729 · Three lanes · Standard
 
 Capture a post by holding it alone for one second. Each post gives 1 points every 2 seconds. Each kill gives 4 points. Score does not decide the winner.
-Earn 6 credits per second plus 1 per owned post. Training is sequential.
+Earn 9 credits per second plus 7 per owned post. Training is sequential.
+On this map, holding 0 / 1 / 2 / 3 posts earns 9 / 16 / 23 / 30 credits per second. Peak sustained production costs 15 per second. Holding one post covers production. Additional posts fund rebuilding.
+Plan the first capture, defense of the last post and recovery after losing it. Check economy.canSustain and income - quote(type).costPerSecond. Recheck ownership in onMatchIncomeChanged. Check deployReady and cash before ordering and reserve funds for planned rebuilds.
 Destroy the enemy base to win. No time limit. Simultaneous destruction is a draw.
 Large game. Each side has 2,500 credits and 200 slots. Default roster is 180 gunners and 20 suppliers.
 Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=720 and y=182,405,628 respectively. Radius 80. Contested capture resets progress. The owner earns income until ownership changes. No friendly fire.
 
 ## Design and validation
 
-1. Use unitLimit for both sizes. Decide how many engineers to muster or produce. Manage the factory queue, supply and repair costs. No template or switch required. Verify opening costs and slots including suppliers. Never rely on score to win.
+1. Use unitLimit for both sizes. Decide how many engineers to muster or produce. Manage the factory queue, post income, supply and rebuilding costs. No template or switch required. Verify opening costs and slots including suppliers. Never rely on score to win.
 2. Set initial missions in onMatchStarted. Only subscribe to events you use. Prefer group orders, reserve management and staged attacks. Units already handle targeting and supply.
 3. Recheck current visibility before reacting. Use memory for phases and cooldowns. Plan for empty ammo, lost contacts, an exposed base, reinforcements, resuming after defense and breaking stalemates.
 4. Use only the API below. Check event names, arities, argument types, null results, resource costs and per-round budgets. No direct handler calls. Timers and signals use e.name. Do not repeat full-map queries inside per-unit callbacks.
 
-### Event API v3 · 68 system events plus signals
+### Event API v4 · 73 system events plus signals
 
 - `function onMatchStarted() { attack(ALL, MID); }` — Declare only the handlers you need, each with zero or one parameter. Names are case sensitive. Do not call handlers yourself. Use helper functions or emit.
 - `Common fields` — kind: string, domain: string, time: number, deliveredAt: number, chainId: number, depth: number. kind is the handler name. domain is the subject, such as Unit. time is detection time, deliveredAt is current match time, both in seconds. chainId is per side and depth begins at zero. Only additional fields are listed below.
 - `Timing` — Due events and signals run in insertion order before timers. All callbacks share this round’s memory. Orders commit after callbacks. Check current snapshots before acting on historical events. Ending a match clears the queue. In onMatchEnded use note only.
 - `Payloads` — id is numeric. group is empty for unassigned units. Group size includes suppliers. ratio = lowAmmo / gunners or 0 with no gunners. ally means friendly. For posts, owner, capturer and previous are 1 friendly, 0 none or −1 enemy. progress runs from 0 to 1.
 
-### Match · Match (4)
+### Match · Match (5)
 
 - `onMatchStarted(e)` — Opening · Immediate. Runs once at time zero. Opening troops are in myUnits and do not produce deployment callbacks. Fields · none
 - `onMatchPhaseChanged(e)` — Phase change · 0.2 s. Your phase label changed. name is the new phase. Fields · name: string
+- `onMatchIncomeChanged(e)` — Income changed · 0.2 s. Fires once when your income rate changes. previous and income are the old and new rates, posts is the new count and canSustain indicates sustainable full production. Fields · previous: number, income: number, posts: number, canSustain: boolean
 - `onMatchFundsReached(e)` — Funds available · 0.2 s. First sample at or above the watchFunds threshold, then on upward crossings. Fields · funds: number
 - `onMatchEnded(e)` — Match over · Immediate. Base destroyed. result is 1 for a win, 0 for a draw or −1 for a loss. Manual stops do not count. Fields · result: number
 
@@ -53,7 +56,7 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 - `onCommandAttritionHigh(e)` — High attrition · 0.6 s. Losses divided by initial strength plus arrivals in this window reach attrition. Fields · ratio: number, casualties: number, window: number
 - `onCommandSupplyCrisis(e)` — Supply crisis · 0.6 s. The fraction of low-ammo gunners reaches supply. Fields · ratio: number
 - `onCommandSiegeIneffective(e)` — Ineffective siege · 0.6 s. Damage reaches the threshold or a siege lasts at least half the window, yet net HP loss falls short. Fields · dealt: number, net: number, window: number
-- `onCommandRepairPressure(e)` — Repair pressure · 0.6 s. Building damage reaches damage and estimated recovery covers at least repairRatio of that damage. Fields · dealt: number, net: number, window: number, estimatedRepairs: number
+- `onCommandRebuildPressure(e)` — Rebuild pressure · 0.6 s. Building damage reaches damage and enemy rebuilt HP covers at least rebuildRatio of that damage. Fields · dealt: number, net: number, window: number, enemyRebuiltHP: number
 - `onCommandDefenseWeak(e)` — Weak defense · 0.6 s. At least minForce visible enemies in the lane within 360 horizontal units of home. Enemy lane power exceeds allied power times advantage. Fields · lane: string, allies: number, enemies: number
 - `onCommandOpportunity(e)` — Local opportunity · 0.6 s. At least minForce allies with a lane ratio at or above advantage. No inferred safety without visible enemy firepower. Fields · lane: string, allies: number, enemies: number, ratio: number
 - `onCommandStrategyFailed(e)` — Missed objective · 0.6 s. The goal never reached target by its deadline. actual is the value at expiry. Replacing or canceling a goal invalidates pending notices. Fields · name: string, metric: string, lane: string, target: number, actual: number
@@ -95,12 +98,16 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 - `onBaseDamaged(e)` — Base hit · 0.6 s. Total hits on your base this round. Fields · id: number, ally: boolean, count: number, damage: number
 - `onBaseHealthLow(e)` — Critical base HP · 0.6 s. Your base reached 30% HP or less. Fields · id: number, ally: boolean
 
-### Towers · Tower (4)
+### Towers · Tower (8)
 
 - `onTowerDamaged(e)` — Tower hit · 0.6 s. Hits and damage to one friendly tower in a round. Fields · id: number, ally: boolean, count: number, damage: number
 - `onTowerReloadStarted(e)` — Tower reloading · 0.6 s. Magazine empty. The tower cannot fire while reloading. Fields · id: number, ally: boolean
 - `onTowerReloaded(e)` — Tower ready · 0.6 s. Reload complete. Fields · id: number, ally: boolean
-- `onTowerDestroyed(e)` — Tower destroyed · 0.6 s. The tower disappeared from the active roster. Fields · id: number, ally: boolean
+- `onTowerDestroyed(e)` — Tower destroyed · 0.6 s. This tower left the active roster. Use e.id to rebuild a friendly tower on its original site. Fields · id: number, ally: boolean
+- `onTowerRebuildStarted(e)` — Construction started · 0.6 s. Your side paid once. workers counts the engineers on site. Fields · id: number, ally: boolean, workers: number
+- `onTowerRebuildPaused(e)` — Construction paused · 0.6 s. No friendly workers remain active. progress is retained (0–1). Fields · id: number, ally: boolean, progress: number
+- `onTowerRebuildResumed(e)` — Construction resumed · 0.6 s. Friendly workers returned to a paid site. Fields · id: number, ally: boolean, workers: number, progress: number
+- `onTowerRebuilt(e)` — Tower rebuilt · 0.6 s. A tower on either side has returned with its original ID, full HP and a full magazine. Fields · id: number, ally: boolean
 
 ### Contacts · Enemy (4)
 
@@ -145,13 +152,13 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 - `advantage` — Default 1.5, range 1.1–10, decimals allowed
 - `attrition` — Default 0.35, range 0.01–1, decimals allowed
 - `supply` — Default 0.5, range 0.01–1, decimals allowed
-- `repairRatio` — Default 0.5, range 0.01–1, decimals allowed
+- `rebuildRatio` — Default 0.5, range 0.01–1, decimals allowed
 - `Schedule` — onCommandReview runs every interval seconds. Other regular alerts are detected then and delivered 0.6 s later. Persistent alerts repeat after cooldown per kind and lane. Advantage changes fire on crossings. Army depletion and goal expiry are checked every 0.2 s independently.
-- `Thresholds` — minForce is a headcount, advantage a power multiplier, advance a distance and damage a structure HP threshold. stalemate and idleSeconds are durations. attrition, supply and repairRatio are fractions. Front movement, attrition, siege and repair alerts need a full window.
+- `Thresholds` — minForce is a headcount, advantage a power multiplier, advance a distance and damage a structure HP threshold. stalemate and idleSeconds are durations. attrition, supply and rebuildRatio are fractions. Front movement, attrition, siege and rebuild alerts need a full window.
 - `getStrategicReport(30)` — Read-only latest whole-second sample. Optional integer 1–60 seconds, default window. time is the sample time. window is the actual span and starts at zero. Each read costs 120 operations.
 - `units, enemyUnits, posts, funds` — Friendly soldiers, visible opponents, held posts and balance. economicUtilization is total spent / (initial budget + income), from 0 to 1. idleFunds is the balance when deployReady and at least the configured threshold, otherwise 0. idleSeconds counts continuous eligible seconds without ordering.
-- `casualties, reinforcements, attrition, supplyPressure` — Friendly losses, arrivals and loss fraction in the window, plus current low-ammo gunner fraction (0 without gunners). ownRepairCost is repair spending in the window.
-- `damageDealt, damageReceived, structureDamage` — Damage to visible soldiers and public buildings, friendly damage received and damage to enemy buildings during the window, excluding overkill. enemyTowerNetDamage and enemyBaseNetDamage are net HP decreases and can be negative. estimatedRepairs subtracts net loss from building damage, floored at 0. Enemy funds stay private.
+- `casualties, reinforcements, attrition, supplyPressure` — Friendly losses, arrivals and loss fraction in the window, plus current low-ammo gunner fraction (0 without gunners). ownRebuildCost is reconstruction spending in the window.
+- `damageDealt, damageReceived, structureDamage` — Damage to visible soldiers and public buildings, friendly damage received and damage to enemy buildings during the window, excluding overkill. enemyTowerNetDamage and enemyBaseNetDamage are net HP decreases and can be negative. enemyRebuiltHP sums the full HP of enemy towers rebuilt in the window. Enemy funds stay private.
 - `stalemateSeconds, siegeSeconds` — Stalemate resets on post ownership change, tower destruction or a further combined structure HP drop of damage since last progress. Siege seconds count samples with an armed gunner ordered to attack the base or a building within 260 of the enemy base.
 - `fronts.TOP, fronts.MID, fronts.BOTTOM` — Each lane adds allyPower, enemyPower, threats (visible enemies near home), progress and forceRatio to getFrontLine fields. Positive progress means advancing on either side. Missing friendly troops at either endpoint yield null. Overall and lane forceRatio divide friendly by visible enemy power. A zero denominator yields null, never proof of safety.
 - `setCommandGoal("Capture", "POSTS", 2, 25)` — One active goal per side. A new goal replaces it. Name 1–32 characters, deadline 1–300 whole seconds from now. POSTS means posts held (1–3), TOWERS means additional towers destroyed (1–4), DAMAGE means net HP lost across enemy buildings (1–10000). First success clears the goal. Only a missed deadline triggers onCommandStrategyFailed.
@@ -173,11 +180,12 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 - `Gunner · GUNNER` — Cost 11, training 0.8 s, HP 160, speed 39, range 164, sight 212. Carries 48 rounds. Six shots per 0.8 s burst, two ticks apart, 4 damage each. Range and line of sight are checked for every shot.
 - `Supplier · SUPPLY` — Cost 16, training 1.2 s, HP 130, speed 55, sight 152. Pistol range 76, 12 rounds, 7 damage once per second. Carries 144 separate MG rounds. Neither weapon shoots through cover.
 - `Engineer · ENGINEER` — Cost 24, training 1.6 s, HP 140, speed 48, sight 152. Pistol only, range 76, 12 rounds, 7 damage once per second. Crossed dots show pistol ammo. Return to base when empty.
-- `Repairs` — Each engineer within 64 of a living allied tower or base with clear line of sight restores 1 HP every 0.2 s for 1 credit. Workers stack. No spending at full HP. Work pauses without funds. Destroyed buildings stay destroyed.
+- `Continuous production` — Income per second is 9 + 7 per post on standard maps, 11 + 7 per post with boosted income and 12 + 9 per post with rapid training. Full production averages 13.33–15 credits/s or 18.33–20 with rapid training. Holding one post sustains production. Losing all posts drains reserves. Income arrives once a second. Keep cash for prepaid orders and rebuilding.
+- `Reconstruction` — Bases and standing towers cannot be repaired. Order engineers to rebuild at destroyed friendly sites within 64 and clear line of sight. Work starts when 150 credits are available and charges once. One engineer takes 30 seconds, two take 15. Progress survives interruptions. The tower returns with its original ID, full HP and ammo. Repeat after each loss.
 - `Read the dots` — Cyan and orange are gunners. Green and yellow are suppliers. Fill shows remaining MG rounds or cargo. A hollow dot is empty. Firing flashes preserve the fill level. Hover for pistol ammo.
 - `Deliveries` — Suppliers seek gunners at 24 rounds or less. Up to 24 per delivery, within 48, clear line of sight, at least 0.4 s between transfers. Look for green links.
 - `Reloading` — Empty cargo or pistol sends a supplier home. An empty gunner looks within 185 for a supplier, returning if none is found or after 4 s. Stay within 96 of home for 1.5 s to reload and resume orders. Returning units do not shoot. Posts do not supply ammo.
-- `Base` — Base HP 2,400 or 4,000 for large. All four towers must fall first. Attack orders redirect to towers until the base is exposed. Subtract 1 armor, multiply by min(1, 0.58 + 0.2 × owned posts) and round to the nearest integer, minimum 1.
+- `Base` — Base HP 2,400 or 4,000 for large. Once all four towers are down, the base stays exposed even after rebuilding. Attack orders redirect to towers until the base is exposed. Subtract 1 armor, multiply by min(1, 0.58 + 0.2 × owned posts) and round to the nearest integer, minimum 1.
 - `MG tower · FORT` — Fixed, public, HP 300 or 500 for large. Range 202. Six rounds per 0.6 s burst, 6 damage each, 36 per magazine. Automatic reload takes 3 s. No field supplies required.
 - `Variation` — Automatic stride varies by up to 2.5%, positioning by 4 per axis, first burst by up to 2 ticks. Target choices can vary. Weapon stats and precise orders stay fixed.
 
@@ -188,14 +196,20 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 - `muster(ENGINEER, MID, floor(unitLimit / 30));` — Optional top-level declaration. If used, declare the entire roster. Use GUNNER, SUPPLY or ENGINEER and TOP, MID or BOTTOM. Engineers are always available. Decide whether, when and how many to recruit.
 - `Opening formulas` — Use positive integers or unitLimit arithmetic, comparisons, ternaries, floor, ceil, round, min and max. Formulas return nonnegative integers, zero skips a row. Both sizes are validated, up to 200 declared. Formulas preserve intentional reserves. Fixed 120-person armies expand proportionally for large games. Smaller fixed counts stay fixed. Rosters exceeding budget or slots shrink proportionally with largest remainders first and declaration order breaking ties.
 - `produce(GUNNER, TOP) / produce(SUPPLY, MID) / produce(ENGINEER, BOTTOM)` — One factory per side. deploy is an alias. First feasible production request per decision wins. Pay in full and reserve a slot immediately. Check deployReady and funds >= quote(type).cost. Only the head trains. Four prepaid orders including the active one. Unaffordable or excess requests are discarded without charge.
+- `economy (read-only rates)` — baseIncome is the base rate, perPost the bonus and postIncome = posts × perPost. income = baseIncome + postIncome, identical to global income. incomeAfterLoss projects losing one more post, floored at the base rate.
+- `economy.maxSpendPerSecond` — Highest sustained factory cost per second using actual rounded training times. balancePerSecond = income − maxSpendPerSecond. canSustain is true for a nonnegative balance. Use quote(type).costPerSecond for a single unit type or total cost divided by total training time for a mix.
+- `economy.reserveSeconds` — If running a deficit at maximum spending, funds / (−balancePerSecond), otherwise null. Check for null first. Excludes queueSeconds of prepaid work, rebuilding and cancellations. Lump-sum orders and one-second payouts can cause earlier stalls. Always check funds >= quote(type).cost.
+- `economy.earned, economy.postEarned, economy.rebuildSpent` — Total income excluding the opening budget, the portion earned from posts and total reconstruction spending. Orders and started projects have already been deducted.
+- `onMatchIncomeChanged(e)` — Read economy in onMatchStarted, then reconsider captures and production on rate changes. onPostOwnerChanged identifies the lane. Budget site.cost for a planned rebuild only if site.destroyed && !site.paid.
 - `factory / queue` — Read-only. factory.busy, ready (idle, free unit slot and gunner affordable), orderId (0 if idle), type, lane, remaining, capacity (4), freeSlots. Each queue item has id, type, model, lane, cost, active, buildTime, remaining, refund. Seconds, full duration while waiting. Global capacity excludes reserved soldiers.
 - `cancelProduction(queue[0].id)` — Check queue.length first. Waiting orders refund in full. Active orders refund floor(cost × remaining ticks / total ticks). Release the slot and start the next immediately. Local order IDs only, stale cancellations do nothing. Observations precede command execution and refunds.
-- `Factory events` — Optionally subscribe to onFactoryQueued, onFactoryStarted, onFactoryCompleted, onFactoryCancelled or onFactoryReady. On completion e.orderId identifies the order and e.id the new unit. Choose either onFactoryCompleted or onUnitDeployed for orders. Recruits enter without handlers. Engineers repair by default.
+- `Factory events` — Optionally subscribe to onFactoryQueued, onFactoryStarted, onFactoryCompleted, onFactoryCancelled or onFactoryReady. On completion e.orderId identifies the order and e.id the new unit. Choose either onFactoryCompleted or onUnitDeployed for orders. Recruits enter without handlers. Engineers guard the base until ordered.
 - `deploy(SUPPLY,MID), quote(GUNNER)` — deployReady checks free queue space and population, not funds. quote returns cost, buildTime, hp, pace, damage, range, vision, ammo, reloadTime and more. Read deployReady and check funds before ordering.
 - `createGroup("Vanguard",12,GUNNER,TOP)` — Name, size, optional role (default ALL), optional spawn lane. Keeps eligible members and fills from unassigned soldiers. One group per soldier. Name 1–24 characters, trimmed, no reserved names.
 - `setGroup("Guard",[a.id,b.id]), joinGroup("Guard",id), leaveGroup(id), disbandGroup("Guard")` — Replace roster, join, leave or disband. New groups can receive orders immediately. group("Guard") reads the starting snapshot, or an empty array. New reinforcements are unassigned.
-- `repair(ENGINEER,AUTO)` — Select a unit ID, group, type or ALL. Only engineers respond. Default and defend(ENGINEER,BASE) repair the damaged base first, then the nearest damaged tower. Use repair(id,BASE) to guard home or repair(ENGINEER,myTowers[0].id) to guard a specific tower if present. Falls back to automatic work when destroyed.
-- `Repair orders` — Other movement or attack missions interrupt repairs. Pause spending with holdPosition(ENGINEER), resume with repair(ENGINEER). Respond to onTowerDamaged and onBaseDamaged. Check funds, engineers and enemyEngineers (visible only). Friendly repairId is the assigned building ID or 0. quote(ENGINEER) includes repairRange, repairRate (HP/s) and repairCost (per HP).
+- `rebuild(ENGINEER, AUTO)` — Select an ID, group, type or ALL. Only engineers respond. Omit AUTO for the same ongoing assignment. Paid sites come first, then distance. A specific site is a one-time order for a destroyed friendly tower. Example function onTowerDestroyed(e) { if (e.ally) rebuild(ENGINEER, e.id); }
+- `Rebuild orders` — Other movement orders or holdPosition(ENGINEER) interrupt work. Reissue rebuild to resume. Order new recruits separately. Friendly rebuildId is the target site ID or 0. quote(ENGINEER) includes rebuildRange, rebuildCost and rebuildTime in solo seconds.
+- `myTowerSites` — Four friendly site snapshots with id, i, x, y, maxHp, destroyed, paid, workers, progress (0–1), remaining (solo seconds), cost, range, seconds and count (completed rebuilds). Attack workers to interrupt construction. Sites cannot be targeted.
 - `attack(ALL,BASE), defend(GUNNER,MID,TOP)` — First argument for tactical orders is ALL, role, own ID or group name. Target TOP, MID, BOTTOM, BASE or ENEMY. Optional third argument filters spawn lane. Attack pushes after capture, defense stays. BASE means enemy for attack and home for defense.
 - `advance(ALL,x,y), retreat(ALL), moveTo(id,x,y), holdPosition(id), retreatUnit(id), resupply(id)` — Rally, pull back, move precisely, hold, return or refill. Orders persist.
 - `attackUnit(id,targetId), follow(id,allyId), setFormation(ids,LINE)` — Focus a visible target, follow a friendly unit or arrange by ordered IDs. Shapes LINE, COLUMN, WEDGE and SPREAD.
@@ -204,10 +218,10 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 
 ### Snapshot and intelligence
 
-- `Globals` — time, tick, side, seed, funds, income, capacity, deployReady, baseHP, enemyBaseHP, units, enemyUnits, posts, enemyPosts, gunners, enemyGunners, carriers, enemyCarriers, engineers, enemyEngineers, lowAmmo, emptyAmmo, cargo, returning, frontX, frontY, enemyNearBase, memory, home, enemyBase, myTowers, enemyTowers, myUnits, enemies, objectives, terrain, queue, factory, contacts, unitLimit. Read directly. time is seconds. 30 ticks per second. side 0 starts left, 1 right. capacity is free slots, unitLimit is total cap. seed identifies terrain. Enemy unit counts only include visible soldiers.
+- `Globals` — time, tick, side, seed, funds, income, economy, capacity, deployReady, baseHP, enemyBaseHP, units, enemyUnits, posts, enemyPosts, gunners, enemyGunners, carriers, enemyCarriers, engineers, enemyEngineers, lowAmmo, emptyAmmo, cargo, returning, frontX, frontY, enemyNearBase, memory, home, enemyBase, myTowers, enemyTowers, myUnits, enemies, objectives, terrain, myTowerSites, queue, factory, contacts, unitLimit. Read directly. time is seconds. 30 ticks per second. side 0 starts left, 1 right. capacity is free slots, unitLimit is total cap. seed identifies terrain. Enemy unit counts only include visible soldiers.
 - `Coordinates` — Map 1440 × 810, origin top left. Movement x 65–1375, y 82–728. terrain is an array of polygons with {x,y} vertices. objectives contains lane,x,y,owner,capturer,progress. queue holds model,lane,remaining.
 - `myUnits, enemies, home, enemyBase, myTowers, enemyTowers` — Unit fields id,type,model,lane,x,y,vx,vy,hp,maxHp,speed,armor,damage,vision,range,minRange,reloadTime,cooldown,ammo,maxAmmo,cargo,maxCargo,direction,aim,fireMode,targetId. Angular values in radians. Base protected, tower reloading and reloadLeft are public.
-- `Your units` — group, stance, coverMode, coverPoint, mission, missionTarget, missionY, returning, supplyId, action. Actions · MARCH, CAPTURE, GUARD, ENGAGE, COVER, HIDDEN, PEEK, FLANK, SIEGE, BREACH, DIRECT, AMBUSH, ESCORT, DELIVER, REFILL, RETURN, LOAD, PISTOL, REPAIR, APPROACH, WAIT_FUNDS, STANDBY
+- `Your units` — group, stance, coverMode, coverPoint, mission, missionTarget, missionY, returning, supplyId, action. Actions · MARCH, CAPTURE, GUARD, ENGAGE, COVER, HIDDEN, PEEK, FLANK, SIEGE, BREACH, DIRECT, AMBUSH, ESCORT, DELIVER, REFILL, RETURN, LOAD, PISTOL, REBUILD, APPROACH, WAIT_FUNDS, STANDBY
 - `contacts` — Last observed id,type,x,y,vx,vy,hp,time for unseen enemies up to 12 s. No confirmed kill. Vision is shared. Base radar reaches 300 through cover.
 - `byId(id), nearest(u,array), distance(a,b)` — Use coordinates for distance. Missing lookups return null.
 - `clearLine(x1,y1,x2,y2), nextStep(x1,y1,x2,y2)` — Line of sight, or next navigation waypoint for 300 operations.
@@ -277,7 +291,7 @@ function onTimerFired(e) {
 function onUnitDeployed(e) {
   joinGroup(e.lane === TOP ? "North" : e.lane === MID ? "Center" : "South", e.id);
   if (memory.push && e.type === GUNNER) setStance(e.id, ASSAULT);
-  if (e.type === ENGINEER) repair(e.id, AUTO);
+  if (e.type === ENGINEER) rebuild(e.id, AUTO);
   else if (enemyNearBase) defend(e.id, ENEMY);
   else attack(e.id, memory.push ? BASE : e.lane);
 }
@@ -356,7 +370,7 @@ function onGroupLossThresholdReached(e) {
 function onTimerFired(e) {
   if (e.name === "Sortie") attack(ALL, BASE);
   if (e.name === "Rebuild") {
-    if (gunners < unitLimit / 3) rebuild();
+    if (gunners < unitLimit / 3) restoreArmy();
     else cancel("Rebuild");
   }
   if (e.name === "Check") {
@@ -371,18 +385,18 @@ function onBaseThreatDetected() {
   priority(90, 4);
   defend("Reserve", ENEMY);
 }
-function rebuild() {
+function restoreArmy() {
   if (!deployReady || queue.length > 0) return;
   deploy(gunners >= 8 && carriers < gunners / 10 ? SUPPLY : GUNNER, MID);
 }
 function onCommandArmyDepleted() {
   note("Army lost, rebuild");
-  rebuild();
+  restoreArmy();
 }
 function onCommandReview() {
   if (gunners < unitLimit / 3) {
     every("Rebuild", 1);
-    rebuild();
+    restoreArmy();
   }
 }
 function onCommandStalemate(e) {
@@ -473,7 +487,7 @@ function onCommandStrategyFailed(e) {
 }
 function onCommandStalemate() { redirect(); }
 function onCommandArmyDepleted() { train(); }
-function onCommandRepairPressure() {
+function onCommandRebuildPressure() {
   if (enemyNearBase || !enemyTowers.length) return;
   let target = enemyTowers[0];
   for (const t of enemyTowers) if (t.hp < target.hp) target = t;
@@ -489,7 +503,7 @@ function onBaseThreatCleared() {
   if (!enemyNearBase) attack("Mobile reserve", memory.wing ?? BASE);
 }
 function onUnitDeployed(e) {
-  if (e.type === ENGINEER) repair(e.id, AUTO);
+  if (e.type === ENGINEER) rebuild(e.id, AUTO);
   else if (enemyNearBase) defend(e.id, ENEMY);
   else attack(e.id, memory.push ? BASE : (memory.wing ?? MID));
 }
@@ -497,7 +511,7 @@ function onUnitDeployed(e) {
 
 ## Independent example · Adaptive opening and factory
 
-Choose the number of engineers in code. Factory callbacks are optional. Check prepaid orders before replacing missing units.
+This example retakes mid after losing the last post and budgets for one unpaid site when production is sustainable. Construction uses engineers, independently of the factory.
 
 ```js
 muster(GUNNER, TOP, floor(unitLimit * 0.29));
@@ -508,20 +522,28 @@ muster(SUPPLY, MID, floor(unitLimit / 30));
 muster(SUPPLY, BOTTOM, floor(unitLimit / 30));
 muster(ENGINEER, MID, floor(unitLimit / 30));
 function onMatchStarted() {
-  repair(ENGINEER, AUTO);
+  rebuild(ENGINEER, AUTO);
   attack(GUNNER, TOP, TOP);
   attack(GUNNER, BOTTOM, BOTTOM);
   defend(GUNNER, MID, MID);
   every("reserve", 1);
 }
+function onMatchIncomeChanged(e) {
+  if (!economy.canSustain && !enemyNearBase) attack(GUNNER, MID, MID);
+}
 function onTimerFired() {
   if (!deployReady || factory.busy) return;
-  if (engineers < floor(unitLimit / 30) && enemyNearBase && funds >= quote(ENGINEER).cost + 10) produce(ENGINEER, MID);
-  else if (carriers < floor(unitLimit / 15) && funds >= quote(SUPPLY).cost) produce(SUPPLY, MID);
-  else if (funds >= quote(GUNNER).cost) produce(GUNNER, MID);
+  let reserve = 0;
+  for (const site of myTowerSites) {
+    if (site.destroyed && !site.paid && engineers && economy.canSustain) reserve = site.cost;
+  }
+  const cash = funds - reserve;
+  if (engineers < floor(unitLimit / 30) && enemyNearBase && cash >= quote(ENGINEER).cost + 10) produce(ENGINEER, MID);
+  else if (carriers < floor(unitLimit / 15) && cash >= quote(SUPPLY).cost) produce(SUPPLY, MID);
+  else if (cash >= quote(GUNNER).cost) produce(GUNNER, MID);
 }
 function onFactoryCompleted(e) {
-  if (e.type === ENGINEER) repair(e.id, AUTO);
+  if (e.type === ENGINEER) rebuild(e.id, AUTO);
   if (e.type === GUNNER) attack(e.id, BASE);
 }
 function onBaseThreatDetected() {

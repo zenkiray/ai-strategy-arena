@@ -1,12 +1,12 @@
 # AI Strategy Arena · Command Front | Game mechanics
 
-Game v1.1.0 · Strategy API v3 · 68 system events plus custom signals.
+Game v2.0.0 · Strategy API v4 · 73 system events plus custom signals.
 
 [Strategy API](STRATEGY.en.md) · [中文](MECHANICS.md)
 
 ## 01  What wins a match?
 
-**Break the defenses**　Eliminate all four enemy towers, then destroy the base. A reloading tower still protects it. There is no time limit. Only simultaneous destruction is a draw. An early stop leaves the match unresolved.
+**Break the defenses**　Eliminate all four enemy towers, then destroy the base. Reloading preserves protection. Once exposed, the base remains vulnerable after reconstruction. There is no time limit. Only simultaneous destruction is a draw. An early stop leaves the match unresolved.
 
 **How to play**　In Match setup, load a template for each side or import two strategy files. Both must use the same force limit. Simulation runs locally in one browser. There is no online matchmaking.
 
@@ -16,11 +16,11 @@ Game v1.1.0 · Strategy API v3 · 68 system events plus custom signals.
 
 **A, B and C**　Hold the top, middle or bottom post uncontested for one second. A contested or empty post resets capture progress. The old owner keeps earning until ownership changes.
 
-**Income**　Earn 6 per second, or 7 with boosted income, plus 1 per owned post. Posts also increase damage against the base. Points are for review only.
+**Income**　Income per second is 9 + 7 per post on standard maps, 11 + 7 per post with boosted income and 12 + 9 per post with rapid training. Full production averages 13.33–15 credits/s or 18.33–20 with rapid training. Holding one post sustains production. Losing all posts drains reserves. Income arrives once a second. Keep cash for prepaid orders and rebuilding. Posts also increase damage against the base. Points are for review only.
 
-**Engineers**　Any strategy may recruit engineers at the start or during combat. A cross marks each pistol-only engineer. Each costs 24 and restores 5 HP/s within 64 of an unobstructed allied tower or base. Four can restore 20 HP/s for 20 credits/s. They stop at full HP or when funds run out. Destroyed structures cannot be rebuilt.
+**Engineers**　Pistol-only engineers cost 24 and have a cross marker. Bases and standing towers cannot be repaired. Order engineers to rebuild at destroyed friendly sites within 64 and clear line of sight. Work starts when 150 credits are available and charges once. One engineer takes 30 seconds, two take 15. Progress survives interruptions. The tower returns with its original ID, full HP and ammo. Repeat after each loss.
 
-**Budget utilization**　Compare spending against the opening budget plus income. Post-opening utilization compares reinforcement and repair costs against funds left after the initial roster plus income. A dash means no funds were available. Spending more does not guarantee victory.
+**Budget utilization**　Compare spending against the opening budget plus income. Post-opening utilization compares reinforcement and rebuilding costs against funds left after the initial roster plus income. A dash means no funds were available. Spending more does not guarantee victory.
 
 **Training**　Standard starts with 1,500 credits and 120 slots. Large starts with 2,500 and 200. Opening troops cost money. One factory per side trains one unit at a time with up to four prepaid orders. Cancel waiting orders for a full refund, active orders for the untrained fraction rounded down. Each reserves a slot and costs credits immediately. Fast training uses two thirds of normal time rounded up to the next decision round.
 
@@ -32,7 +32,9 @@ Game v1.1.0 · Strategy API v3 · 68 system events plus custom signals.
 
 **Engineer · ENGINEER**　Cost 24, training 1.6 s, HP 140, speed 48, sight 152. Pistol only, range 76, 12 rounds, 7 damage once per second. Crossed dots show pistol ammo. Return to base when empty.
 
-**Repairs**　Each engineer within 64 of a living allied tower or base with clear line of sight restores 1 HP every 0.2 s for 1 credit. Workers stack. No spending at full HP. Work pauses without funds. Destroyed buildings stay destroyed.
+**Continuous production**　Income per second is 9 + 7 per post on standard maps, 11 + 7 per post with boosted income and 12 + 9 per post with rapid training. Full production averages 13.33–15 credits/s or 18.33–20 with rapid training. Holding one post sustains production. Losing all posts drains reserves. Income arrives once a second. Keep cash for prepaid orders and rebuilding.
+
+**Reconstruction**　Bases and standing towers cannot be repaired. Order engineers to rebuild at destroyed friendly sites within 64 and clear line of sight. Work starts when 150 credits are available and charges once. One engineer takes 30 seconds, two take 15. Progress survives interruptions. The tower returns with its original ID, full HP and ammo. Repeat after each loss.
 
 **Read the dots**　Cyan and orange are gunners. Green and yellow are suppliers. Fill shows remaining MG rounds or cargo. A hollow dot is empty. Firing flashes preserve the fill level. Hover for pistol ammo.
 
@@ -40,7 +42,7 @@ Game v1.1.0 · Strategy API v3 · 68 system events plus custom signals.
 
 **Reloading**　Empty cargo or pistol sends a supplier home. An empty gunner looks within 185 for a supplier, returning if none is found or after 4 s. Stay within 96 of home for 1.5 s to reload and resume orders. Returning units do not shoot. Posts do not supply ammo.
 
-**Base**　Base HP 2,400 or 4,000 for large. All four towers must fall first. Attack orders redirect to towers until the base is exposed. Subtract 1 armor, multiply by min(1, 0.58 + 0.2 × owned posts) and round to the nearest integer, minimum 1.
+**Base**　Base HP 2,400 or 4,000 for large. Once all four towers are down, the base stays exposed even after rebuilding. Attack orders redirect to towers until the base is exposed. Subtract 1 armor, multiply by min(1, 0.58 + 0.2 × owned posts) and round to the nearest integer, minimum 1.
 
 **MG tower · FORT**　Fixed, public, HP 300 or 500 for large. Range 202. Six rounds per 0.6 s burst, 6 damage each, 36 per magazine. Automatic reload takes 3 s. No field supplies required.
 
@@ -70,7 +72,7 @@ Game v1.1.0 · Strategy API v3 · 68 system events plus custom signals.
 
 ## 06  Command reviews
 
-**When to act**　Adaptive command reviews the battle every 5 seconds. Strategies can choose 3–10 seconds. They can still recruit after the last soldier dies, redirect a stalled wing or focus a tower whose repairs absorb fire.
+**When to act**　Adaptive command reviews the battle every 5 seconds. Strategies can choose 3–10 seconds. They can still recruit after the last soldier dies, redirect a stalled wing or disrupt enemy reconstruction.
 
 **What counts as progress**　A post changes hands, a tower falls or combined building HP drops by another 20 by default. After 30 seconds without progress the next review flags a stalemate. Persistent alerts normally repeat no sooner than 15 seconds later.
 
@@ -82,12 +84,13 @@ The delay starts at detection. Fields are in addition to the shared event envelo
 
 Shared fields　`kind, domain, time, deliveredAt, chainId, depth`
 
-### Match · Match (4)
+### Match · Match (5)
 
 | Event | Handler | Delay | Trigger | Fields |
 |---|---|---|---|---|
 | Opening | `onMatchStarted` | Immediate | Runs once at time zero. Opening troops are in myUnits and do not produce deployment callbacks. | — |
 | Phase change | `onMatchPhaseChanged` | 0.2 s | Your phase label changed. name is the new phase. | name |
+| Income changed | `onMatchIncomeChanged` | 0.2 s | Fires once when your income rate changes. previous and income are the old and new rates, posts is the new count and canSustain indicates sustainable full production. | previous, income, posts, canSustain |
 | Funds available | `onMatchFundsReached` | 0.2 s | First sample at or above the watchFunds threshold, then on upward crossings. | funds |
 | Match over | `onMatchEnded` | Immediate | Base destroyed. result is 1 for a win, 0 for a draw or −1 for a loss. Manual stops do not count. | result |
 
@@ -116,7 +119,7 @@ Shared fields　`kind, domain, time, deliveredAt, chainId, depth`
 | High attrition | `onCommandAttritionHigh` | 0.6 s | Losses divided by initial strength plus arrivals in this window reach attrition. | ratio, casualties, window |
 | Supply crisis | `onCommandSupplyCrisis` | 0.6 s | The fraction of low-ammo gunners reaches supply. | ratio |
 | Ineffective siege | `onCommandSiegeIneffective` | 0.6 s | Damage reaches the threshold or a siege lasts at least half the window, yet net HP loss falls short. | dealt, net, window |
-| Repair pressure | `onCommandRepairPressure` | 0.6 s | Building damage reaches damage and estimated recovery covers at least repairRatio of that damage. | dealt, net, window, estimatedRepairs |
+| Rebuild pressure | `onCommandRebuildPressure` | 0.6 s | Building damage reaches damage and enemy rebuilt HP covers at least rebuildRatio of that damage. | dealt, net, window, enemyRebuiltHP |
 | Weak defense | `onCommandDefenseWeak` | 0.6 s | At least minForce visible enemies in the lane within 360 horizontal units of home. Enemy lane power exceeds allied power times advantage. | lane, allies, enemies |
 | Local opportunity | `onCommandOpportunity` | 0.6 s | At least minForce allies with a lane ratio at or above advantage. No inferred safety without visible enemy firepower. | lane, allies, enemies, ratio |
 | Missed objective | `onCommandStrategyFailed` | 0.6 s | The goal never reached target by its deadline. actual is the value at expiry. Replacing or canceling a goal invalidates pending notices. | name, metric, lane, target, actual |
@@ -164,14 +167,18 @@ Shared fields　`kind, domain, time, deliveredAt, chainId, depth`
 | Base hit | `onBaseDamaged` | 0.6 s | Total hits on your base this round. | id, ally, count, damage |
 | Critical base HP | `onBaseHealthLow` | 0.6 s | Your base reached 30% HP or less. | id, ally |
 
-### Towers · Tower (4)
+### Towers · Tower (8)
 
 | Event | Handler | Delay | Trigger | Fields |
 |---|---|---|---|---|
 | Tower hit | `onTowerDamaged` | 0.6 s | Hits and damage to one friendly tower in a round. | id, ally, count, damage |
 | Tower reloading | `onTowerReloadStarted` | 0.6 s | Magazine empty. The tower cannot fire while reloading. | id, ally |
 | Tower ready | `onTowerReloaded` | 0.6 s | Reload complete. | id, ally |
-| Tower destroyed | `onTowerDestroyed` | 0.6 s | The tower disappeared from the active roster. | id, ally |
+| Tower destroyed | `onTowerDestroyed` | 0.6 s | This tower left the active roster. Use e.id to rebuild a friendly tower on its original site. | id, ally |
+| Construction started | `onTowerRebuildStarted` | 0.6 s | Your side paid once. workers counts the engineers on site. | id, ally, workers |
+| Construction paused | `onTowerRebuildPaused` | 0.6 s | No friendly workers remain active. progress is retained (0–1). | id, ally, progress |
+| Construction resumed | `onTowerRebuildResumed` | 0.6 s | Friendly workers returned to a paid site. | id, ally, workers, progress |
+| Tower rebuilt | `onTowerRebuilt` | 0.6 s | A tower on either side has returned with its original ID, full HP and a full magazine. | id, ally |
 
 ### Contacts · Enemy (4)
 

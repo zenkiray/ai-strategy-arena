@@ -27,7 +27,7 @@ const EventSources=(()=>{
       this.economy(env);
       this.command.observe(env,p.stats,p.metrics,positions);
       this.prev={mine,visible,lost,towers,own:new Set(env.myTowers.map(v=>v.id)),alert:env.enemyNearBase,
-        protected:new Set([env.home,env.enemyBase].filter(v=>v.protected).map(v=>v.id)),critical,posts:env.objectives};
+        protected:new Set([env.home,env.enemyBase].filter(v=>v.protected).map(v=>v.id)),critical,income:env.income,posts:env.objectives};
     }
     record(env){
       if(env.tick%hz===0){
@@ -65,7 +65,7 @@ const EventSources=(()=>{
     units(env,mine,dead){
       const fire=this.system,old=this.prev,hits=new Map();
       for(const x of env.events){
-        if(x.kind==='factory')continue;
+        if(x.kind==='factory'||x.kind==='construction')continue;
         const id=x.id,unit=mine.get(id)||old?.mine.get(id);
         const info={id,group:unit?.group||'',type:unit?.type||x.type};
         if(x.kind==='hit'){
@@ -151,6 +151,9 @@ const EventSources=(()=>{
       const fire=this.system,old=this.prev;
       if(env.enemyNearBase&&!old?.alert)fire(K.BaseThreatDetected,{id:env.home.id,ally:true});
       if(!env.enemyNearBase&&old?.alert)fire(K.BaseThreatCleared,{id:env.home.id,ally:true});
+      for(const e of env.events)if(e.kind==='construction'){
+        fire(K['Tower'+e.action],{id:e.id,ally:!e.enemy,workers:e.workers,progress:e.progress},e.tick);
+      }
       const towers=new Map([...env.myTowers,...env.enemyTowers].map(u=>[u.id,u]));
       if(old)for(const [id,u] of old.towers){
         const t=towers.get(id),info={id,ally:old.own.has(id)};
@@ -185,6 +188,9 @@ const EventSources=(()=>{
     }
     economy(env){
       const fire=this.system;
+      if(this.prev&&this.prev.income!==env.income){
+        fire(K.MatchIncomeChanged,{previous:this.prev.income,income:env.income,posts:env.posts,canSustain:env.economy.canSustain});
+      }
       if(this.fund!==undefined&&env.funds>=this.fund&&(!this.rich||this.lastFund!==this.fund))fire(K.MatchFundsReached,{funds:env.funds});
       this.rich=env.funds>=this.fund;this.lastFund=this.fund;
     }

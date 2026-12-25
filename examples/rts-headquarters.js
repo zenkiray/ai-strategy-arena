@@ -59,7 +59,7 @@ function onCommandStrategyFailed(e) {
 }
 function onCommandStalemate() { redirect(); }
 function onCommandArmyDepleted() { train(); }
-function onCommandRepairPressure() {
+function onCommandRebuildPressure() {
   if (enemyNearBase || !enemyTowers.length) return;
   let target = enemyTowers[0];
   for (const t of enemyTowers) if (t.hp < target.hp) target = t;
@@ -75,7 +75,7 @@ function onBaseThreatCleared() {
   if (!enemyNearBase) attack("机动队", memory.wing ?? BASE);
 }
 function onUnitDeployed(e) {
-  if (e.type === ENGINEER) repair(e.id, AUTO);
+  if (e.type === ENGINEER) rebuild(e.id, AUTO);
   else if (enemyNearBase) defend(e.id, ENEMY);
   else attack(e.id, memory.push ? BASE : (memory.wing ?? MID));
 }

@@ -9,7 +9,7 @@ const CommandMonitor=(()=>{
     interval:[5,3,10],window:[15,3,Intel.maxWindow],cooldown:[15,3,120],
     stalemate:[30,5,300],idleFunds:[300,10,1000000],idleSeconds:[10,1,120],
     advance:[80,1,1440],damage:[20,1,10000],minForce:[5,1,200],
-    advantage:[1.5,1.1,10,true],attrition:[.35,.01,1,true],supply:[.5,.01,1,true],repairRatio:[.5,.01,1,true]
+    advantage:[1.5,1.1,10,true],attrition:[.35,.01,1,true],supply:[.5,.01,1,true],rebuildRatio:[.5,.01,1,true]
   };
   const defaults=Object.fromEntries(Object.entries(limits).map(([key,[value]])=>[key,value]));
   const fail=(line,message)=>{throw Object.assign(Error(message),{line});};
@@ -34,7 +34,8 @@ const CommandMonitor=(()=>{
     configure(options,tick,line){
       if(!options||typeof options!=='object'||Array.isArray(options))fail(line,'请提供司令部配置对象');
       const next={...this.config};
-      for(const [key,value] of Object.entries(options)){
+      for(const [name,value] of Object.entries(options)){
+        const key=name==='repairRatio'?'rebuildRatio':name;
         if(!Object.hasOwn(limits,key))fail(line,'未知司令部参数 '+key);
         const [,min,max,fractional]=limits[key];
         if(!Number.isFinite(value)||value<min||value>max||!fractional&&!Number.isInteger(value))
@@ -126,8 +127,8 @@ const CommandMonitor=(()=>{
       if(full&&(r.structureDamage>=cfg.damage||r.siegeSeconds>=r.window/2)){
         const damage={dealt:r.structureDamage,net,window:r.window};
         if(net<cfg.damage)alert(K.CommandSiegeIneffective,damage);
-        if(r.structureDamage>=cfg.damage&&r.estimatedRepairs>=cfg.repairRatio*r.structureDamage)
-          alert(K.CommandRepairPressure,{...damage,estimatedRepairs:r.estimatedRepairs});
+        if(r.structureDamage>=cfg.damage&&r.enemyRebuiltHP>=cfg.rebuildRatio*r.structureDamage)
+          alert(K.CommandRebuildPressure,{...damage,enemyRebuiltHP:r.enemyRebuiltHP});
       }
       for(const f of Object.values(r.fronts)){
         const {lane,progress,allies,enemies,forceRatio,threats}=f;

@@ -77,7 +77,7 @@ function onTimerFired(e) {
 function onUnitDeployed(e) {
   joinGroup(e.lane === TOP ? "北翼" : e.lane === MID ? "中军" : "南翼", e.id);
   if (memory.push && e.type === GUNNER) setStance(e.id, ASSAULT);
-  if (e.type === ENGINEER) repair(e.id, AUTO);
+  if (e.type === ENGINEER) rebuild(e.id, AUTO);
   else if (enemyNearBase) defend(e.id, ENEMY);
   else attack(e.id, memory.push ? BASE : e.lane);
 }
@@ -203,7 +203,7 @@ function onGroupLossThresholdReached(e) {
 function onTimerFired(e) {
   if (e.name === "出击") attack(ALL, BASE);
   if (e.name === "重建") {
-    if (gunners < unitLimit / 3) rebuild();
+    if (gunners < unitLimit / 3) restoreArmy();
     else cancel("重建");
   }
   if (e.name === "复查") {
@@ -218,18 +218,18 @@ function onBaseThreatDetected() {
   priority(90, 4);
   defend("预备队", ENEMY);
 }
-function rebuild() {
+function restoreArmy() {
   if (!deployReady || queue.length > 0) return;
   deploy(gunners >= 8 && carriers < gunners / 10 ? SUPPLY : GUNNER, MID);
 }
 function onCommandArmyDepleted() {
   note("全军覆灭，重建部队");
-  rebuild();
+  restoreArmy();
 }
 function onCommandReview() {
   if (gunners < unitLimit / 3) {
     every("重建", 1);
-    rebuild();
+    restoreArmy();
   }
 }`+redeploy;
   const aware=`// 发现敌军集结时，复核局部战力，再决定是否调动预备队。
@@ -339,20 +339,28 @@ muster(SUPPLY, MID, floor(unitLimit / 30));
 muster(SUPPLY, BOTTOM, floor(unitLimit / 30));
 muster(ENGINEER, MID, floor(unitLimit / 30));
 function onMatchStarted() {
-  repair(ENGINEER, AUTO);
+  rebuild(ENGINEER, AUTO);
   attack(GUNNER, TOP, TOP);
   attack(GUNNER, BOTTOM, BOTTOM);
   defend(GUNNER, MID, MID);
   every("reserve", 1);
 }
+function onMatchIncomeChanged(e) {
+  if (!economy.canSustain && !enemyNearBase) attack(GUNNER, MID, MID);
+}
 function onTimerFired() {
   if (!deployReady || factory.busy) return;
-  if (engineers < floor(unitLimit / 30) && enemyNearBase && funds >= quote(ENGINEER).cost + 10) produce(ENGINEER, MID);
-  else if (carriers < floor(unitLimit / 15) && funds >= quote(SUPPLY).cost) produce(SUPPLY, MID);
-  else if (funds >= quote(GUNNER).cost) produce(GUNNER, MID);
+  let reserve = 0;
+  for (const site of myTowerSites) {
+    if (site.destroyed && !site.paid && engineers && economy.canSustain) reserve = site.cost;
+  }
+  const cash = funds - reserve;
+  if (engineers < floor(unitLimit / 30) && enemyNearBase && cash >= quote(ENGINEER).cost + 10) produce(ENGINEER, MID);
+  else if (carriers < floor(unitLimit / 15) && cash >= quote(SUPPLY).cost) produce(SUPPLY, MID);
+  else if (cash >= quote(GUNNER).cost) produce(GUNNER, MID);
 }
 function onFactoryCompleted(e) {
-  if (e.type === ENGINEER) repair(e.id, AUTO);
+  if (e.type === ENGINEER) rebuild(e.id, AUTO);
   if (e.type === GUNNER) attack(e.id, BASE);
 }
 function onBaseThreatDetected() {
@@ -422,7 +430,7 @@ function onCommandStrategyFailed(e) {
 }
 function onCommandStalemate() { redirect(); }
 function onCommandArmyDepleted() { train(); }
-function onCommandRepairPressure() {
+function onCommandRebuildPressure() {
   if (enemyNearBase || !enemyTowers.length) return;
   let target = enemyTowers[0];
   for (const t of enemyTowers) if (t.hp < target.hp) target = t;
@@ -438,7 +446,7 @@ function onBaseThreatCleared() {
   if (!enemyNearBase) attack("机动队", memory.wing ?? BASE);
 }
 function onUnitDeployed(e) {
-  if (e.type === ENGINEER) repair(e.id, AUTO);
+  if (e.type === ENGINEER) rebuild(e.id, AUTO);
   else if (enemyNearBase) defend(e.id, ENEMY);
   else attack(e.id, memory.push ? BASE : (memory.wing ?? MID));
 }`;

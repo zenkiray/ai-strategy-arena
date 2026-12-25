@@ -71,7 +71,7 @@ const RTS = (() => {
       const {metrics,serial}=s.players[i];
       u.ai={stats:metrics,serial,variation:UnitAI.variation(s.behaviorSeed,i,serial)};u.action='MARCH';u.stance='BALANCED';
     }
-    u.order=type==='ENGINEER'?{name:'repair',args:[type,'AUTO'],line}:{name:'attack',args:[type,lane],line};
+    u.order=type==='ENGINEER'?{name:'defend',args:[type,'BASE'],line}:{name:'attack',args:[type,lane],line};
     s.units.push(u);
     return u;
   }
@@ -125,7 +125,7 @@ const RTS = (() => {
     const s = {
       map,programs,behaviorSeed,tick:0,nextId:1,rule:rules(map.seed),done:false,winner:-1,
       players:[0,1].map(() => ({score:0,funds:0,line:0,nextDeploy:0,
-        stats:{kills:0,built:0,control:0,initial:0,initialCost:0,spent:0,income:0,peak:0}})),
+        stats:{kills:0,built:0,control:0,initial:0,initialCost:0,spent:0,income:0,postIncome:0,peak:0}})),
       posts:[182,405,628].map((y,j) => ({x:720,y,lane:lanes[j],owner:-1,capturer:-1,progress:0})),
       units:[],shells:[],events:[]
     };
@@ -556,7 +556,7 @@ const RTS = (() => {
       s.events.push({kind:'boom',i:u.i,type:u.type,model:u.model,point:xy(u),line:u.order?.line||0,id:u.id});
       if (u.type==='BASE') continue;
       if(s.v2){
-        if(u.type==='FORT'){s.players[1-u.i].metrics.facilities++;continue;}
+        if(u.type==='FORT'){BattleOps.construction.destroy(s,u);continue;}
       }
       const winner=s.players[1-u.i];
       winner.score+=s.rule.kill;
@@ -594,7 +594,7 @@ const RTS = (() => {
       }
     }
     if (s.tick%hz===0) s.players.forEach((p,i)=>{
-      const n=revenue(s,i);p.funds+=n;p.stats.income+=n;
+      const n=revenue(s,i);p.funds+=n;p.stats.income+=n;p.stats.postIncome+=n-s.rule.income;
     });
   }
   function step(s) {
@@ -611,6 +611,7 @@ const RTS = (() => {
     control(s);
     if(s.v2){
       UnitAI.transfer(s);
+      BattleOps.construction.advance(s,BattleOps.tower);
       for(const e of s.events){
         if(e.kind==='impact')for(const h of e.hits)s.players[1-e.i].inbox.push({kind:'hit',id:h.id,damage:h.damage,type:e.type,time:s.tick/hz});
         if(e.kind==='supply')s.players[e.i].inbox.push({kind:e.kind,id:e.id,to:e.to,amount:e.amount,type:e.type,time:s.tick/hz});
@@ -669,9 +670,10 @@ const RTS = (() => {
     const groups=s.v2&&s.players.some(p=>p.groups.size)?s.units.map(u=>u.group):null;
     const orders=s.v2?s.units.map(u=>u.decision):null;
     const data=unitSnapshot(s.units,s,goals),profile=s.profile;
+    const sites=s.v2&&s.forts.length<8?s.players.flatMap(p=>p.sites.filter(site=>site.destroyed).map(BattleOps.construction.snapshot)):[];
     const forts=s.forts?.map(f=>({...snapshot(f),spec:f.spec,ammo:f.ammo,reloadLeft:Math.max(0,f.reloadAt-s.tick),spotted:true}));
     return {
-      tick:s.tick,events:s.events,get units(){return unpack(data,profile,goals,cargo,groups,orders);},bases:s.bases.map(b=>({...snapshot(b),spec:b.spec,protected:b.protected})),forts,
+      tick:s.tick,events:s.events,sites,get units(){return unpack(data,profile,goals,cargo,groups,orders);},bases:s.bases.map(b=>({...snapshot(b),spec:b.spec,protected:b.protected})),forts,
       posts:s.posts.map(p => ({...p})),
       players:s.players.map((p,i) => ({
         score:p.score,line:p.line,funds:p.funds,income:revenue(s,i),baseHP:s.bases[i].hp,baseMax:s.bases[i].maxHp,

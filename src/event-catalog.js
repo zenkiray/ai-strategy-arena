@@ -1,7 +1,7 @@
 // Public strategy contract. Only names assembled here may cross into the interpreter.
 // Each domain declares its default latency in decision rounds and its common payload.
 const EventCatalog=(()=>{
-  const version=3,hz=30,period=6;
+  const version=4,hz=30,period=6;
   const common={kind:'string',domain:'string',time:'number',deliveredAt:'number',chainId:'number',depth:'number'};
   const id={id:'number'},xy={x:'number',y:'number'},damage={count:'number',damage:'number'};
   const unit={...id,type:'string',group:'string'},building={...id,ally:'boolean'};
@@ -32,6 +32,7 @@ const EventCatalog=(()=>{
   define('Match','对局',1,{},[
     ['Started','开局部署','第 0 秒执行一次。开局士兵已在 myUnits 中，不另发增援事件。',{},0],
     ['PhaseChanged','阶段变化','本方 phase 实际改变，name 为新阶段。',{name:'string'}],
+    ['IncomeChanged','收入变化','本方每秒总收入改变时触发一次。previous 和 income 为变化前后的收入，posts 为现有据点数，canSustain 表示可持续满产。',{previous:'number',income:'number',posts:'number',canSustain:'boolean'}],
     ['FundsReached','资金达标','watchFunds 生效后首次达标或从线下回升。funds 为检测时余额。',{funds:'number'}],
     ['Ended','对局结束','基地被摧毁后执行一次。result 为 1 胜、0 平、−1 负。手动停止不触发。',{result:'number'},0]
   ]);
@@ -57,7 +58,7 @@ const EventCatalog=(()=>{
     ['AttritionHigh','高战损','窗口阵亡人数占期初兵力与期间增援之和的比例达到 attrition。',{...ratio,casualties:'number',window:'number'}],
     ['SupplyCrisis','全军缺弹','机枪兵缺弹比例达到 supply。',ratio],
     ['SiegeIneffective','攻城无效','窗口内对敌建筑伤害达到 damage 或至少一半时间在围攻，但净耐久下降低于 damage。',siege],
-    ['RepairPressure','敌方维修抵消','窗口内对敌建筑伤害达到 damage，估计修复量占伤害比例达到 repairRatio。',{...siege,estimatedRepairs:'number'}],
+    ['RebuildPressure','敌方重建抵消','窗口内对敌建筑伤害达到 damage，敌方重建恢复的塔耐久占伤害比例达到 rebuildRatio。',{...siege,enemyRebuiltHP:'number'}],
     ['DefenseWeak','防线薄弱','同路至少 minForce 名可见敌兵距己方基地横向不超过 360，敌方战力超过己方的 advantage 倍。',front],
     ['Opportunity','局部优势','本路己方人数达 minForce 且对可见敌军的战力比达到 advantage。无有效敌军火力时不推断安全。',{...front,...ratio}],
     ['StrategyFailed','战略目标未达成','指定期限内从未达标。actual 是到期值。取消或替换目标会撤回未送达的通知。',{name:'string',metric:'string',lane:'string',target:'number',actual:'number'}]
@@ -100,7 +101,11 @@ const EventCatalog=(()=>{
     ['Damaged','机枪塔受击','仅己方塔，按塔和轮次汇总命中次数与伤害总量。',damage],
     ['ReloadStarted','机枪塔装弹','弹匣耗尽，开始装弹。'],
     ['Reloaded','机枪塔就绪','装弹完成。'],
-    ['Destroyed','机枪塔被毁','该塔从存活列表消失。']
+    ['Destroyed','机枪塔被毁','该塔从存活列表消失。可用 e.id 在己方原址重建。'],
+    ['RebuildStarted','开始重建','己方塔址已一次性扣款，workers 为现场施工人数。',{workers:'number'}],
+    ['RebuildPaused','重建暂停','己方最后一名施工者离开或失去工作能力。保留 progress（0–1）。',{progress:'number'}],
+    ['RebuildResumed','继续重建','己方工兵回到已付款的塔址继续施工。',{workers:'number',progress:'number'}],
+    ['Rebuilt','机枪塔重建完成','任一方机枪塔以原编号重新服役，满耐久、满弹药。']
   ]);
   define('Enemy','敌情',4,{...id,...xy,type:'string'},[
     ['Spotted','发现敌军','首次看见或情报过期后再次看见。'],

@@ -94,7 +94,7 @@ function scenario(side=0){
     baseHP:2400,enemyBaseHP:2400,posts:0,gunners:2,lowAmmo:0,queue:[],objectives:['TOP','MID','BOTTOM'].map(lane=>({lane,owner:0})),
     myUnits:[unit(350),unit(390)],enemies:[unit(495)],myTowers:[{hp:300}],enemyTowers:[{hp:300}]};
   const stats={spent:500,initial:2,built:0,damageDealt:0,damageReceived:0,structureDamage:0};
-  const metrics={production:0,repairCost:0};
+  const metrics={production:0,rebuildCost:0};
   function sample(second){
     Object.assign(env,{time:second,tick:second*30,units:env.myUnits.length,enemyUnits:env.enemies.length});
     m.observe(env,stats,metrics);
@@ -102,25 +102,25 @@ function scenario(side=0){
   const events=name=>fired.filter(e=>e.kind==='onCommand'+name);
   return {m,env,unit,stats,metrics,sample,events};
 }
-test('windowed intelligence distinguishes repair pressure, net damage, attrition and supply',()=>{
+test('windowed intelligence distinguishes reconstruction pressure, net damage, attrition and supply',()=>{
   const {m,env,stats,metrics,sample,events}=scenario();
   sample(0);sample(1);sample(2);
   env.myUnits.pop();env.gunners=1;env.lowAmmo=1;
-  stats.damageDealt=80;stats.damageReceived=160;stats.structureDamage=40;
-  env.enemyTowers[0].hp=295;metrics.repairCost=17;
+  stats.damageDealt=80;stats.damageReceived=160;stats.structureDamage=305;stats.enemyRebuiltHP=300;
+  env.enemyTowers[0].hp=295;metrics.rebuildCost=150;
   sample(3);
   const r=m.history.report(3);
-  assert.equal(r.estimatedRepairs,35);assert.equal(r.ownRepairCost,17);
+  assert.equal(r.enemyRebuiltHP,300);assert.equal(r.ownRebuildCost,150);
   assert.equal(r.casualties,1);assert.equal(r.damageDealt,80);assert.equal(r.damageReceived,160);
   assert.equal(events('SiegeIneffective')[0].net,5);
-  assert.equal(events('RepairPressure')[0].estimatedRepairs,35);
+  assert.equal(events('RebuildPressure')[0].enemyRebuiltHP,300);
   assert.equal(events('AttritionHigh')[0].ratio,.5);
   assert.equal(events('SupplyCrisis')[0].ratio,1);
   for(let i=4;i<=65;i++)sample(i);
   assert.equal(m.history.samples.length,61);
   assert.equal(m.history.report(60).casualties,0);
-  assert.equal(m.history.report(60).ownRepairCost,0);
-  assert.equal(events('RepairPressure').length,1);
+  assert.equal(m.history.report(60).ownRebuildCost,0);
+  assert.equal(events('RebuildPressure').length,1);
 });
 test('advantage changes require contact, weak lanes and opportunities use visible power',()=>{
   const {env,unit,sample,events}=scenario();
