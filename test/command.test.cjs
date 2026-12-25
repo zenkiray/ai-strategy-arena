@@ -82,7 +82,7 @@ test('command input is bounded and snapshots cannot be mutated by strategies',()
   const s=battle(one+'function onMatchStarted(){memory.initial=getStrategicReport();}');
   const r=to(s,0).initial;
   assert.equal(r.forceRatio,null);assert.equal(r.fronts.TOP.progress,null);assert.equal(r.window,0);
-  assert.equal(r.economicUtilization,10/1500);
+  assert.equal(r.economicUtilization,11/1500);
 });
 
 function scenario(side=0){
@@ -149,8 +149,8 @@ test('advancing fronts use side-relative signs and actual progress resets stalem
   }
 });
 test('adaptive command template handles both sizes and exports the decision chain',()=>{
-  for(const prefix of ['','league(200);']){
-    const s=battle(prefix+tactics.headquarters,prefix+tactics.engineering);
+  for(const size of [120,200]){
+    const s=RTS.create(Geo.battlefield(729),[tactics.headquarters,tactics.engineering].map(BattleOps.compile),0,size);
     const stream=BattleReport.stream({state:s,seed:729,opening:RTS.frame(s)});
     while(s.tick<=330){RTS.step(s);stream.record(RTS.frame(s));}
     const r=stream.finish();

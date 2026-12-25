@@ -1,24 +1,24 @@
 # AI Strategy Arena · Command Front · API v3
 
-Game v1.0.1
+Game v1.1.0
 
 Write a complete legal strategy for one side in the restricted JavaScript dialect below. It must work on either side. Deliver a downloadable UTF-8 file named `ai-strategy-arena-rts-0729-strategy.js`.
 ## Match 0729 · Three lanes · Standard
 
 Capture a post by holding it alone for one second. Each post gives 1 points every 2 seconds. Each kill gives 4 points. Score does not decide the winner.
-Earn 14 credits per second plus 4 per owned post. Training is sequential.
+Earn 6 credits per second plus 1 per owned post. Training is sequential.
 Destroy the enemy base to win. No time limit. Simultaneous destruction is a draw.
-Standard. Each side has 1,500 credits and 120 slots. Default per lane is 36 gunners and 4 suppliers, leaving 252 credits.
+Standard. Each side has 1,500 credits and 120 slots. Default per lane is 36 gunners and 4 suppliers, leaving 120 credits.
 Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=720 and y=182,405,628 respectively. Radius 80. Contested capture resets progress. The owner earns income until ownership changes. No friendly fire.
 
 ## Design and validation
 
-1. Omit league(200); Verify opening costs and slots including suppliers. Never rely on score to win.
+1. Use unitLimit for both sizes. Decide how many engineers to muster or produce. Manage the factory queue, supply and repair costs. No template or switch required. Verify opening costs and slots including suppliers. Never rely on score to win.
 2. Set initial missions in onMatchStarted. Only subscribe to events you use. Prefer group orders, reserve management and staged attacks. Units already handle targeting and supply.
 3. Recheck current visibility before reacting. Use memory for phases and cooldowns. Plan for empty ammo, lost contacts, an exposed base, reinforcements, resuming after defense and breaking stalemates.
 4. Use only the API below. Check event names, arities, argument types, null results, resource costs and per-round budgets. No direct handler calls. Timers and signals use e.name. Do not repeat full-map queries inside per-unit callbacks.
 
-### Event API v3 · 63 system events plus signals
+### Event API v3 · 68 system events plus signals
 
 - `function onMatchStarted() { attack(ALL, MID); }` — Declare only the handlers you need, each with zero or one parameter. Names are case sensitive. Do not call handlers yourself. Use helper functions or emit.
 - `Common fields` — kind: string, domain: string, time: number, deliveredAt: number, chainId: number, depth: number. kind is the handler name. domain is the subject, such as Unit. time is detection time, deliveredAt is current match time, both in seconds. chainId is per side and depth begins at zero. Only additional fields are listed below.
@@ -31,6 +31,14 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 - `onMatchPhaseChanged(e)` — Phase change · 0.2 s. Your phase label changed. name is the new phase. Fields · name: string
 - `onMatchFundsReached(e)` — Funds available · 0.2 s. First sample at or above the watchFunds threshold, then on upward crossings. Fields · funds: number
 - `onMatchEnded(e)` — Match over · Immediate. Base destroyed. result is 1 for a win, 0 for a draw or −1 for a loss. Manual stops do not count. Fields · result: number
+
+### Factory · Factory (5)
+
+- `onFactoryQueued(e)` — Order accepted · 0.2 s. Paid and reserved a slot. position is one-based at acceptance. Fields · orderId: number, type: string, lane: string, cost: number, buildTime: number, position: number
+- `onFactoryStarted(e)` — Training started · 0.2 s. This order reached the front. buildTime includes the map modifier in seconds. Fields · orderId: number, type: string, lane: string, cost: number, buildTime: number
+- `onFactoryCompleted(e)` — Training complete · Immediate. The recruit is on the field. Use id to issue orders immediately. Opening troops are excluded. Fields · orderId: number, type: string, lane: string, cost: number, buildTime: number, id: number
+- `onFactoryCancelled(e)` — Order cancelled · 0.2 s. refund is the amount returned. active indicates whether training had begun. Fields · orderId: number, type: string, lane: string, cost: number, buildTime: number, refund: number, active: boolean
+- `onFactoryReady(e)` — Ready to train · Immediate. First idle sample with a free unit slot and funds for the cheapest soldier. Rearms when the condition clears. Fields · funds: number, capacity: number
 
 ### Command · Command (15)
 
@@ -162,9 +170,9 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 
 ### Combat and supply
 
-- `Gunner · GUNNER` — Cost 10, training 0.8 s, HP 160, speed 39, range 164, sight 212. Carries 48 rounds. Six shots per 0.8 s burst, two ticks apart, 4 damage each. Range and line of sight are checked for every shot.
-- `Supplier · SUPPLY` — Cost 14, training 1.2 s, HP 130, speed 55, sight 152. Pistol range 76, 12 rounds, 7 damage once per second. Carries 144 separate MG rounds. Neither weapon shoots through cover.
-- `Engineer · ENGINEER` — Cost 20, training 1.6 s, HP 140, speed 48, sight 152. Pistol only, range 76, 12 rounds, 7 damage once per second. Crossed dots show pistol ammo. Return to base when empty.
+- `Gunner · GUNNER` — Cost 11, training 0.8 s, HP 160, speed 39, range 164, sight 212. Carries 48 rounds. Six shots per 0.8 s burst, two ticks apart, 4 damage each. Range and line of sight are checked for every shot.
+- `Supplier · SUPPLY` — Cost 16, training 1.2 s, HP 130, speed 55, sight 152. Pistol range 76, 12 rounds, 7 damage once per second. Carries 144 separate MG rounds. Neither weapon shoots through cover.
+- `Engineer · ENGINEER` — Cost 24, training 1.6 s, HP 140, speed 48, sight 152. Pistol only, range 76, 12 rounds, 7 damage once per second. Crossed dots show pistol ammo. Return to base when empty.
 - `Repairs` — Each engineer within 64 of a living allied tower or base with clear line of sight restores 1 HP every 0.2 s for 1 credit. Workers stack. No spending at full HP. Work pauses without funds. Destroyed buildings stay destroyed.
 - `Read the dots` — Cyan and orange are gunners. Green and yellow are suppliers. Fill shows remaining MG rounds or cargo. A hollow dot is empty. Firing flashes preserve the fill level. Hover for pistol ammo.
 - `Deliveries` — Suppliers seek gunners at 24 rounds or less. Up to 24 per delivery, within 48, clear line of sight, at least 0.4 s between transfers. Look for green links.
@@ -176,9 +184,14 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 ### Roster and orders
 
 - `Constants` — GUNNER, SUPPLY, ENGINEER, FORT, BASE, ALL, TOP, MID, BOTTOM, ENEMY, AUTO, HOLD, RETURN_FIRE, LINE, COLUMN, WEDGE, SPREAD, BALANCED, ASSAULT, CAUTIOUS, MANUAL, PREFER, OFF. Quote custom names only.
-- `league(200);` — Large requires this on both sides. Standard omits it. Standard has 1,500 funds and 120 slots, default 108 gunners plus 12 suppliers. Large has 2,500 and 200 slots, default 180 plus 20.
-- `muster(GUNNER,TOP,36);` — Optional opening declaration. If used, declare the whole starting roster. GUNNER, SUPPLY or ENGINEER, TOP / MID / BOTTOM, positive integer count. Use literals only.
-- `deploy(SUPPLY,MID), quote(GUNNER)` — Only first valid order per round is accepted. Pay now, reserve slot, train up to four in sequence. quote returns cost, buildTime, hp, pace, damage, range, vision, ammo, reloadTime and more. Read deployReady and check funds before ordering.
+- `unitLimit` — Read-only per-side cap from match setup. Available in muster counts and all handlers. Standard has 120 slots and 1,500 credits (108 gunners and 12 suppliers by default). Large has 200 slots and 2,500 credits (180 and 20). Legacy league declarations no longer choose the size.
+- `muster(ENGINEER, MID, floor(unitLimit / 30));` — Optional top-level declaration. If used, declare the entire roster. Use GUNNER, SUPPLY or ENGINEER and TOP, MID or BOTTOM. Engineers are always available. Decide whether, when and how many to recruit.
+- `Opening formulas` — Use positive integers or unitLimit arithmetic, comparisons, ternaries, floor, ceil, round, min and max. Formulas return nonnegative integers, zero skips a row. Both sizes are validated, up to 200 declared. Formulas preserve intentional reserves. Fixed 120-person armies expand proportionally for large games. Smaller fixed counts stay fixed. Rosters exceeding budget or slots shrink proportionally with largest remainders first and declaration order breaking ties.
+- `produce(GUNNER, TOP) / produce(SUPPLY, MID) / produce(ENGINEER, BOTTOM)` — One factory per side. deploy is an alias. First feasible production request per decision wins. Pay in full and reserve a slot immediately. Check deployReady and funds >= quote(type).cost. Only the head trains. Four prepaid orders including the active one. Unaffordable or excess requests are discarded without charge.
+- `factory / queue` — Read-only. factory.busy, ready (idle, free unit slot and gunner affordable), orderId (0 if idle), type, lane, remaining, capacity (4), freeSlots. Each queue item has id, type, model, lane, cost, active, buildTime, remaining, refund. Seconds, full duration while waiting. Global capacity excludes reserved soldiers.
+- `cancelProduction(queue[0].id)` — Check queue.length first. Waiting orders refund in full. Active orders refund floor(cost × remaining ticks / total ticks). Release the slot and start the next immediately. Local order IDs only, stale cancellations do nothing. Observations precede command execution and refunds.
+- `Factory events` — Optionally subscribe to onFactoryQueued, onFactoryStarted, onFactoryCompleted, onFactoryCancelled or onFactoryReady. On completion e.orderId identifies the order and e.id the new unit. Choose either onFactoryCompleted or onUnitDeployed for orders. Recruits enter without handlers. Engineers repair by default.
+- `deploy(SUPPLY,MID), quote(GUNNER)` — deployReady checks free queue space and population, not funds. quote returns cost, buildTime, hp, pace, damage, range, vision, ammo, reloadTime and more. Read deployReady and check funds before ordering.
 - `createGroup("Vanguard",12,GUNNER,TOP)` — Name, size, optional role (default ALL), optional spawn lane. Keeps eligible members and fills from unassigned soldiers. One group per soldier. Name 1–24 characters, trimmed, no reserved names.
 - `setGroup("Guard",[a.id,b.id]), joinGroup("Guard",id), leaveGroup(id), disbandGroup("Guard")` — Replace roster, join, leave or disband. New groups can receive orders immediately. group("Guard") reads the starting snapshot, or an empty array. New reinforcements are unassigned.
 - `repair(ENGINEER,AUTO)` — Select a unit ID, group, type or ALL. Only engineers respond. Default and defend(ENGINEER,BASE) repair the damaged base first, then the nearest damaged tower. Use repair(id,BASE) to guard home or repair(ENGINEER,myTowers[0].id) to guard a specific tower if present. Falls back to automatic work when destroyed.
@@ -191,7 +204,7 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 
 ### Snapshot and intelligence
 
-- `Globals` — time, tick, side, seed, funds, income, capacity, deployReady, baseHP, enemyBaseHP, units, enemyUnits, posts, enemyPosts, gunners, enemyGunners, carriers, enemyCarriers, engineers, enemyEngineers, lowAmmo, emptyAmmo, cargo, returning, frontX, frontY, enemyNearBase, memory, home, enemyBase, myTowers, enemyTowers, myUnits, enemies, objectives, terrain, queue, contacts, unitLimit. Read directly. time is seconds. 30 ticks per second. side 0 starts left, 1 right. capacity is free slots, unitLimit is total cap. seed identifies terrain. Enemy unit counts only include visible soldiers.
+- `Globals` — time, tick, side, seed, funds, income, capacity, deployReady, baseHP, enemyBaseHP, units, enemyUnits, posts, enemyPosts, gunners, enemyGunners, carriers, enemyCarriers, engineers, enemyEngineers, lowAmmo, emptyAmmo, cargo, returning, frontX, frontY, enemyNearBase, memory, home, enemyBase, myTowers, enemyTowers, myUnits, enemies, objectives, terrain, queue, factory, contacts, unitLimit. Read directly. time is seconds. 30 ticks per second. side 0 starts left, 1 right. capacity is free slots, unitLimit is total cap. seed identifies terrain. Enemy unit counts only include visible soldiers.
 - `Coordinates` — Map 1440 × 810, origin top left. Movement x 65–1375, y 82–728. terrain is an array of polygons with {x,y} vertices. objectives contains lane,x,y,owner,capturer,progress. queue holds model,lane,remaining.
 - `myUnits, enemies, home, enemyBase, myTowers, enemyTowers` — Unit fields id,type,model,lane,x,y,vx,vy,hp,maxHp,speed,armor,damage,vision,range,minRange,reloadTime,cooldown,ammo,maxAmmo,cargo,maxCargo,direction,aim,fireMode,targetId. Angular values in radians. Base protected, tower reloading and reloadLeft are public.
 - `Your units` — group, stance, coverMode, coverPoint, mission, missionTarget, missionY, returning, supplyId, action. Actions · MARCH, CAPTURE, GUARD, ENGAGE, COVER, HIDDEN, PEEK, FLANK, SIEGE, BREACH, DIRECT, AMBUSH, ESCORT, DELIVER, REFILL, RETURN, LOAD, PISTOL, REPAIR, APPROACH, WAIT_FUNDS, STANDBY
@@ -363,7 +376,11 @@ function onMatchStarted() {
 function train() {
   if (!deployReady || queue.length >= 2) return;
   const support = gunners >= 8 && carriers * 9 < gunners;
-  deploy(support && funds >= 14 ? SUPPLY : GUNNER, memory.wing ?? MID);
+  if (enemyNearBase && !engineers && !factory.busy && funds >= quote(ENGINEER).cost + 15) {
+    produce(ENGINEER, MID);
+    return;
+  }
+  produce(support && funds >= quote(SUPPLY).cost ? SUPPLY : GUNNER, memory.wing ?? MID);
 }
 function onTimerFired(e) {
   if (e.name === "Reinforce") train();
@@ -380,7 +397,8 @@ function onCommandReview() {
     memory.push = true;
     phase("Siege");
     setStance(GUNNER, ASSAULT);
-    attack(ALL, BASE);
+    attack(GUNNER, BASE);
+    attack(SUPPLY, BASE);
     setCommandGoal("Siege progress", "DAMAGE", 120, 20);
   }
 }
@@ -423,8 +441,46 @@ function onBaseThreatCleared() {
   if (!enemyNearBase) attack("Mobile reserve", memory.wing ?? BASE);
 }
 function onUnitDeployed(e) {
-  if (enemyNearBase) defend(e.id, ENEMY);
+  if (e.type === ENGINEER) repair(e.id, AUTO);
+  else if (enemyNearBase) defend(e.id, ENEMY);
   else attack(e.id, memory.push ? BASE : (memory.wing ?? MID));
+}
+```
+
+## Independent example · Adaptive opening and factory
+
+Choose the number of engineers in code. Factory callbacks are optional. Check prepaid orders before replacing missing units.
+
+```js
+muster(GUNNER, TOP, floor(unitLimit * 0.29));
+muster(GUNNER, MID, unitLimit - 2 * floor(unitLimit * 0.29) - 4 * floor(unitLimit / 30));
+muster(GUNNER, BOTTOM, floor(unitLimit * 0.29));
+muster(SUPPLY, TOP, floor(unitLimit / 30));
+muster(SUPPLY, MID, floor(unitLimit / 30));
+muster(SUPPLY, BOTTOM, floor(unitLimit / 30));
+muster(ENGINEER, MID, floor(unitLimit / 30));
+function onMatchStarted() {
+  repair(ENGINEER, AUTO);
+  attack(GUNNER, TOP, TOP);
+  attack(GUNNER, BOTTOM, BOTTOM);
+  defend(GUNNER, MID, MID);
+  every("reserve", 1);
+}
+function onTimerFired() {
+  if (!deployReady || factory.busy) return;
+  if (engineers < floor(unitLimit / 30) && enemyNearBase && funds >= quote(ENGINEER).cost + 10) produce(ENGINEER, MID);
+  else if (carriers < floor(unitLimit / 15) && funds >= quote(SUPPLY).cost) produce(SUPPLY, MID);
+  else if (funds >= quote(GUNNER).cost) produce(GUNNER, MID);
+}
+function onFactoryCompleted(e) {
+  if (e.type === ENGINEER) repair(e.id, AUTO);
+  if (e.type === GUNNER) attack(e.id, BASE);
+}
+function onBaseThreatDetected() {
+  defend(GUNNER, ENEMY, MID);
+}
+function onBaseThreatCleared() {
+  attack(GUNNER, BASE, MID);
 }
 ```
 

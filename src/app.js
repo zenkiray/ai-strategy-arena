@@ -11,7 +11,9 @@
   const teams=lib.teams;
   const dialog=$('modal'),sides=[0,1];
   const maps=MapPool.create(storage);
-  const room={seed:maps.draw(),fixedBehavior:null,behaviorSeed:null,files:lib.picks,errors:[null,null],largeTemplate:!!lib.picks.find(Boolean)?.program.large};
+  const room={seed:maps.draw(),fixedBehavior:null,behaviorSeed:null,files:lib.picks,errors:[null,null],unitLimit:game.engine.limit};
+  const limitKey='ai-strategy-arena.unitLimit';
+  try{if(storage?.getItem(limitKey)==='200')room.unitLimit=200;}catch{}
   const tip=document.createElement('div');
   tip.id='unitTip';tip.hidden=true;$('arena').append(tip);
   let pointer=null,pinned=null,tap=null;
@@ -72,8 +74,7 @@
     setTimeout(()=>URL.revokeObjectURL(a.href),10000);
   }
   const templateName=i=>game.id+'-'+['vector','ember'][i]+'.js';
-  const largeTemplate=()=>game.id==='rts'&&!!room.largeTemplate;
-  const exampleFor=i=>largeTemplate()?[Tactics.mass,Tactics.reserve][i]:room.examples[i];
+  const exampleFor=i=>room.examples[i];
   function prepare() {
     // The attract view only ever uses the bundled examples.
     const {engine:e}=game;
@@ -82,7 +83,7 @@
     room.map=game.map(room.seed);
     room.view=game.camera ? {x:720,y:405,zoom:1} : null;
     room.examples=sides.map(i=>game.presets[i].code);
-    const s=e.create(room.map,room.examples.map(game.compile));
+    const s=e.create(room.map,room.examples.map(game.compile),0,room.unitLimit);
     room.lines=room.examples.map(v=>v.split('\n'));
     room.rule=s.rule;room.frames=[e.frame(s)];
     for(let j=0;j<game.previewTicks && !s.done;j++) {e.step(s);room.frames.push(e.frame(s));}
@@ -144,7 +145,10 @@
       meter.style.width=amount+'%';meter.parentElement.title=game.metric+' '+amount+'%';
       if(game.detail){
         const view=+$('perspective').value;
-        setText($('info'+i),view<0||view===i?game.detail(p):'已发现 '+f.players[view].visible+' 个目标');
+        const info=$('info'+i),visible=view<0||view===i;
+        setText(info,visible?game.detail(p):'已发现 '+f.players[view].visible+' 个目标');
+        const status=visible?game.factoryStatus(p):'';
+        if(info.dataset.factory!==status)info.dataset.factory=status;
       }
       const el=$('lines'+i),line=p.line || 1;
       if(el.dataset.line===String(line))continue;
@@ -173,7 +177,7 @@
     return next===room.behaviorSeed?next%999999+1:next;
   }
   function newSimulation(){
-    return game.engine.create(room.map,room.files.map(f=>f.program),room.behaviorSeed);
+    return game.engine.create(room.map,room.files.map(f=>f.program),room.behaviorSeed,room.unitLimit);
   }
   function run(){
     if(room.phase!=='ready'||!compatible())return lobby();
@@ -286,12 +290,10 @@
   }
   function strategyOptions(i){
     return '<option value="">选择策略</option>'+lib.items.map(v=>
-      `<option value="${v.id}" ${room.files[i]===v?'selected':''}>${esc(v.name)} · ${v.program.large?200:120} 人</option>`).join('');
+      `<option value="${v.id}" ${room.files[i]===v?'selected':''}>${esc(v.name)}</option>`).join('');
   }
   function choose(i,item){
     room.files[i]=item;room.errors[i]=null;
-    const first=room.files.find(Boolean);
-    if(first)room.largeTemplate=first.program.large;
     lib.save();controls();
   }
   function lobby(message=''){
@@ -310,14 +312,14 @@
           </div>
           <select id="pick${i}">${strategyOptions(i)}</select>
           <div class="filedesc">${room.errors[i]?'<span class="error">'+esc(room.errors[i])+'</span>':f?
-            '<span class="valid">'+svg('check')+esc(f.file)+'</span><small class="planInfo">'+game.summary(f.program)+'</small>':'可从策略库选择，或拖入多份 .js / .txt'}</div>
+            '<span class="valid">'+svg('check')+esc(f.file)+'</span><small class="planInfo">'+game.summary(f.program,room.rule)+'</small>':'可从策略库选择，或拖入多份 .js / .txt'}</div>
           ${fileUI(i,'wide')}
           <div class="filetools">${btn('example'+i,svg('download')+'下载模板')}${btn('write'+i,svg('pen')+(f?'编辑':'编辑示例'))}</div>
         </section>`;
       }).join('')}</div>
       <div id="nameError" class="error" role="alert"></div>
       ${message?'<p class="importNote">'+esc(message)+'</p>':''}
-      <label class="sizeMode">下载模板与 AI 提示词<select id="sizeMode"><option value="120">标准局 · 120 人</option><option value="200">大规模 · 200 人</option></select></label>
+      <label class="sizeMode">每方人数上限<select id="sizeMode"><option value="120">标准局 · 120 人</option><option value="200">大规模 · 200 人</option></select></label>
       ${storageNote()}`,
       '<small id="matchHint"></small>'+btn('benchmark','换边评测 · 6 局')+btn('launch',svg('play')+'开始对战','primary'));
     function update(){
@@ -330,15 +332,22 @@
         }
       }catch(err){issue=err.message;}
       setText($('nameError'),issue);
-      const mismatch=count()===2&&room.files[0].program.large!==room.files[1].program.large;
-      setText($('matchHint'),mismatch?'请为双方选择相同规模':count()+' / 2　策略已选');
-      $('matchHint').className=mismatch?'error':'';
+      setText($('matchHint'),count()+' / 2　策略已选');
       $('benchmark').disabled=$('launch').disabled=!!issue||!compatible();
     }
     $('manage').onclick=()=>library();
     $('lobbyGuide').onclick=()=>help(true);
-    $('sizeMode').value=largeTemplate()?'200':'120';
-    $('sizeMode').onchange=e=>{room.largeTemplate=e.target.value==='200';};
+    $('sizeMode').value=String(room.unitLimit);
+    $('sizeMode').onchange=e=>{
+      room.unitLimit=Number(e.target.value);
+      try{storage?.setItem(limitKey,String(room.unitLimit));}catch{}
+      prepare();showMap();
+      for(const i of sides){
+        const plan=dialog.querySelector('[data-drop="'+i+'"] .planInfo');
+        if(plan)setText(plan,game.summary(room.files[i].program,room.rule));
+      }
+      update();
+    };
     $('benchmark').onclick=benchmark;
     $('launch').onclick=run;
     for(const i of sides){
@@ -379,7 +388,7 @@
       ${message?'<p class="importNote" role="status">'+esc(message)+'</p>':''}
       <div id="libraryRows">${lib.items.length?lib.items.map(v=>`
         <div class="libraryRow" data-id="${v.id}">
-          <div><b>${esc(v.name)}</b><small>${v.program.large?200:120} 人　${esc(v.file)}　·　${v.source.split('\n').length} 行</small></div>
+          <div><b>${esc(v.name)}</b><small>${esc(v.file)}　·　${v.source.split('\n').length} 行</small></div>
           <div class="tools">
             ${sides.map(i=>`<button class="p${i}" data-action="pick${i}" aria-pressed="${room.files[i]===v}" title="${esc(teams[i])}">${room.files[i]===v?svg('check'):''}${i?'橙方':'蓝方'}</button>`).join('')}
             <button data-action="edit">编辑</button><button data-action="rename">改名</button>
@@ -413,7 +422,7 @@
         $('cancelImport').onclick=()=>library();
         $('confirmImport').onclick=()=>{
           const added=lib.merge(data);
-          room.errors=[null,null];room.largeTemplate=!!room.files.find(Boolean)?.program.large;
+          room.errors=[null,null];
           controls();library('已恢复对战设置，新增 '+added+' 份策略。');
         };
       }catch(err){library('导入失败，原策略库未改变。'+err.message);}
@@ -488,7 +497,7 @@
   }
   function shareTools() {
     return `<div class="shareTools">
-      <div><b>本局规则与 API · ${seedText(room.seed)}${largeTemplate()?" · 200":""}</b><small>v${EventCatalog.version} · ${EventCatalog.systemCount} 种系统事件、AI 提示词与示例</small></div>
+      <div><b>本局规则与 API · ${seedText(room.seed)} · ${room.unitLimit}</b><small>v${EventCatalog.version} · ${EventCatalog.systemCount} 种系统事件、AI 提示词与示例</small></div>
       <div class="shareActions">
         ${btn('copyForAI',svg('copy')+'复制给 AI')}
         ${btn('exportForAI',svg('download')+'导出 Markdown')}
@@ -503,7 +512,7 @@
     let reset;
     copy.setAttribute('aria-live','polite');
     copy.onclick=async()=>{
-      const {text}=Guide.forAI(game,room.seed,largeTemplate());
+      const {text}=Guide.forAI(game,room.seed,room.unitLimit===200);
       clearTimeout(reset);
       copy.innerHTML=initial;
       try {
@@ -529,11 +538,11 @@
       reset=setTimeout(()=>copy.innerHTML=initial,2200);
     };
     $('exportForAI').onclick=()=>{
-      const {name,text}=Guide.forAI(game,room.seed,largeTemplate());
+      const {name,text}=Guide.forAI(game,room.seed,room.unitLimit===200);
       download(name,text,'text/markdown');
     };
   }
-  const compatible=()=>!room.errors.some(Boolean)&&count()===2 && Boolean(room.files[0].program.large)===Boolean(room.files[1].program.large);
+  const compatible=()=>!room.errors.some(Boolean)&&count()===2;
   async function benchmark(){
     if(!compatible())return;
     const files=room.files.slice(),results=[],matches=[];
@@ -550,7 +559,7 @@
       setText($('status'),'第 '+(results.length+1)+' / 6 局　种子 '+seedText(seed)+'　'+(order[0]?'换边':'原位'));
       let s;
       try{
-        s=RTS.create(game.map(seed),order.map(i=>files[i].program),behaviorSeed);
+        s=RTS.create(game.map(seed),order.map(i=>files[i].program),behaviorSeed,room.unitLimit);
         let slice=performance.now();
         while(!s.done){
           RTS.step(s);
@@ -570,7 +579,7 @@
         players:order.map(j=>({hp:s.bases[j].hp,economy:game.report.economy(s.rule.budget,s.players[j].stats,s.players[j].metrics.repairCost),funds:s.players[j].funds,...s.players[j].stats,...s.players[j].metrics}))});
     }
     const wins=sides.map(i=>results.filter(r=>r.winner===i).length);
-    const data={gameVersion:GameVersion,apiVersion:EventCatalog.version,teams:teams.slice(),strategies:files.map(f=>f.name),files:files.map(f=>f.file),limit:files[0].program.large?200:120,wins,draws:6-wins[0]-wins[1],results};
+    const data={gameVersion:GameVersion,apiVersion:EventCatalog.version,teams:teams.slice(),strategies:files.map(f=>f.name),files:files.map(f=>f.file),limit:room.unitLimit,wins,draws:6-wins[0]-wins[1],results};
     const rows=results.map(r=>'<tr>'+[seedText(r.seed),r.behaviorSeed,r.rule,r.blue?'B':'A',r.seconds+' s',r.players.map(p=>p.hp).join(' / '),r.winner===-1?'平局':r.winner?'B':'A'].map(v=>'<td>'+v+'</td>').join('')+'</tr>');
     show('evaluation','换边评测 · 6 局',
       '<h3>A 胜 '+wins[0]+'　 B 胜 '+wins[1]+'　 平局 '+data.draws+'</h3><p>A　'+esc(teams[0]+' · '+files[0].name)+'<br>B　'+esc(teams[1]+' · '+files[1].name)+'</p>'+
@@ -595,7 +604,7 @@
     const mode=game,initial=draft??room.files[i]?.source??exampleFor(i);
     const editable=room.phase==='ready';
     const current=original||room.files[i];
-    const proposed=current?(current.name.slice(0,36)+' 副本'):game.presets[i+(largeTemplate()?2:0)].name;
+    const proposed=current?(current.name.slice(0,36)+' 副本'):game.presets[i].name;
     show('editor',original?'编辑策略 · '+esc(original.name):teamName(i)+' 策略编辑器',`
       <div class="editArea p${i}"><div class="editorMain"><div class="editTools"><b>${mode.title}</b>
       <select id="templates" aria-label="切换示例"><option value="">载入策略模板</option>${mode.presets.map((t,j)=>`<option value="${j}">${t.name}</option>`).join('')}</select></div>
@@ -614,7 +623,7 @@
       try {program=mode.compile(text);}catch(err){error=err;}
       $('check').className=error?'error':'valid';$('save').disabled=!!error;
       if(editable)$('storeCode').disabled=!!error;
-      setText($('check'),error?'第 '+error.line+' 行 · '+error.message:'✓　'+(mode.summary?.(program) || '语法检查通过'));
+      setText($('check'),error?'第 '+error.line+' 行 · '+error.message:'✓　'+(mode.summary?.(program,room.rule) || '语法检查通过'));
       editor.error(error?.line || 0);
     }
     editor=CodeEditor.mount($('editorBox'),validate);editor.set(initial);validate(initial);
@@ -670,7 +679,7 @@
       const behaviorValid=/^\d{0,6}$/.test($('behaviorSeed').value);
       $('behaviorSeed').setAttribute('aria-invalid',String(!behaviorValid));
       $('apply').disabled=!valid||!behaviorValid;
-      const r=game.engine.rules(+raw || 0);
+      const r=game.engine.rules(+raw || 0,room.unitLimit);
       $('description').innerHTML=valid?`${mapPreview(game.map(+raw))}<h3>${r.name} · ${r.extra}</h3>
         <p>${r.desc}${r.effect}</p><p>${game.engine.objective}</p>
         <p>${game.tip}</p>`:'<p class="error">种子范围为 0000 到 9999</p>';
@@ -689,7 +698,7 @@
     };
   }
   function help(fromLobby=false) {
-    const starter=Guide.starterFor(game,largeTemplate());
+    const starter=Guide.starterFor(game,room.unitLimit===200);
     const pages=[
       ['入门示例',`<p>${esc(game.intro||Guide.intro)}${esc(starter.intro)}</p>
         <div class="sampleHead"><b>${game.id}-starter.js</b>${btn('downloadSample',svg('download')+'下载示例')}</div>
@@ -785,7 +794,7 @@
     game=Games.get('rts');
     // Keep the simulation, active subscriptions and the uploaded code intact.
     if(room.phase==='ready')prepare();
-    else room.rule=game.engine.rules(room.seed,!!room.sim?.programs[0]?.large);
+    else room.rule=game.engine.rules(room.seed,room.unitLimit);
     showMap();
     ArenaSound.refreshLanguage();
   };

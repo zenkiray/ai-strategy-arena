@@ -44,8 +44,9 @@ try{
   const rules=await readFile(await dl.path(),'utf8');
   for(const poly of template) assert(rules.includes(poly.split(' ').map(pair=>'('+pair+')').join(' ')));
   await p.click('#ok');
+  await p.selectOption('#sizeMode','200');
   for(const i of [0,1]){
-    await p.click('#write'+i);await p.selectOption('#templates',String(2+i));await p.click('#storeCode');
+    await p.click('#write'+i);await p.selectOption('#templates',String(i));await p.click('#storeCode');
   }
   await p.click('#launch');
   for(const i of [0,1])assert.match(await p.innerText('#info'+i),/200\/200/);

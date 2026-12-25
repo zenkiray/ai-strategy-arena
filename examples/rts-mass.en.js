@@ -1,4 +1,3 @@
-league(200);
 // Take both flanks. Recall mid on alert and resume when clear.
 function onMatchStarted() {
   createGroup("North", unitLimit, ALL, TOP);
@@ -32,7 +31,8 @@ function onTimerFired(e) {
 function onUnitDeployed(e) {
   joinGroup(e.lane === TOP ? "North" : e.lane === MID ? "Center" : "South", e.id);
   if (memory.push && e.type === GUNNER) setStance(e.id, ASSAULT);
-  if (enemyNearBase) defend(e.id, ENEMY);
+  if (e.type === ENGINEER) repair(e.id, AUTO);
+  else if (enemyNearBase) defend(e.id, ENEMY);
   else attack(e.id, memory.push ? BASE : e.lane);
 }
 function onBaseThreatDetected() {

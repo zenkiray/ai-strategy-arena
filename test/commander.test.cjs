@@ -19,8 +19,8 @@ function fixture(src){
   if(!setup.includes('function sample()'))setup+='function sample(){'+body+'}';
   return setup+'function onMatchStarted(){sample();at("expiry",12.4);after("test",0.2)}function onTimerFired(){sample();if(tick<66)after("test",0.2)}';
 }
-function battle(a,b=idle,seed=729){
-  return RTS.create(Geo.battlefield(seed),[a,b].map(fixture).map(BattleOps.compile));
+function battle(a,b=idle,seed=729,unitLimit=120){
+  return RTS.create(Geo.battlefield(seed),[a,b].map(fixture).map(BattleOps.compile),0,unitLimit);
 }
 function run(s,n){while(n-->0&&!s.done)RTS.step(s);return s;}
 test('loops, functions, arrays, deterministic randomness and isolated match memory',()=>{
@@ -45,14 +45,14 @@ test('standard setup has 108 gunners, 12 couriers per side, fixed weapons, indep
   const s=battle(Tactics.flank,Tactics.line);
   for(const i of [0,1]){
     const a=RTS.sense(s,i);
-    assert.deepEqual([a.gunners,a.carriers,a.capacity,a.funds,a.cargo],[108,12,0,252,1728]);
+    assert.deepEqual([a.gunners,a.carriers,a.capacity,a.funds,a.cargo],[108,12,0,120,1728]);
     assert.equal(s.bases[i].hp,2400);
   }
   assert.deepEqual(Object.keys(BattleOps.book),['GUNNER','SUPPLY','ENGINEER']);
   assert(Object.isFrozen(BattleOps.book.GUNNER));
-  assert.throws(()=>battle('muster(SUPPLY,MID,108)'),/预算/);
-  assert.throws(()=>battle('muster(GUNNER,MID,121)'),/上限/);
-  assert.throws(()=>battle('league(200);'+one),/相同规模/);
+  assert.equal(battle('muster(SUPPLY,MID,108)').players[0].stats.initial,93);
+  assert.throws(()=>battle('muster(GUNNER,MID,201)'),/上限/);
+  assert.equal(battle('league(200);'+one).rule.limit,120);
   assert.throws(()=>battle('design("B",GUNNER,{damage:2})'),/自定义/);
   for(const model of ['TANK','ARTILLERY','INFANTRY','FIELD_GUN','MGV','SCOUT','FORT']){
     assert.throws(()=>battle('muster('+model+',MID,1)'));
@@ -62,7 +62,7 @@ test('standard setup has 108 gunners, 12 couriers per side, fixed weapons, indep
 test('queued units reserve funds and slots once, deploy on schedule, quick maps shorten production',()=>{
   const src=one+'memory.work=quote(GUNNER).buildTime; if(tick===0){deploy(GUNNER,TOP);deploy(SUPPLY,MID);}';
   const s=run(battle(src),1),p=s.players[0];
-  assert.equal(p.funds,1480);assert.equal(p.queue.length,1);
+  assert.equal(p.funds,1478);assert.equal(p.queue.length,1);
   assert.equal(RTS.sense(s,0).capacity,118);
   const ticks=30*p.memory.work;
   run(s,ticks-1);assert.equal(p.stats.built,0);
@@ -147,9 +147,9 @@ test('cover prevents a handoff and blocks both direct-fire weapons',()=>{
   run(s,1);assert(!g.lock&&!u.lock);
 });
 test('200 vs 200 roster, unique IDs, compact snapshots and symmetric deployment',()=>{
-  const s=run(battle(Tactics.mass,Tactics.mass),36),f=RTS.frame(s);
+  const s=run(battle(Tactics.flank,Tactics.flank,729,200),36),f=RTS.frame(s);
   assert.equal(f.units.length,400);assert.equal(f.players[1].limit,200);
-  assert.equal(s.players[0].stats.initialCost,2080);
+  assert.equal(s.players[0].stats.initialCost,2300);
   assert.equal(new Set([...f.units,...f.bases,...f.forts].map(u=>u.id)).size,410);
   for(let i=0;i<200;i++)assert(Math.abs(f.units[i].x+f.units[i+200].x-1440)<.001);
 });
@@ -168,7 +168,8 @@ test('phase markers, supply deliveries, finances and spent ammo survive report e
     assert.equal(m['剩余资金']+m['总支出'],m['开局预算']+m['新增收入']);
     assert(t.forces.every(u=>u.initial+u.deployed===u.remaining+u.lost));
   }
-  const other=battle(...sources.reverse());run(other,3600);
+  const other=battle(...sources.reverse());run(other,s.tick);
+  assert.equal(other.tick,s.tick);
   assert.deepEqual(s.bases.map(x=>x.hp),other.bases.map(x=>x.hp).reverse());
 });
 
@@ -254,7 +255,7 @@ test('group example is legal and every soldier belongs to at most one group',()=
 test('dense fields allow 200 soldiers in a single lane without overlap or a spawn in cover',()=>{
   for(const [seed,lane] of [[5541,'MID'],[584,'TOP'],[3442,'BOTTOM']]){
     const code='league(200);muster(GUNNER,'+lane+',200);function onMatchStarted(){attack(ALL,BASE)}';
-    const s=battle(code,code,seed);
+    const s=battle(code,code,seed,200);
     assert.equal(s.units.length,400);
     for(const [j,u] of s.units.slice(0,200).entries()){
       const opposite=s.units[j+200];
@@ -326,12 +327,12 @@ test('engineer pistol, repair accounting, queued spending and report totals agre
   const report=BattleReport.build({state:s,seed:729,frames:[opening,RTS.frame(s)]});
   const {economy,stats}=report.teams[0];
   assert.equal(p.queue.length,1);
-  assert.deepEqual(economy,{available:1500,spent:62,remaining:1438,reinforcements:20,repairs:2,
-    utilizationPct:4.1,afterOpening:1460,afterOpeningSpent:22,afterOpeningPct:1.5});
+  assert.deepEqual(economy,{available:1500,spent:74,remaining:1426,reinforcements:24,repairs:2,
+    utilizationPct:4.9,afterOpening:1452,afterOpeningSpent:26,afterOpeningPct:1.8});
   assert.equal(stats['维修开销'],2);assert.equal(stats['机枪塔修复耐久'],2);
   assert.equal(stats['开局配兵开销']+stats['增援开销']+stats['维修开销'],stats['总支出']);
   const html=BattleReport.html(report);
-  assert.match(html,/经济利用率/);assert.match(html,/4\.1%/);assert.match(html,/1\.5%/);
+  assert.match(html,/经济利用率/);assert.match(html,/4\.9%/);assert.match(html,/1\.8%/);
   assert.equal(BattleReport.economy(1500,{spent:1500,income:0,initialCost:1500}).afterOpeningPct,null);
   run(s,60);assert.equal(RTS.sense(s,0).engineers,3);
 });

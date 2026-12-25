@@ -1,4 +1,3 @@
-league(200);
 // 三线布防。据点稳定后出击，敌人突入时留下中路拦截。
 function onMatchStarted() {
   createGroup("一团", unitLimit, ALL, TOP);

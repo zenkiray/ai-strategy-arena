@@ -64,8 +64,8 @@ try{
   const [api]=await Promise.all([p.waitForEvent('download'),p.click('#exportForAI')]);
   assert.equal(await readFile(await api.path(),'utf8'),await readFile(new URL('../examples/ai-strategy-arena-rts-200-0729-api.md',import.meta.url),'utf8'));
   await p.click('#ok');
-  await upload(0,'mass');assert(await p.isDisabled('#launch'));assert(await p.isDisabled('#benchmark'));
-  await upload(1,'reserve');
+  assert(await p.isEnabled('#launch'));assert(await p.isEnabled('#benchmark'));
+  for(const i of [0,1])assert.match(await p.innerText('.upload.p'+i+' .planInfo'),/200 \/ 200/);
   const start=Date.now();
   await p.click('#launch');await p.waitForSelector('dialog[open]',{state:'hidden'});
   console.log('400 units preflight ms',Date.now()-start);

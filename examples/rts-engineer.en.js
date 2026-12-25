@@ -1,10 +1,10 @@
-muster(GUNNER, TOP, 35);
-muster(GUNNER, MID, 34);
-muster(GUNNER, BOTTOM, 35);
-muster(SUPPLY, TOP, 4);
-muster(SUPPLY, MID, 4);
-muster(SUPPLY, BOTTOM, 4);
-muster(ENGINEER, MID, 4);
+muster(GUNNER, TOP, floor(unitLimit * 0.29));
+muster(GUNNER, MID, unitLimit - 2 * floor(unitLimit * 0.29) - 4 * floor(unitLimit / 30));
+muster(GUNNER, BOTTOM, floor(unitLimit * 0.29));
+muster(SUPPLY, TOP, floor(unitLimit / 30));
+muster(SUPPLY, MID, floor(unitLimit / 30));
+muster(SUPPLY, BOTTOM, floor(unitLimit / 30));
+muster(ENGINEER, MID, floor(unitLimit / 30));
 function onMatchStarted() {
   repair(ENGINEER, AUTO);
   attack(GUNNER, TOP, TOP);
@@ -13,12 +13,13 @@ function onMatchStarted() {
   every("reserve", 1);
 }
 function onTimerFired() {
-  if (!deployReady || funds < 40) return;
-  if (engineers < 4 && enemyNearBase) deploy(ENGINEER, MID);
-  else if (carriers < 8) deploy(SUPPLY, MID);
-  else deploy(GUNNER, MID);
+  if (!deployReady || factory.busy) return;
+  if (engineers < floor(unitLimit / 30) && enemyNearBase && funds >= quote(ENGINEER).cost + 10) produce(ENGINEER, MID);
+  else if (carriers < floor(unitLimit / 15) && funds >= quote(SUPPLY).cost) produce(SUPPLY, MID);
+  else if (funds >= quote(GUNNER).cost) produce(GUNNER, MID);
 }
-function onUnitDeployed(e) {
+function onFactoryCompleted(e) {
+  if (e.type === ENGINEER) repair(e.id, AUTO);
   if (e.type === GUNNER) attack(e.id, BASE);
 }
 function onBaseThreatDetected() {

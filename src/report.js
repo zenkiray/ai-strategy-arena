@@ -207,10 +207,10 @@ const BattleReport = (() => {
         if(state.v2){
           const m=team.metrics={...p.metrics};
           team.designs=Object.values(state.programs[i].book).map(t=>({...t,buildTime:BattleOps.price(state,t)/hz}));
-          team.queue=p.queue.map(({model,lane,at,ticks},j)=>({model,lane,remaining:seconds(j?ticks:Math.max(0,at-tick))}));
+          team.queue=BattleOps.factory.snapshot(p,tick).queue;
           Object.assign(stats,{'决策轮数':m.decisions,'单轮最高运算步数':m.maxSteps,'指令数':m.orders,
             '送弹次数':m.deliveries,'送达机枪弹':m.supplies,'补给兵装填次数':m.depotLoads,'机枪兵装填次数':m.gunnerLoads,
-            '回基地取弹次数':m.supplyRuns,'掩体隐蔽次数':m.coverUses,'寻找射界次数':m.flanks,'未完工订单':team.queue.length,
+            '回基地取弹次数':m.supplyRuns,'掩体隐蔽次数':m.coverUses,'寻找射界次数':m.flanks,'未完工订单':team.queue.length,'取消订单':m.cancelled,'退还资金':m.refunds,
             '基地修复耐久':m.baseRepaired,'机枪塔修复耐久':m.towerRepaired});
           if(m.gunnerLoads>0)advice.push('机枪兵自行回基地装填 '+m.gunnerLoads+' 次。可根据 lowAmmo 和 emptyAmmo 增派补给兵，减少前线空缺。');
         }
@@ -233,7 +233,7 @@ const BattleReport = (() => {
     });
     return {
       game, gameVersion, title:'AI 弈场 · AI Strategy Arena',apiVersion:state.programs?.[0]?.apiVersion,mode:'指令前线 · RTS 步兵战场',seed,behaviorSeed:state.behaviorSeed??0,
-      rule:{...(state.v2?BattleOps.rules(seed,state.programs[0].large):rule),objective:RTS.objective,limitSeconds:null},hz,ticks:tick,durationSeconds:seconds(tick),
+      rule:{...(state.v2?BattleOps.rules(seed,state.rule.limit):rule),objective:RTS.objective,limitSeconds:null},hz,ticks:tick,durationSeconds:seconds(tick),
       both50Seconds:seconds(both50Ticks),baseCurve,
       winner:!fallen.length?'未决':winner < 0 ? '平局' : names[winner], reason, teams, curve, timeline,
       notes:[

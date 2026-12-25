@@ -39,9 +39,12 @@ try{
   assert(check.y >= body.y && check.y+check.height<=body.y+body.height+1);
   await shot('editor');await p.click('#back');
   await upload(0,{name:'large.js',mimeType:'text/plain',buffer:Buffer.from('muster(SUPPLY, TOP, 110);function onMatchStarted(){}')});
-  await p.waitForSelector('.upload .error');assert.match(await p.innerText('.upload .error'),/预算/);
+  await p.waitForSelector('.p0 .planInfo');
+  assert.match(await p.innerText('.p0 .planInfo'),/按比例调整.*93 \/ 120.*1488/);
+  await upload(0,{name:'invalid.js',mimeType:'text/plain',buffer:Buffer.from('muster(SUPPLY, TOP, 201);function onMatchStarted(){}')});
+  await p.waitForSelector('.upload .error');assert.match(await p.innerText('.upload .error'),/上限/);
   await upload(0,script);
-  await p.waitForSelector('.p0 .planInfo');assert.match(await p.innerText('.p0 .planInfo'),/1248/);
+  await p.waitForSelector('.p0 .planInfo');assert.match(await p.innerText('.p0 .planInfo'),/1380/);
   assert(await p.isDisabled('#launch'));
   await upload(1,fileURLToPath(new URL('../examples/rts-ember.js',import.meta.url)));await p.waitForSelector('.p1 .planInfo');
   await shot('budget');
@@ -81,7 +84,7 @@ try{
   assert.equal(await p.innerText('#clock'),frozen);
   await p.keyboard.press('Space');
   assert.equal(await p.locator('#speed').count(),0);
-  await p.waitForSelector('#json',{timeout:160000});
+  await p.waitForSelector('#json',{timeout:240000});
   for(const ext of ['json','html']) {
     const [dl]=await Promise.all([p.waitForEvent('download'),p.click('#'+ext)]);
     await dl.saveAs(join(output,'ai-strategy-arena-rts-0729.'+ext));

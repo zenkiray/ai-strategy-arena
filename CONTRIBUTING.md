@@ -8,6 +8,10 @@
 
 运行 `node build.mjs` 生成 [更新日志](CHANGELOG.md)、单文件游戏和双语指南。CI 对比合并请求或主分支推送前后的代码，修改 `src/`、`build.mjs` 或 `index.html` 时检查是否新增版本并保留历史。可用 `node test/releases-browser.mjs` 检查更新日志。
 
+## 人数上限与兵工厂
+
+对战房间将每方人数上限传给 RTS.create，预览、回放、换边评测使用相同入口。[编制解析](src/commander.js)限制开局公式可用的操作。[对战规则](src/ops.js)根据本局上限和预算计算开局，避免修改已保存的脚本。[兵工厂](src/factory.js)统一处理训练、扣费、取消和退款。生产事件经本方收件箱进入事件调度器。改动后运行 `node --test test/factory.test.cjs` 和 `node test/factory-browser.mjs`。
+
 ## 司令部模块
 
 [战况统计](src/strategic-intel.js)按阵营保留最近 61 个秒样本，只读取本方观测和本方累计计数。[司令部](src/command.js)维护阈值、冷却、优势状态和目标，产生 `onCommand…` 事件。[调度器](src/events.js)负责延时、预算和派发。需要响应这些消息的战术放入[策略模板](src/tactics.js)。调整阈值时同步运行[司令部测试](test/command.test.cjs)，两种语言的参数范围都从同一份配置生成。
@@ -46,6 +50,10 @@ node test/large-browser.mjs
 Prepend a release to [src/releases.json](src/releases.json) with `version`, `date` and matching `zh` and `en` lists. Explain user impact and any migration steps. Keep previous entries. Bump major for breaking changes, minor for compatible features and patch for fixes. The strategy API has its own version.
 
 Run `node build.mjs` to generate the [changelog](CHANGELOG.md), standalone game and bilingual guides. CI compares the pull request or main push against its base. Changes to `src/`, `build.mjs` or `index.html` require a new release and retained history. Run `node test/releases-browser.mjs` to check the viewer.
+
+### Unit limits and factory
+
+Pass the room limit into RTS.create for previews, live matches, replays and evaluations. The [interpreter](src/commander.js) restricts roster formulas. [Battle rules](src/ops.js) resolve a fresh roster for each match. The [factory](src/factory.js) owns training, payment, cancellations and refunds. Its events use the owner's private inbox. Run `node --test test/factory.test.cjs` and `node test/factory-browser.mjs` after changes.
 
 ### Command modules
 

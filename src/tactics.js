@@ -77,7 +77,8 @@ function onTimerFired(e) {
 function onUnitDeployed(e) {
   joinGroup(e.lane === TOP ? "北翼" : e.lane === MID ? "中军" : "南翼", e.id);
   if (memory.push && e.type === GUNNER) setStance(e.id, ASSAULT);
-  if (enemyNearBase) defend(e.id, ENEMY);
+  if (e.type === ENGINEER) repair(e.id, AUTO);
+  else if (enemyNearBase) defend(e.id, ENEMY);
   else attack(e.id, memory.push ? BASE : e.lane);
 }
 function onBaseThreatDetected() {
@@ -330,13 +331,13 @@ function onUnitDeployed(e) {
   else setCover(e.id, PREFER);
   attack(e.id, memory.push ? BASE : MID);
 }`+redeploy;
-  const engineering=`muster(GUNNER, TOP, 35);
-muster(GUNNER, MID, 34);
-muster(GUNNER, BOTTOM, 35);
-muster(SUPPLY, TOP, 4);
-muster(SUPPLY, MID, 4);
-muster(SUPPLY, BOTTOM, 4);
-muster(ENGINEER, MID, 4);
+  const engineering=`muster(GUNNER, TOP, floor(unitLimit * 0.29));
+muster(GUNNER, MID, unitLimit - 2 * floor(unitLimit * 0.29) - 4 * floor(unitLimit / 30));
+muster(GUNNER, BOTTOM, floor(unitLimit * 0.29));
+muster(SUPPLY, TOP, floor(unitLimit / 30));
+muster(SUPPLY, MID, floor(unitLimit / 30));
+muster(SUPPLY, BOTTOM, floor(unitLimit / 30));
+muster(ENGINEER, MID, floor(unitLimit / 30));
 function onMatchStarted() {
   repair(ENGINEER, AUTO);
   attack(GUNNER, TOP, TOP);
@@ -345,12 +346,13 @@ function onMatchStarted() {
   every("reserve", 1);
 }
 function onTimerFired() {
-  if (!deployReady || funds < 40) return;
-  if (engineers < 4 && enemyNearBase) deploy(ENGINEER, MID);
-  else if (carriers < 8) deploy(SUPPLY, MID);
-  else deploy(GUNNER, MID);
+  if (!deployReady || factory.busy) return;
+  if (engineers < floor(unitLimit / 30) && enemyNearBase && funds >= quote(ENGINEER).cost + 10) produce(ENGINEER, MID);
+  else if (carriers < floor(unitLimit / 15) && funds >= quote(SUPPLY).cost) produce(SUPPLY, MID);
+  else if (funds >= quote(GUNNER).cost) produce(GUNNER, MID);
 }
-function onUnitDeployed(e) {
+function onFactoryCompleted(e) {
+  if (e.type === ENGINEER) repair(e.id, AUTO);
   if (e.type === GUNNER) attack(e.id, BASE);
 }
 function onBaseThreatDetected() {
@@ -371,7 +373,11 @@ function onBaseThreatCleared() {
 function train() {
   if (!deployReady || queue.length >= 2) return;
   const support = gunners >= 8 && carriers * 9 < gunners;
-  deploy(support && funds >= 14 ? SUPPLY : GUNNER, memory.wing ?? MID);
+  if (enemyNearBase && !engineers && !factory.busy && funds >= quote(ENGINEER).cost + 15) {
+    produce(ENGINEER, MID);
+    return;
+  }
+  produce(support && funds >= quote(SUPPLY).cost ? SUPPLY : GUNNER, memory.wing ?? MID);
 }
 function onTimerFired(e) {
   if (e.name === "补员") train();
@@ -388,7 +394,8 @@ function onCommandReview() {
     memory.push = true;
     phase("攻城");
     setStance(GUNNER, ASSAULT);
-    attack(ALL, BASE);
+    attack(GUNNER, BASE);
+    attack(SUPPLY, BASE);
     setCommandGoal("攻城进展", "DAMAGE", 120, 20);
   }
 }
@@ -431,9 +438,10 @@ function onBaseThreatCleared() {
   if (!enemyNearBase) attack("机动队", memory.wing ?? BASE);
 }
 function onUnitDeployed(e) {
-  if (enemyNearBase) defend(e.id, ENEMY);
+  if (e.type === ENGINEER) repair(e.id, AUTO);
+  else if (enemyNearBase) defend(e.id, ENEMY);
   else attack(e.id, memory.push ? BASE : (memory.wing ?? MID));
 }`;
-  return {headquarters,engineering,drill,flank,line,siege,groups,aware,cover,mass:'league(200);\n'+flank,reserve:'league(200);\n'+line};
+  return {headquarters,engineering,drill,flank,line,siege,groups,aware,cover};
 })();
 if(typeof module!=='undefined')module.exports=Tactics;

@@ -5,6 +5,11 @@ const eventEnglish={
   MatchPhaseChanged:['Phase change','Your phase label changed. name is the new phase.'],
   MatchFundsReached:['Funds available','First sample at or above the watchFunds threshold, then on upward crossings.'],
   MatchEnded:['Match over','Base destroyed. result is 1 for a win, 0 for a draw or −1 for a loss. Manual stops do not count.'],
+  FactoryQueued:['Order accepted','Paid and reserved a slot. position is one-based at acceptance.'],
+  FactoryStarted:['Training started','This order reached the front. buildTime includes the map modifier in seconds.'],
+  FactoryCompleted:['Training complete','The recruit is on the field. Use id to issue orders immediately. Opening troops are excluded.'],
+  FactoryCancelled:['Order cancelled','refund is the amount returned. active indicates whether training had begun.'],
+  FactoryReady:['Ready to train','First idle sample with a free unit slot and funds for the cheapest soldier. Rearms when the condition clears.'],
   CommandReview:['Command review','Runs after each interval. window is the actual sampled duration available.'],
   CommandStalemate:['Stalemate','No post changed hands, tower fell or combined building HP reached a meaningful new low.'],
   CommandFrontStalled:['Stalled front','Advance at most one quarter of the threshold, with minForce on both sides in this lane.'],
@@ -68,7 +73,7 @@ const eventEnglish={
 };
 
 function englishCatalog(source){
-  const titles={Match:'Match',Command:'Command',Unit:'Soldiers',Group:'Groups',Base:'Bases',Tower:'Towers',Enemy:'Contacts',Area:'Watch zones',Post:'Posts',Timer:'Timers',Signal:'Signals'};
+  const titles={Match:'Match',Factory:'Factory',Command:'Command',Unit:'Soldiers',Group:'Groups',Base:'Bases',Tower:'Towers',Enemy:'Contacts',Area:'Watch zones',Post:'Posts',Timer:'Timers',Signal:'Signals'};
   const byName=Object.create(null);
   const domains=source.domains.map(d=>({...d,title:titles[d.domain],entries:d.entries.map(e=>{
     const [label,description]=eventEnglish[e.name.slice(2)];

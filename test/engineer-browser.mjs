@@ -17,7 +17,7 @@ try{
   await p.click('#seed');await p.fill('#number','0729');await p.fill('#behaviorSeed','0');await p.click('#apply');
   await p.click('#start');await p.click('#write0');
   await p.selectOption('#templates',{label:'工事防卫'});
-  assert.match(await p.innerText('#check'),/1288/);
+  assert.match(await p.innerText('#check'),/1432/);
   await p.click('#storeCode');
   await p.setInputFiles('.upload.p1 input[type=file]',fileURLToPath(new URL('../examples/rts-siege.js',import.meta.url)));
   await p.click('#launch');

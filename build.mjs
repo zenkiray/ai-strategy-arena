@@ -16,7 +16,7 @@ const effects=new URL('src/sfx/',import.meta.url);
 const clips=Object.fromEntries(readdirSync(effects).filter(name=>name.endsWith('.mp3')&&!['laser.mp3','reflect.mp3','charge.mp3','shield.mp3'].includes(name))
   .sort().map(name=>[name.slice(0,-4),readFileSync(new URL(name,effects),'base64')]));
 const core=[source('vendor/acorn'),source('event-catalog'),source('locales/events.en'),
-  bundle(['intel','strategic-intel','command','event-sources','events','commander','brain','ops','geometry','rts'])].join('\n;\n');
+  bundle(['intel','strategic-intel','command','event-sources','events','commander','brain','factory','ops','geometry','rts'])].join('\n;\n');
 
 const resources=`
 let Games,Guide,Handbook,Mechanics,Tactics,DisplayCatalog;
@@ -44,9 +44,11 @@ for(const en of [false,true]){
     const game=Games.get('rts');
     for(const {code} of game.presets)game.compile(code);
     const briefs=[false,true].map(large=>Guide.forAI(game,729,large));
-    const examples=['vector','ember','mass','reserve','siege','commander','groups','awareness','cover','engineer','headquarters'].map((key,i)=>({
-      name:'rts-'+key+(Locale.en?'.en':'')+'.js',text:game.presets[i].code
-    }));
+    // Keep historical download paths while showing each universal template only once.
+    const scripts={vector:Tactics.flank,ember:Tactics.line,mass:Tactics.flank,reserve:Tactics.line,
+      siege:Tactics.siege,commander:Tactics.drill,groups:Tactics.groups,awareness:Tactics.aware,
+      cover:Tactics.cover,engineer:Tactics.engineering,headquarters:Tactics.headquarters};
+    const examples=Object.entries(scripts).map(([key,text])=>({name:'rts-'+key+(Locale.en?'.en':'')+'.js',text}));
     ({guide:Guide.markdown(Games.values()),manual:Mechanics.markdown(),briefs,examples})
   `,{GameVersion:gameVersion,Locale:{en},Paint:{},BattleReport:{}});
   for(const {name,text} of [...briefs,...examples])write('examples/'+name,text);

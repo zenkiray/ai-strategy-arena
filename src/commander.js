@@ -4,8 +4,8 @@ const Commander=(()=>{
   const dispatcher=typeof BattleEvents==='undefined'?require('./events.js'):BattleEvents;
   const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
   const constants='GUNNER SUPPLY ENGINEER FORT BASE ALL TOP MID BOTTOM ENEMY AUTO HOLD RETURN_FIRE LINE COLUMN WEDGE SPREAD BALANCED ASSAULT CAUTIOUS MANUAL PREFER OFF'.split(' ');
-  const sensors='time tick side seed funds income capacity deployReady baseHP enemyBaseHP units enemyUnits posts enemyPosts gunners enemyGunners carriers enemyCarriers engineers enemyEngineers lowAmmo emptyAmmo cargo returning frontX frontY enemyNearBase memory home enemyBase myTowers enemyTowers myUnits enemies objectives terrain queue contacts unitLimit'.split(' ');
-  const commands={createGroup:[2,3,4],setGroup:2,joinGroup:2,leaveGroup:1,disbandGroup:1,setStance:[2,3],deploy:2,attack:[2,3],defend:[2,3],retreat:1,advance:3,moveTo:3,attackUnit:2,holdPosition:1,follow:2,retreatUnit:1,setFormation:2,setFireMode:2,setCover:2,resupply:1,repair:[1,2],phase:1};
+  const sensors='time tick side seed funds income capacity deployReady baseHP enemyBaseHP units enemyUnits posts enemyPosts gunners enemyGunners carriers enemyCarriers engineers enemyEngineers lowAmmo emptyAmmo cargo returning frontX frontY enemyNearBase memory home enemyBase myTowers enemyTowers myUnits enemies objectives terrain queue factory contacts unitLimit'.split(' ');
+  const commands={createGroup:[2,3,4],setGroup:2,joinGroup:2,leaveGroup:1,disbandGroup:1,setStance:[2,3],deploy:2,produce:2,cancelProduction:1,attack:[2,3],defend:[2,3],retreat:1,advance:3,moveTo:3,attackUnit:2,holdPosition:1,follow:2,retreatUnit:1,setFormation:2,setFireMode:2,setCover:2,resupply:1,repair:[1,2],phase:1};
   const queries={...dispatcher.field.api,getStrategicReport:[0,1],group:1,findCover:[2,3],distance:2,nearest:2,clearLine:4,nextStep:4,quote:1,random:0,byId:1};
   const math='min max abs sqrt sin cos tan atan2 hypot floor ceil round pow sign log exp'.split(' ');
   const valueSet=new Set([...constants,...sensors,'undefined','PI']);
@@ -55,6 +55,29 @@ const Commander=(()=>{
     }
     return copy(mem,0);
   }
+  // Opening expressions have no access to battlefield queries, orders or mutable state.
+  function musterCount(n,line){
+    if(n.type==='Literal'&&typeof n.value==='number')return ()=>check(n.value,line);
+    if(n.type==='Identifier'&&n.name==='unitLimit')return limit=>limit;
+    if(n.type==='BinaryExpression'){
+      const left=musterCount(n.left,line),right=musterCount(n.right,line);
+      return limit=>binary(n.operator,left(limit),right(limit),line);
+    }
+    if(n.type==='ConditionalExpression'){
+      const test=musterCount(n.test,line),yes=musterCount(n.consequent,line),no=musterCount(n.alternate,line);
+      return limit=>test(limit)?yes(limit):no(limit);
+    }
+    if(n.type==='CallExpression'){
+      const cal=n.callee;
+      const name=cal.type==='Identifier'?cal.name:
+        cal.type==='MemberExpression'&&!cal.computed&&cal.object.name==='Math'?cal.property.name:null;
+      if(['floor','ceil','round','min','max'].includes(name)){
+        const args=n.arguments.map(arg=>musterCount(arg,line));
+        return limit=>check(Math[name](...args.map(f=>f(limit))),line);
+      }
+    }
+    fail(line,'开局人数只支持数字、unitLimit、算术、比较、条件表达式和取整或极值函数');
+  }
   function compile(src){
     if(typeof src!=='string'||src.length>131072)fail(1,'RTS 策略最多 128 KiB');
     if(src.length>43690){
@@ -73,7 +96,7 @@ const Commander=(()=>{
       for(const k of Object.keys(n))if(k!=='loc')inspect(n[k],d+1);
     }
     inspect(ast,0);
-    const functions=new Map(),roster=[],steps=[];let large=false;
+    const functions=new Map(),roster=[],steps=[];
     for(const n of ast.body){if(n.type==='EmptyStatement')continue;
       const l=n.loc.start.line;
       if(n.type==='FunctionDeclaration'){
@@ -83,15 +106,19 @@ const Commander=(()=>{
       const call=n.type==='ExpressionStatement'&&n.expression.type==='CallExpression'?n.expression:null;
       const name=call?.callee.name;
       if(name==='league'){
-        if(call.arguments.length!==1||literal(call.arguments[0],l)!==200)fail(l,'大规模对局使用 league(200)');
-        large=true;continue;
+        if(call.arguments.length!==1||literal(call.arguments[0],l)!==200)fail(l,'旧版规模声明仅接受 league(200)');
+        // Older uploads may include a size declaration. The lobby now owns the match rules.
+        continue;
       }
       if(name==='design')fail(l,'步兵对抗暂不支持自定义兵种，只可使用 GUNNER、SUPPLY 和 ENGINEER');
       if(name==='muster'){
         if(call.arguments.length!==3)fail(l,name+' 需要 3 个参数');
-        const [a,b,c]=call.arguments.map(x=>literal(x,l));
-        if(!['TOP','MID','BOTTOM'].includes(b)||!Number.isInteger(c)||c<1)fail(l,'请检查编制的路线和正整数数量');
-        roster.push({type:a,lane:b,count:c,line:l});
+        const [unit,lane,amount]=call.arguments;
+        const type=literal(unit,l),route=literal(lane,l);
+        const count=amount.type==='Literal'?literal(amount,l):musterCount(amount,l);
+        if(!['TOP','MID','BOTTOM'].includes(route)||typeof count!=='function'&&(!Number.isInteger(count)||count<1))
+          fail(l,'请检查编制的路线和正整数数量');
+        roster.push({type,lane:route,count,line:l});
       }else steps.push(n);
     }
     const handlers=new Set();
@@ -106,7 +133,7 @@ const Commander=(()=>{
           '请查阅事件表 v'+dispatcher.catalog.version+'，例如 onMatchStarted。自定义信号由 onSignalReceived 接收。'));
       }
     }
-    if(steps.length)fail(steps[0].loc.start.line,'顶层只允许 league、muster 和具名函数，请将指令放入 onMatchStarted 等事件函数');
+    if(steps.length)fail(steps[0].loc.start.line,'顶层只允许 muster 和具名函数，请将指令放入 onMatchStarted 等事件函数');
     if(!handlers.size)fail(1,'至少声明一个系统事件函数，例如 function onMatchStarted() {}');
     // Each variable resolves at parse time to a slot in a per-call frame.
     let scope=new Map(),slots=0,local=false,loops=0;
@@ -199,7 +226,7 @@ const Commander=(()=>{
           if(n.optional||n.arguments.length>32)fail(l,'调用形式不受支持');
           const args=n.arguments.map(expr),values=c=>args.map(f=>f(c));
           let name=cal.name;
-          if(name==='deploy'&&n.arguments[0]?.name==='FORT')fail(l,'机枪塔不可生产');
+          if((name==='deploy'||name==='produce')&&n.arguments[0]?.name==='FORT')fail(l,'机枪塔不可生产');
           if(cal.type==='MemberExpression'&&!cal.computed){
             name=cal.property.name;
             if(cal.object.name!=='Math'){
@@ -331,7 +358,7 @@ const Commander=(()=>{
       bus.dispatch(c,(name,event)=>invoke(c,functions.get(name),[event],functions.get(name).n.loc.start.line));
       return {orders:c.orders,ops,memory:checkpoint(env.memory)};
     }
-    return Object.assign(program,{v2:true,apiVersion:dispatcher.catalog.version,roster,large,handlers,createBus:()=>new dispatcher.Dispatch(program)});
+    return Object.assign(program,{v2:true,apiVersion:dispatcher.catalog.version,roster,handlers,createBus:()=>new dispatcher.Dispatch(program)});
   }
   return {compile,constants,sensors,commands,queries,math,catalog:dispatcher.catalog,field:dispatcher.field};
 })();

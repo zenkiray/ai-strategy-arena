@@ -50,9 +50,10 @@ const RTS = (() => {
   }
   const standard = lanes.flatMap(lane =>
     [['SCOUT',1],['TANK',2],['MGV',3],['INFANTRY',8],['FIELD_GUN',2],['ARTILLERY',2]].map(([type,count])=>({type,count,lane})));
-  function roster(program) {
-    const groups = program.roster?.length ? program.roster : program.v2?BattleOps.opening(program.large):standard;
-    const maxUnits=program.large?200:program.v2?BattleOps.limit:limit, maxCost=program.large?2500:budget;
+  function roster(program,rule) {
+    if(program.v2)return BattleOps.roster(program,rule);
+    const groups = program.roster?.length ? program.roster : standard;
+    const maxUnits=limit,maxCost=budget;
     let total=0, cost=0;
     for (const row of groups) {
       total+=row.count;
@@ -120,7 +121,7 @@ const RTS = (() => {
     }
     return null;
   }
-  function create(map,programs,behaviorSeed=0) {
+  function create(map,programs,behaviorSeed=0,unitLimit) {
     const s = {
       map,programs,behaviorSeed,tick:0,nextId:1,rule:rules(map.seed),done:false,winner:-1,
       players:[0,1].map(() => ({score:0,funds:0,line:0,nextDeploy:0,
@@ -129,16 +130,16 @@ const RTS = (() => {
       units:[],shells:[],events:[]
     };
     s.v2=!!programs[0].v2;
-    if(programs.some(p=>!!p.v2!==s.v2||!!p.large!==!!programs[0].large))
-      throw Object.assign(Error('双方需使用相同规模。200 人对战需要两份脚本都声明 league(200)'),{side:1,line:1});
+    if(programs.some(p=>!!p.v2!==s.v2))
+      throw Object.assign(Error('双方策略接口不一致'),{side:1,line:1});
     if(s.v2){
-      s.rule=BattleOps.rules(map.seed,programs[0].large);
+      s.rule=BattleOps.rules(map.seed,unitLimit);
       s.terrain=map.walls.map(w=>w.points.map(xy));
     }
     s.bases = [make(s,0,'BASE',165,405),make(s,1,'BASE',1275,405)];
     if(s.v2)BattleOps.init(s);
     for (const i of [0,1]) {
-      try { stage(s,i,roster(programs[i])); }
+      try { stage(s,i,roster(programs[i],s.rule)); }
       catch(err) { err.side=i;throw err; }
     }
     return s;
@@ -157,7 +158,7 @@ const RTS = (() => {
     const pending=s.players[i].queue?.length||0,free=s.rule.limit-a.total-pending;
     const result={
       time:s.tick/hz,funds:s.players[i].funds,capacity:free,income:revenue(s,i),
-      deployReady:s.tick>=s.players[i].nextDeploy && free>0&&pending<4,baseHP:s.bases[i].hp,enemyBaseHP:s.bases[1-i].hp,
+      deployReady:s.tick>=s.players[i].nextDeploy && free>0&&(!s.v2||pending<BattleOps.factory.capacity),baseHP:s.bases[i].hp,enemyBaseHP:s.bases[1-i].hp,
       units:a.total,enemyUnits:b.total,posts:a.posts,enemyPosts:b.posts,
       frontX:a.front.x,frontY:a.front.y,enemyNearBase:s.units.some(u => u.i!==i && (!s.v2||s.intel[i].has(u.id)) && distance(u,s.bases[i])<300)
     };
@@ -676,7 +677,7 @@ const RTS = (() => {
         score:p.score,line:p.line,funds:p.funds,income:revenue(s,i),baseHP:s.bases[i].hp,baseMax:s.bases[i].maxHp,
         ...(s.v2?{engineers:s.units.filter(u=>u.i===i&&u.type==='ENGINEER').length,carriers:s.units.filter(u=>u.i===i&&u.type==='SUPPLY').length,
           lowAmmo:s.units.filter(u=>u.i===i&&u.type==='GUNNER'&&u.ammo<=24).length,
-          cargo:s.units.reduce((n,u)=>n+(u.i===i?u.cargo:0),0),queue:p.queue.length,phase:p.phase,limit:s.rule.limit,visible:s.units.filter(u=>u.i!==i&&s.intel[i].has(u.id)).length,towers:s.forts.filter(f=>f.i===i).length}:{}),units:s.units.filter(u => u.i===i).length
+          cargo:s.units.reduce((n,u)=>n+(u.i===i?u.cargo:0),0),queue:p.queue.length,training:p.queue[0]?.model,trainingTime:p.queue.length?Math.max(0,p.queue[0].at-s.tick)/hz:0,phase:p.phase,limit:s.rule.limit,visible:s.units.filter(u=>u.i!==i&&s.intel[i].has(u.id)).length,towers:s.forts.filter(f=>f.i===i).length}:{}),units:s.units.filter(u => u.i===i).length
       }))
     };
   }

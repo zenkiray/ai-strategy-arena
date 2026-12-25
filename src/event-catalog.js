@@ -35,6 +35,14 @@ const EventCatalog=(()=>{
     ['FundsReached','资金达标','watchFunds 生效后首次达标或从线下回升。funds 为检测时余额。',{funds:'number'}],
     ['Ended','对局结束','基地被摧毁后执行一次。result 为 1 胜、0 平、−1 负。手动停止不触发。',{result:'number'},0]
   ]);
+  const order={orderId:'number',type:'string',lane:'string',cost:'number',buildTime:'number'};
+  define('Factory','兵工厂',1,{},[
+    ['Queued','订单受理','已扣款并预留名额。position 为接单时的位置，从 1 开始。',{...order,position:'number'}],
+    ['Started','开始训练','订单成为队首。buildTime 为本图实际训练秒数。',order],
+    ['Completed','训练完成','新兵已入场。id 为单位编号，可立即调动。开局配兵不触发。',{...order,...id},0],
+    ['Cancelled','取消订单','成功取消本方订单。refund 为实际退款，active 表示取消前正在训练。',{...order,refund:'number',active:'boolean'}],
+    ['Ready','可开工','空闲且有名额和最低兵价时首次触发，条件恢复后再次触发。',{funds:'number',capacity:'number'},0]
+  ]);
   const front={lane:'string',allies:'number',enemies:'number'},ratio={ratio:'number'};
   const siege={dealt:'number',net:'number',window:'number'};
   define('Command','司令部',3,{},[

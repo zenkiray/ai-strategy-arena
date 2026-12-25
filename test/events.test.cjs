@@ -133,9 +133,9 @@ test('every subscribed event can share the same 200 v 200 replay, with repeatabl
   const decorate=src=>src+'\n'+catalog.all.map(e=>e.name)
     .filter(k=>!src.includes('function '+k+'('))
     .map(k=>'function '+k+'(e){memory.last=e.chainId}').join('\n');
-  const scripts=[decorate(tactics.mass),decorate(tactics.reserve)];
+  const scripts=[decorate(tactics.flank),decorate(tactics.line)];
   function simulate(pair){
-    const s=arena(...pair);
+    const s=RTS.create(Geo.battlefield(729),pair.map(BattleOps.compile),0,200);
     assert.equal(s.units.length,400);
     until(s,3600);
     assert(s.done);

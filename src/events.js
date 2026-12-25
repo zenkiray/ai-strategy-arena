@@ -27,7 +27,7 @@ const BattleEvents=(()=>{
   class Dispatch{
     constructor(program){
       this.handlers=program.handlers;
-      this.sources=new Sources(this.handlers,(kind,fields)=>this.system(kind,fields));
+      this.sources=new Sources(this.handlers,(kind,fields,observed)=>this.system(kind,fields,observed));
       this.pending=[];this.timers=new Map();this.gen=new Map();this.serial=0;
       this.log=[];this.stats={counts:Object.create(null),peak:0,stopped:0,omitted:0};
     }

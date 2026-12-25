@@ -8,29 +8,32 @@ const Guide=(()=>{
   ];
   const sections=groups=>groups.flatMap(([title,body])=>['### '+title,'',...(typeof body==='string'?[body]:body.map(([name,text])=>'- `'+name+'` — '+text)),'']);
   function starterFor(game,large){
-    return large?{...game.starter,code:Tactics.mass,intro:'Large game. Begin with league(200). Each side has 2,500 credits and 200 slots. Default roster is 180 gunners and 20 suppliers.'}:game.starter;
+    return large?{...game.starter,code:Tactics.flank,intro:'Large game. Each side has 2,500 credits and 200 slots. Default roster is 180 gunners and 20 suppliers.'}:game.starter;
   }
   function forAI(game,seed,large=false){
     const n=String(seed).padStart(4,'0'),base='ai-strategy-arena-rts-'+(large?'200-':'')+n;
-    const file=base+'-strategy.js',starter=starterFor(game,large),rule=game.engine.rules(seed,large);
+    const file=base+'-strategy.js',starter=starterFor(game,large),rule=game.engine.rules(seed,large?200:120);
     const text=['# AI Strategy Arena · Command Front · API v'+EventCatalog.version,'','Game v'+GameVersion,'',
       'Write a complete legal strategy for one side in the restricted JavaScript dialect below. It must work on either side. Deliver a downloadable UTF-8 file named `'+file+'`.',
       '## Match '+n+' · '+rule.name+' · '+rule.extra,'','Capture a post by holding it alone for one second. Each post gives '+rule.control+' points every 2 seconds. Each kill gives '+rule.kill+' points. Score does not decide the winner.',
-      'Earn '+rule.income+' credits per second plus 4 per owned post. Training is sequential.'+(rule.mod===2?' Fast training multiplies time by 2/3 and rounds up to the next 0.2 s.':''),
-      game.engine.objective,large?starter.intro:'Standard. Each side has 1,500 credits and 120 slots. Default per lane is 36 gunners and 4 suppliers, leaving 252 credits.',
+      'Earn '+rule.income+' credits per second plus '+rule.postIncome+' per owned post. Training is sequential.'+(rule.mod===2?' Fast training multiplies time by 2/3 and rounds up to the next 0.2 s.':''),
+      game.engine.objective,large?starter.intro:'Standard. Each side has 1,500 credits and 120 slots. Default per lane is 36 gunners and 4 suppliers, leaving 120 credits.',
       'Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=720 and y=182,405,628 respectively. Radius '+game.engine.postRadius+'. Contested capture resets progress. The owner earns income until ownership changes. No friendly fire.','',
       '## Design and validation','',
-      '1. '+(large?'Begin with league(200);':'Omit league(200);')+' Verify opening costs and slots including suppliers. Never rely on score to win.',
+      '1. Use unitLimit for both sizes. Decide how many engineers to muster or produce. Manage the factory queue, supply and repair costs. No template or switch required. Verify opening costs and slots including suppliers. Never rely on score to win.',
       '2. Set initial missions in onMatchStarted. Only subscribe to events you use. Prefer group orders, reserve management and staged attacks. Units already handle targeting and supply.',
       '3. Recheck current visibility before reacting. Use memory for phases and cooldowns. Plan for empty ammo, lost contacts, an exposed base, reinforcements, resuming after defense and breaking stalemates.',
       '4. Use only the API below. Check event names, arities, argument types, null results, resource costs and per-round budgets. No direct handler calls. Timers and signals use e.name. Do not repeat full-map queries inside per-unit callbacks.','',
       ...sections(game.reference),...sections(syntax),
       '## Terrain','Rounded polygon vertices in order. Use terrain at runtime for precise positions.',
       ...game.map(seed).walls.map(({points},i)=>'- Obstacle '+(i+1)+'  '+points.map(p=>'('+Math.round(p.x)+','+Math.round(p.y)+')').join(' ')),
-      '','## Independent examples','Do not concatenate these files.','```js',starter.code,'```','','```js',(large?'league(200);\n':'')+Tactics.groups,'```','',
+      '','## Independent examples','Do not concatenate these files.','```js',starter.code,'```','','```js',Tactics.groups,'```','',
       '## Independent example · strategic reviews and changing lanes after a failed objective','',
       'Subscribe to onCommandReview and use getStrategicReport to reassess forces, logistics and siege results. Plan ongoing recovery after losing all troops, provide an alternative for stalemates and change orders only when necessary.','',
-      '```js',(large?'league(200);\n':'')+Tactics.headquarters,'```','',
+      '```js',Tactics.headquarters,'```','',
+      '## Independent example · Adaptive opening and factory','',
+      'Choose the number of engineers in code. Factory callbacks are optional. Check prepaid orders before replacing missing units.','',
+      '```js',Tactics.engineering,'```','',
       '## Output','Verify every branch. '+limits+' Provide only executable strategy code and optional // comments in the file. No Markdown fences, pseudocode or explanation. If attachments are unavailable, return raw source only. Do not invent a link.',''].join('\n');
     return {name:base+'-api.en.md',text};
   }

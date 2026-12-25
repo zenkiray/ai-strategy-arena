@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front | Game mechanics
 
-Game v1.0.1 · Strategy API v3 · 63 system events plus custom signals.
+Game v1.1.0 · Strategy API v3 · 68 system events plus custom signals.
 
 [Strategy API](STRATEGY.en.md) · [中文](MECHANICS.md)
 
@@ -16,21 +16,21 @@ Game v1.0.1 · Strategy API v3 · 63 system events plus custom signals.
 
 **A, B and C**　Hold the top, middle or bottom post uncontested for one second. A contested or empty post resets capture progress. The old owner keeps earning until ownership changes.
 
-**Income**　Earn 14 per second, or 20 with boosted income, plus 4 per owned post. Posts also increase damage against the base. Points are for review only.
+**Income**　Earn 6 per second, or 7 with boosted income, plus 1 per owned post. Posts also increase damage against the base. Points are for review only.
 
-**Engineers**　Use Fortification defense to try four engineers. A cross marks each pistol-only engineer. Each costs 20 and restores 5 HP/s within 64 of an unobstructed allied tower or base. Four can restore 20 HP/s for 20 credits/s. They stop at full HP or when funds run out. Destroyed structures cannot be rebuilt.
+**Engineers**　Any strategy may recruit engineers at the start or during combat. A cross marks each pistol-only engineer. Each costs 24 and restores 5 HP/s within 64 of an unobstructed allied tower or base. Four can restore 20 HP/s for 20 credits/s. They stop at full HP or when funds run out. Destroyed structures cannot be rebuilt.
 
 **Budget utilization**　Compare spending against the opening budget plus income. Post-opening utilization compares reinforcement and repair costs against funds left after the initial roster plus income. A dash means no funds were available. Spending more does not guarantee victory.
 
-**Training**　Standard starts with 1,500 credits and 120 slots. Large starts with 2,500 and 200. Opening troops cost money. Up to four reinforcements train in order. Each reserves a slot and costs credits immediately. Fast training uses two thirds of normal time rounded up to the next decision round.
+**Training**　Standard starts with 1,500 credits and 120 slots. Large starts with 2,500 and 200. Opening troops cost money. One factory per side trains one unit at a time with up to four prepaid orders. Cancel waiting orders for a full refund, active orders for the untrained fraction rounded down. Each reserves a slot and costs credits immediately. Fast training uses two thirds of normal time rounded up to the next decision round.
 
 ## 03  Weapons and logistics
 
-**Gunner · GUNNER**　Cost 10, training 0.8 s, HP 160, speed 39, range 164, sight 212. Carries 48 rounds. Six shots per 0.8 s burst, two ticks apart, 4 damage each. Range and line of sight are checked for every shot.
+**Gunner · GUNNER**　Cost 11, training 0.8 s, HP 160, speed 39, range 164, sight 212. Carries 48 rounds. Six shots per 0.8 s burst, two ticks apart, 4 damage each. Range and line of sight are checked for every shot.
 
-**Supplier · SUPPLY**　Cost 14, training 1.2 s, HP 130, speed 55, sight 152. Pistol range 76, 12 rounds, 7 damage once per second. Carries 144 separate MG rounds. Neither weapon shoots through cover.
+**Supplier · SUPPLY**　Cost 16, training 1.2 s, HP 130, speed 55, sight 152. Pistol range 76, 12 rounds, 7 damage once per second. Carries 144 separate MG rounds. Neither weapon shoots through cover.
 
-**Engineer · ENGINEER**　Cost 20, training 1.6 s, HP 140, speed 48, sight 152. Pistol only, range 76, 12 rounds, 7 damage once per second. Crossed dots show pistol ammo. Return to base when empty.
+**Engineer · ENGINEER**　Cost 24, training 1.6 s, HP 140, speed 48, sight 152. Pistol only, range 76, 12 rounds, 7 damage once per second. Crossed dots show pistol ammo. Return to base when empty.
 
 **Repairs**　Each engineer within 64 of a living allied tower or base with clear line of sight restores 1 HP every 0.2 s for 1 credit. Workers stack. No spending at full HP. Work pauses without funds. Destroyed buildings stay destroyed.
 
@@ -90,6 +90,16 @@ Shared fields　`kind, domain, time, deliveredAt, chainId, depth`
 | Phase change | `onMatchPhaseChanged` | 0.2 s | Your phase label changed. name is the new phase. | name |
 | Funds available | `onMatchFundsReached` | 0.2 s | First sample at or above the watchFunds threshold, then on upward crossings. | funds |
 | Match over | `onMatchEnded` | Immediate | Base destroyed. result is 1 for a win, 0 for a draw or −1 for a loss. Manual stops do not count. | result |
+
+### Factory · Factory (5)
+
+| Event | Handler | Delay | Trigger | Fields |
+|---|---|---|---|---|
+| Order accepted | `onFactoryQueued` | 0.2 s | Paid and reserved a slot. position is one-based at acceptance. | orderId, type, lane, cost, buildTime, position |
+| Training started | `onFactoryStarted` | 0.2 s | This order reached the front. buildTime includes the map modifier in seconds. | orderId, type, lane, cost, buildTime |
+| Training complete | `onFactoryCompleted` | Immediate | The recruit is on the field. Use id to issue orders immediately. Opening troops are excluded. | orderId, type, lane, cost, buildTime, id |
+| Order cancelled | `onFactoryCancelled` | 0.2 s | refund is the amount returned. active indicates whether training had begun. | orderId, type, lane, cost, buildTime, refund, active |
+| Ready to train | `onFactoryReady` | Immediate | First idle sample with a free unit slot and funds for the cheapest soldier. Rearms when the condition clears. | funds, capacity |
 
 ### Command · Command (15)
 

@@ -10,7 +10,11 @@ function onMatchStarted() {
 function train() {
   if (!deployReady || queue.length >= 2) return;
   const support = gunners >= 8 && carriers * 9 < gunners;
-  deploy(support && funds >= 14 ? SUPPLY : GUNNER, memory.wing ?? MID);
+  if (enemyNearBase && !engineers && !factory.busy && funds >= quote(ENGINEER).cost + 15) {
+    produce(ENGINEER, MID);
+    return;
+  }
+  produce(support && funds >= quote(SUPPLY).cost ? SUPPLY : GUNNER, memory.wing ?? MID);
 }
 function onTimerFired(e) {
   if (e.name === "Reinforce") train();
@@ -27,7 +31,8 @@ function onCommandReview() {
     memory.push = true;
     phase("Siege");
     setStance(GUNNER, ASSAULT);
-    attack(ALL, BASE);
+    attack(GUNNER, BASE);
+    attack(SUPPLY, BASE);
     setCommandGoal("Siege progress", "DAMAGE", 120, 20);
   }
 }
@@ -70,6 +75,7 @@ function onBaseThreatCleared() {
   if (!enemyNearBase) attack("Mobile reserve", memory.wing ?? BASE);
 }
 function onUnitDeployed(e) {
-  if (enemyNearBase) defend(e.id, ENEMY);
+  if (e.type === ENGINEER) repair(e.id, AUTO);
+  else if (enemyNearBase) defend(e.id, ENEMY);
   else attack(e.id, memory.push ? BASE : (memory.wing ?? MID));
 }

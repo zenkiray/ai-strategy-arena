@@ -1,5 +1,21 @@
 [
   {
+    "version": "1.1.0",
+    "date": "2026-12-25",
+    "zh": [
+      "对战准备统一设置每方 120 或 200 人，沿用双方策略。开局配兵公式和事件函数可读取 unitLimit，旧版规模声明不再限制参赛。",
+      "所有策略均可自行配备和增援工兵。每方一座兵工厂，最多预付 4 单并依次训练。支持取消、退款和 5 种兵工厂事件。战报加入取消笔数和退款金额。",
+      "基础收入改为每秒 6，加速补给为 7，每处据点另加 1。机枪兵、补给兵、工兵分别花费 11、16、24，常规训练时间保持 0.8、1.2、1.6 秒。",
+      "机枪兵与机枪塔交替播放三种枪声，随观战位置调整音色、响度和声像。"
+    ],
+    "en": [
+      "Set 120 or 200 units per side in match setup without replacing strategies. Opening formulas and handlers can read unitLimit. Legacy size declarations no longer restrict play.",
+      "All strategies can recruit engineers. Each side has one factory with four prepaid orders trained sequentially, cancellations, refunds and five events. Reports include cancellations and refunds.",
+      "Income is 6 per second, 7 on boosted maps, plus 1 per post. Gunners, suppliers and engineers cost 11, 16 and 24. Standard training still takes 0.8, 1.2 and 1.6 seconds.",
+      "Gunners and towers alternate three gunshot samples with tone, gain and stereo position adjusted for the camera."
+    ]
+  },
+  {
     "version": "1.0.1",
     "date": "2026-12-25",
     "zh": ["修复小屏横向观战时，较长的英文地图规则遮挡版本按钮的问题。"],

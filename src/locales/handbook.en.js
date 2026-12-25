@@ -1,5 +1,5 @@
 const Handbook=(()=>{
-  const intro='API v'+EventCatalog.version+'. Use the supported JavaScript subset. Declare league, muster and named functions at the top level. Put orders inside handlers such as onMatchStarted. Each side acts on its own snapshot every 0.2 seconds.';
+  const intro='API v'+EventCatalog.version+'. Use the supported JavaScript subset. Top level accepts optional muster declarations and named functions. Put orders inside handlers such as onMatchStarted. Each side acts on its own snapshot every 0.2 seconds.';
   const limits='UTF-8 up to 128 KiB. Per side per round, all callbacks share 120,000 operations, 512 orders and 12,000 temporary storage units.';
   const syntax=[
     ['Budget',limits],
@@ -13,9 +13,9 @@ const Handbook=(()=>{
     ]]
   ];
   const combat=[
-    ['Gunner · GUNNER','Cost 10, training 0.8 s, HP 160, speed 39, range 164, sight 212. Carries 48 rounds. Six shots per 0.8 s burst, two ticks apart, 4 damage each. Range and line of sight are checked for every shot.'],
-    ['Supplier · SUPPLY','Cost 14, training 1.2 s, HP 130, speed 55, sight 152. Pistol range 76, 12 rounds, 7 damage once per second. Carries 144 separate MG rounds. Neither weapon shoots through cover.'],
-    ['Engineer · ENGINEER','Cost 20, training 1.6 s, HP 140, speed 48, sight 152. Pistol only, range 76, 12 rounds, 7 damage once per second. Crossed dots show pistol ammo. Return to base when empty.'],
+    ['Gunner · GUNNER','Cost 11, training 0.8 s, HP 160, speed 39, range 164, sight 212. Carries 48 rounds. Six shots per 0.8 s burst, two ticks apart, 4 damage each. Range and line of sight are checked for every shot.'],
+    ['Supplier · SUPPLY','Cost 16, training 1.2 s, HP 130, speed 55, sight 152. Pistol range 76, 12 rounds, 7 damage once per second. Carries 144 separate MG rounds. Neither weapon shoots through cover.'],
+    ['Engineer · ENGINEER','Cost 24, training 1.6 s, HP 140, speed 48, sight 152. Pistol only, range 76, 12 rounds, 7 damage once per second. Crossed dots show pistol ammo. Return to base when empty.'],
     ['Repairs','Each engineer within 64 of a living allied tower or base with clear line of sight restores 1 HP every 0.2 s for 1 credit. Workers stack. No spending at full HP. Work pauses without funds. Destroyed buildings stay destroyed.'],
     ['Read the dots','Cyan and orange are gunners. Green and yellow are suppliers. Fill shows remaining MG rounds or cargo. A hollow dot is empty. Firing flashes preserve the fill level. Hover for pistol ammo.'],
     ['Deliveries','Suppliers seek gunners at 24 rounds or less. Up to 24 per delivery, within 48, clear line of sight, at least 0.4 s between transfers. Look for green links.'],
@@ -61,9 +61,14 @@ const Handbook=(()=>{
   const reference=[...events,['Combat and supply',combat],
     ['Roster and orders',[
       ['Constants',Commander.constants.join(', ')+'. Quote custom names only.'],
-      ['league(200);','Large requires this on both sides. Standard omits it. Standard has 1,500 funds and 120 slots, default 108 gunners plus 12 suppliers. Large has 2,500 and 200 slots, default 180 plus 20.'],
-      ['muster(GUNNER,TOP,36);','Optional opening declaration. If used, declare the whole starting roster. GUNNER, SUPPLY or ENGINEER, TOP / MID / BOTTOM, positive integer count. Use literals only.'],
-      ['deploy(SUPPLY,MID), quote(GUNNER)','Only first valid order per round is accepted. Pay now, reserve slot, train up to four in sequence. quote returns cost, buildTime, hp, pace, damage, range, vision, ammo, reloadTime and more. Read deployReady and check funds before ordering.'],
+      ['unitLimit','Read-only per-side cap from match setup. Available in muster counts and all handlers. Standard has 120 slots and 1,500 credits (108 gunners and 12 suppliers by default). Large has 200 slots and 2,500 credits (180 and 20). Legacy league declarations no longer choose the size.'],
+      ['muster(ENGINEER, MID, floor(unitLimit / 30));','Optional top-level declaration. If used, declare the entire roster. Use GUNNER, SUPPLY or ENGINEER and TOP, MID or BOTTOM. Engineers are always available. Decide whether, when and how many to recruit.'],
+      ['Opening formulas','Use positive integers or unitLimit arithmetic, comparisons, ternaries, floor, ceil, round, min and max. Formulas return nonnegative integers, zero skips a row. Both sizes are validated, up to 200 declared. Formulas preserve intentional reserves. Fixed 120-person armies expand proportionally for large games. Smaller fixed counts stay fixed. Rosters exceeding budget or slots shrink proportionally with largest remainders first and declaration order breaking ties.'],
+      ['produce(GUNNER, TOP) / produce(SUPPLY, MID) / produce(ENGINEER, BOTTOM)','One factory per side. deploy is an alias. First feasible production request per decision wins. Pay in full and reserve a slot immediately. Check deployReady and funds >= quote(type).cost. Only the head trains. Four prepaid orders including the active one. Unaffordable or excess requests are discarded without charge.'],
+      ['factory / queue','Read-only. factory.busy, ready (idle, free unit slot and gunner affordable), orderId (0 if idle), type, lane, remaining, capacity (4), freeSlots. Each queue item has id, type, model, lane, cost, active, buildTime, remaining, refund. Seconds, full duration while waiting. Global capacity excludes reserved soldiers.'],
+      ['cancelProduction(queue[0].id)','Check queue.length first. Waiting orders refund in full. Active orders refund floor(cost × remaining ticks / total ticks). Release the slot and start the next immediately. Local order IDs only, stale cancellations do nothing. Observations precede command execution and refunds.'],
+      ['Factory events','Optionally subscribe to onFactoryQueued, onFactoryStarted, onFactoryCompleted, onFactoryCancelled or onFactoryReady. On completion e.orderId identifies the order and e.id the new unit. Choose either onFactoryCompleted or onUnitDeployed for orders. Recruits enter without handlers. Engineers repair by default.'],
+      ['deploy(SUPPLY,MID), quote(GUNNER)','deployReady checks free queue space and population, not funds. quote returns cost, buildTime, hp, pace, damage, range, vision, ammo, reloadTime and more. Read deployReady and check funds before ordering.'],
       ['createGroup("Vanguard",12,GUNNER,TOP)','Name, size, optional role (default ALL), optional spawn lane. Keeps eligible members and fills from unassigned soldiers. One group per soldier. Name 1–24 characters, trimmed, no reserved names.'],
       ['setGroup("Guard",[a.id,b.id]), joinGroup("Guard",id), leaveGroup(id), disbandGroup("Guard")','Replace roster, join, leave or disband. New groups can receive orders immediately. group("Guard") reads the starting snapshot, or an empty array. New reinforcements are unassigned.'],
       ['repair(ENGINEER,AUTO)','Select a unit ID, group, type or ALL. Only engineers respond. Default and defend(ENGINEER,BASE) repair the damaged base first, then the nearest damaged tower. Use repair(id,BASE) to guard home or repair(ENGINEER,myTowers[0].id) to guard a specific tower if present. Falls back to automatic work when destroyed.'],

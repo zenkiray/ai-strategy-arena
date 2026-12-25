@@ -18,6 +18,7 @@ const EventSources=(()=>{
       const lost=new Map(env.contacts.map(u=>[u.id,u])),dead=new Set();
       const positions=this.record(env);
       this.areas(env,visible);
+      this.factory(env);
       this.units(env,mine,dead);
       this.measure(p,env,dead);
       const {towers,critical}=this.buildings(env);
@@ -53,9 +54,18 @@ const EventSources=(()=>{
         z.seen=present;
       }
     }
+    factory(env){
+      for(const event of env.events)if(event.kind==='factory'){
+        this.system(K['Factory'+event.action],event.fields,event.tick);
+      }
+      const ready=env.factory.ready;
+      if(ready&&!this.wasReady)this.system(K.FactoryReady,{funds:env.funds,capacity:env.capacity});
+      this.wasReady=ready;
+    }
     units(env,mine,dead){
       const fire=this.system,old=this.prev,hits=new Map();
       for(const x of env.events){
+        if(x.kind==='factory')continue;
         const id=x.id,unit=mine.get(id)||old?.mine.get(id);
         const info={id,group:unit?.group||'',type:unit?.type||x.type};
         if(x.kind==='hit'){

@@ -1,22 +1,22 @@
 # AI 弈场 · AI Strategy Arena · 指令前线 · RTS · 规则与 API
 
-游戏 v1.0.1 · 策略 API v3
+游戏 v1.1.0 · 策略 API v3
 
 请为「指令前线」编写一方的完整策略，目标是赢得下述比赛。除非我指定了阵营，请让同一份策略能在两侧运行。
 请按 AI 弈场的策略 API v3 生成合法脚本，导出为可直接上传的 UTF-8 文件 `rts-200-0729-strategy.js`。
-策略 API v3。只支持事件脚本。顶层只写 league、muster 和具名函数。用 function onMatchStarted() 安排开局，按需定义响应函数。禁止顶层执行指令和旧入口 decide。双方每 0.2 秒读取同一时刻各自可见的战况，仅派发已到期的事件。请作为指挥官安排分路、增援和攻防转换，优先用 attack、defend、advance 和 setStance 调动部队。选敌、走位、补给和返程交给自主单位，确有需要时再接管单兵。根据侦察、资金或战损改变计划，用 phase 标注关键变化。
+策略 API v3。只支持事件脚本。顶层只写 muster 和具名函数。用 function onMatchStarted() 安排开局，按需定义响应函数。禁止顶层执行指令和旧入口 decide。双方每 0.2 秒读取同一时刻各自可见的战况，仅派发已到期的事件。请作为指挥官安排分路、增援和攻防转换，优先用 attack、defend、advance 和 setStance 调动部队。选敌、走位、补给和返程交给自主单位，确有需要时再接管单兵。根据侦察、资金或战损改变计划，用 phase 标注关键变化。
 
 ## 本局 · 种子 0729 · 三线争夺 · 标准补给
 
-单独驻留 1 秒占领据点，每座每 2 秒得 1 分。击毁敌军得 4 分。积分只供复盘，不决定胜负。每秒收入 14，每个据点额外提供 4 资金/秒。据点不补弹。增援依次训练。
+单独驻留 1 秒占领据点，每座每 2 秒得 1 分。击毁敌军得 4 分。积分只供复盘，不决定胜负。每秒收入 6，每个据点额外提供 1 资金/秒。据点不补弹。增援依次训练。
 摧毁敌方基地是唯一胜利条件。对战不限时，计时从零开始。只有双方基地同帧被摧毁才判平局。
-本次指定大规模对局。请在最外层声明 league(200)，开局编制上限 2500 资金、200 人。省略 muster 自动部署 180 名机枪兵、20 名补给兵。
+本次指定大规模对局。开局编制上限 2500 资金、200 人。省略 muster 自动部署 180 名机枪兵、20 名补给兵。
 蓝方基地在 (165,405)，橙方基地在 (1275,405)。A / TOP、B / MID、C / BOTTOM 中心依次为 (720,182)、(720,405)、(720,628)，半径 80。中断独占重置进度，易主前原占领方继续收款。
 机枪兵视野 212，补给兵与工兵视野 152。双方共享各自队友的视野。敌方数量仅含可见士兵。手枪与机枪都受掩体阻挡，无友伤。
 
 ## 编写顺序
 
-1. 先确定分路、补给比例和预备队。脚本控制一方，使用受限 JavaScript。只输出一个文件，不能引用其他脚本。第一行写 league(200);
+1. 先确定分路、补给比例和预备队。脚本控制一方，使用受限 JavaScript。只输出一个文件，不能引用其他脚本。用 unitLimit 适配两种规模。自行决策工兵的开局配比和战时生产，兼顾补给、维修费用和兵工厂排队。无需指定模板或开关。
 2. 用 onMatchStarted 部署初始兵力。若自定义开局，逐项核算人数和费用。把所有分支都写成合法代码，即使本局可能不会进入。
 3. 选择少量与战术有关的事件。用 memory 记阶段、冷却和兵团目标，设置恢复阈值以避免反复调兵。敌情有延迟，发令前用本轮数据复核。
 4. 安排缺弹、失联、基地受袭及警戒解除后的处理，并给出打破僵局的进攻条件。拆光敌塔后持续攻击基地。占点或领先不会自动获胜。多个回调共用的逻辑请拆出普通辅助函数。
@@ -26,7 +26,7 @@
 
 使用以下 API，禁止访问宿主环境。中文参数只作说明。
 
-### 事件 API v3 · 63 个系统事件与自定义信号
+### 事件 API v3 · 68 个系统事件与自定义信号
 
 - `function onMatchStarted() { attack(ALL, MID); }`　按 on + 对象 + 事件命名，大小写敏感。只声明需要的回调，每个接受 0 或 1 个参数。不要手动调用事件函数。辅助函数用其他名称，自定义行为用 emit 发送。
 - `每条事件共有字段`　kind: string, domain: string, time: number, deliveredAt: number, chainId: number, depth: number。kind 是完整函数名，domain 是类别，如 Unit。time 为检测秒数，deliveredAt 为派发秒数，与全局 time 相同。chainId 为本方决策链编号，depth 从 0 开始。下表仅列专属字段。
@@ -42,6 +42,14 @@
 - `onMatchPhaseChanged(e)`　阶段变化 · 0.2 秒。本方 phase 实际改变，name 为新阶段。 字段 name: string。
 - `onMatchFundsReached(e)`　资金达标 · 0.2 秒。watchFunds 生效后首次达标或从线下回升。funds 为检测时余额。 字段 funds: number。
 - `onMatchEnded(e)`　对局结束 · 立即。基地被摧毁后执行一次。result 为 1 胜、0 平、−1 负。手动停止不触发。 字段 result: number。
+
+### 兵工厂事件 · Factory · 5 项
+
+- `onFactoryQueued(e)`　订单受理 · 0.2 秒。已扣款并预留名额。position 为接单时的位置，从 1 开始。 字段 orderId: number, type: string, lane: string, cost: number, buildTime: number, position: number。
+- `onFactoryStarted(e)`　开始训练 · 0.2 秒。订单成为队首。buildTime 为本图实际训练秒数。 字段 orderId: number, type: string, lane: string, cost: number, buildTime: number。
+- `onFactoryCompleted(e)`　训练完成 · 立即。新兵已入场。id 为单位编号，可立即调动。开局配兵不触发。 字段 orderId: number, type: string, lane: string, cost: number, buildTime: number, id: number。
+- `onFactoryCancelled(e)`　取消订单 · 0.2 秒。成功取消本方订单。refund 为实际退款，active 表示取消前正在训练。 字段 orderId: number, type: string, lane: string, cost: number, buildTime: number, refund: number, active: boolean。
+- `onFactoryReady(e)`　可开工 · 立即。空闲且有名额和最低兵价时首次触发，条件恢复后再次触发。 字段 funds: number, capacity: number。
 
 ### 司令部事件 · Command · 15 项
 
@@ -202,9 +210,9 @@
 ### 步兵与补给规则
 
 - `个体差异`　默认每局独立生成行为种子。士兵自主行军步速在标称值上下 2.5% 内周期变化，自主站位每轴最多偏移 4，机枪兵首次开火准备时间最多偏移 2 帧。自动选敌时对评分相近的目标有轻微偏好。属性、连射间隔和射程固定，指定攻击目标、精确移动和停火指令仍优先执行。
-- `机枪兵 GUNNER`　造价 10，训练 0.8 秒，耐久 160，移速 39，射程 164。携弹 48 发，每 0.8 秒一轮 6 连射，逐发消耗，间隔 2 帧，每发伤害 4。每发检查射界与射程。
-- `补给兵 SUPPLY`　造价 14，训练 1.2 秒，耐久 130，移速 55。只用手枪自卫，携弹 12 发，射程 76，每秒一发，伤害 7。另携 144 发机枪弹。两种枪都不能穿透掩体。
-- `工兵 ENGINEER`　造价 20，训练 1.6 秒，耐久 140，移速 48，视野 152。只有手枪，12 发，射程 76，每秒一发，伤害 7。十字圆点显示手枪弹量，弹尽自动回基地装填。
+- `机枪兵 GUNNER`　造价 11，训练 0.8 秒，耐久 160，移速 39，射程 164。携弹 48 发，每 0.8 秒一轮 6 连射，逐发消耗，间隔 2 帧，每发伤害 4。每发检查射界与射程。
+- `补给兵 SUPPLY`　造价 16，训练 1.2 秒，耐久 130，移速 55。只用手枪自卫，携弹 12 发，射程 76，每秒一发，伤害 7。另携 144 发机枪弹。两种枪都不能穿透掩体。
+- `工兵 ENGINEER`　造价 24，训练 1.6 秒，耐久 140，移速 48，视野 152。只有手枪，12 发，射程 76，每秒一发，伤害 7。十字圆点显示手枪弹量，弹尽自动回基地装填。
 - `协同维修`　工兵默认在家待修。距己方存活机枪塔或基地中心 64 内且无遮挡，每人每 0.2 秒修复 1 点耐久并消耗 1 资金。多人叠加，按实际修复量付费，资金不足暂停。满血不扣款，已摧毁的建筑不能复活。
 - `弹药标记`　圆内填充高度代表剩余弹量，满弹为实心，耗尽为空心，开枪时短暂变亮。机枪兵显示自身弹药（蓝方青色，橙方橙色），补给兵显示可送出的机枪弹（蓝方绿色，橙方黄色）。悬停补给兵可另查手枪余弹。
 - `送弹`　机枪兵余弹不超过 24 时，补给兵会前往送弹。距离 48 以内且无遮挡时，每次最多转交 24 发，间隔至少 0.4 秒。绿色短线表示送弹。
@@ -214,9 +222,13 @@
 
 ### 编制与生产
 
-- `league(200);`　可选。双方必须同规模。标准局各 1500 资金和 120 人上限，默认 108 名机枪兵、12 名补给兵。大规模各 2500 资金和 200 人上限，默认 180 名机枪兵、20 名补给兵。
-- `muster(GUNNER, TOP, 36);`　可选。只要写一条 muster，所有开局兵力都要自己声明。可用 GUNNER、SUPPLY、ENGINEER，路线 TOP、MID、BOTTOM。按声明顺序从前向后部署，单路位置有限。双方兵种属性固定。
-- `deploy(SUPPLY, MID);`　每轮接受第一条可执行订单。立即扣款并占名额，队列最多 4 人，依次训练。阵亡释放名额，不退款。
+- `unitLimit`　只读全局变量，每方人数上限由房间统一设置，开局和所有事件都可直接读取。标准局 120 人、1500 资金，默认 108 机枪兵和 12 补给兵。大规模 200 人、2500 资金，默认 180 机枪兵和 20 补给兵。旧版 league 声明不再决定人数。
+- `muster(ENGINEER, MID, floor(unitLimit / 30));`　顶层可选。写了 muster 就要声明全部开局兵力。兵种 GUNNER、SUPPLY、ENGINEER，路线 TOP、MID、BOTTOM。工兵始终可用，自主决定是否配备、配多少或仅在战时生产。
+- `开局公式`　人数可写正整数或基于 unitLimit 的算术、比较、三元表达式，支持 floor、ceil、round、min、max。公式结果须为非负整数，0 跳过。两种规模都会预检，声明总数最多 200。按公式保留预备名额。纯固定满编 120 人转大局按比例放大，其他不足上限的固定人数保留；超出本局人数或预算时按比例缩减，余数大的优先，同余数按声明顺序。
+- `produce(GUNNER, TOP) / produce(SUPPLY, MID) / produce(ENGINEER, BOTTOM)`　每方一座兵工厂，deploy 同义。每轮按指令顺序接受第一笔可执行的生产请求。先扣全款再占一个名额，要求 deployReady 且 funds >= quote(兵种).cost。每次仅训练队首，最多 4 单含在训者。资金或名额不足、队满时不扣费、不保留请求。
+- `factory / queue`　只读。factory.busy、ready（空闲、有兵位且够买机枪兵）、orderId（空闲为 0）、type、lane、remaining、capacity（4）、freeSlots。queue 按先后列出 id、type、model、lane、cost、active、buildTime、remaining、refund。时间单位秒，等待订单显示完整工期。capacity 全局变量为剩余兵位，已扣队列人数。
+- `cancelProduction(queue[0].id)`　先判断 queue.length。等待中全退，在训退 floor(cost × 剩余帧 / 总工期帧)，立刻释放名额，下一单接替。编号仅本方有效，过期或重复取消无效。同一轮读取的是指令执行前快照，退款在执行时入账。
+- `兵工厂事件`　按需实现 onFactoryQueued、onFactoryStarted、onFactoryCompleted、onFactoryCancelled、onFactoryReady。出厂时 e.orderId 是订单号，e.id 是新兵编号。可在 onFactoryCompleted 或 onUnitDeployed 中调兵，避免重复命令。不写回调也会出厂，工兵默认自动维修。
 - `quote(GUNNER) / quote(SUPPLY) / quote(ENGINEER)`　可读 cost,buildTime（本图实际秒数）,damage,hp,range,pace,vision,reloadTime,ammo 等。
 
 ### 命名分组与单兵控制
@@ -252,7 +264,7 @@
 
 ### 只读战场数据 · 布尔值
 
-- `deployReady`　队列未满且有名额。还需检查资金
+- `deployReady`　兵工厂还有订单位置且有兵力名额，仍需检查资金
 - `enemyNearBase`　有敌军距我方基地不足 300
 
 ### 战场快照与战争迷雾
@@ -263,7 +275,7 @@
 - `单位字段`　id,type,model（同 type）,lane,x,y,vx,vy,hp,maxHp,speed,armor,damage,vision,range,minRange,reloadTime,cooldown,ammo,maxAmmo,cargo,maxCargo,direction,aim,fireMode,targetId。速度按秒，角度弧度，冷却秒，未知目标 ID 为 0，无限弹药为 −1。
 - `objectives, terrain`　三个据点按上中下排列，含 lane,x,y,owner,capturer（我方 1、无 0、敌方 −1）,progress。terrain 是多边形数组，每项为顶点 {x,y} 数组。各图掩体数量、大小和方位不同，主路可能需要绕行。请根据本局地形、clearLine 和 nextStep 决定路线。
 - `tick, side, seed, unitLimit`　帧号（30 帧/秒）、阵营、地图种子、部队上限。行为种子仅供复盘，脚本不可读。
-- `queue`　生产队列含 model,lane,remaining（首单剩余秒数，后续为各自工期）。
+- `queue`　本方已付费订单快照，详见编制与生产。
 
 ### 查询与单兵命令
 
@@ -284,7 +296,7 @@ UTF-8 文件最多 128 KiB，每轮最多 120000 运算步、512 条命令、120
 
 ### 脚本执行
 
-顶层 league、muster 是静态声明，只能用常量和字面量。其他变量每轮重新创建。使用 memory 跨轮保存数据，每方独立，每局清空。双方同一轮看不到对方本轮的命令。
+顶层 muster 在开战前按本局 unitLimit 计算。其他变量每轮重新创建。使用 memory 跨轮保存数据，每方独立，每局清空。双方同一轮看不到对方本轮的命令。
 
 ### JavaScript 子集
 
@@ -315,7 +327,6 @@ UTF-8 文件最多 128 KiB，每轮最多 120000 运算步、512 条命令、120
 ## 可运行的语法示例
 
 ```js
-league(200);
 // 先夺两翼。基地告急时只调中路，警戒解除后恢复推进。
 function onMatchStarted() {
   createGroup("北翼", unitLimit, ALL, TOP);
@@ -349,7 +360,8 @@ function onTimerFired(e) {
 function onUnitDeployed(e) {
   joinGroup(e.lane === TOP ? "北翼" : e.lane === MID ? "中军" : "南翼", e.id);
   if (memory.push && e.type === GUNNER) setStance(e.id, ASSAULT);
-  if (enemyNearBase) defend(e.id, ENEMY);
+  if (e.type === ENGINEER) repair(e.id, AUTO);
+  else if (enemyNearBase) defend(e.id, ENEMY);
   else attack(e.id, memory.push ? BASE : e.lane);
 }
 function onBaseThreatDetected() {
@@ -393,7 +405,6 @@ function onCommandStalemate(e) {
 以下是独立脚本，演示监听、跨层信号、复核与增援。各份示例不能直接拼接。
 
 ```js
-league(200);
 // 先锋团缺弹超过 30% 时请求补给，恢复到 10% 后解除。
 function onMatchStarted() {
   createGroup("先锋", 24, GUNNER, TOP);
@@ -488,7 +499,6 @@ function onCommandStalemate(e) {
 订阅 onCommandReview，使用 getStrategicReport 复核兵力、补给与攻城效果。为全军覆灭安排能持续补兵的恢复路径，并为战局僵持准备替代方案。只在需要时改变命令。
 
 ```js
-league(200);
 function onMatchStarted() {
   watchCommand({interval: 5, window: 15, stalemate: 25, cooldown: 15});
   createGroup("机动队", floor(unitLimit / 4), GUNNER, MID);
@@ -501,7 +511,11 @@ function onMatchStarted() {
 function train() {
   if (!deployReady || queue.length >= 2) return;
   const support = gunners >= 8 && carriers * 9 < gunners;
-  deploy(support && funds >= 14 ? SUPPLY : GUNNER, memory.wing ?? MID);
+  if (enemyNearBase && !engineers && !factory.busy && funds >= quote(ENGINEER).cost + 15) {
+    produce(ENGINEER, MID);
+    return;
+  }
+  produce(support && funds >= quote(SUPPLY).cost ? SUPPLY : GUNNER, memory.wing ?? MID);
 }
 function onTimerFired(e) {
   if (e.name === "补员") train();
@@ -518,7 +532,8 @@ function onCommandReview() {
     memory.push = true;
     phase("攻城");
     setStance(GUNNER, ASSAULT);
-    attack(ALL, BASE);
+    attack(GUNNER, BASE);
+    attack(SUPPLY, BASE);
     setCommandGoal("攻城进展", "DAMAGE", 120, 20);
   }
 }
@@ -561,8 +576,46 @@ function onBaseThreatCleared() {
   if (!enemyNearBase) attack("机动队", memory.wing ?? BASE);
 }
 function onUnitDeployed(e) {
-  if (enemyNearBase) defend(e.id, ENEMY);
+  if (e.type === ENGINEER) repair(e.id, AUTO);
+  else if (enemyNearBase) defend(e.id, ENEMY);
   else attack(e.id, memory.push ? BASE : (memory.wing ?? MID));
+}
+```
+
+## 独立示例 · 自适应配兵与兵工厂
+
+工兵数量由策略计算。可监听出厂事件，也可以保留单位的默认行为。排队时检查已付款的在途订单，避免按缺口重复生产。
+
+```js
+muster(GUNNER, TOP, floor(unitLimit * 0.29));
+muster(GUNNER, MID, unitLimit - 2 * floor(unitLimit * 0.29) - 4 * floor(unitLimit / 30));
+muster(GUNNER, BOTTOM, floor(unitLimit * 0.29));
+muster(SUPPLY, TOP, floor(unitLimit / 30));
+muster(SUPPLY, MID, floor(unitLimit / 30));
+muster(SUPPLY, BOTTOM, floor(unitLimit / 30));
+muster(ENGINEER, MID, floor(unitLimit / 30));
+function onMatchStarted() {
+  repair(ENGINEER, AUTO);
+  attack(GUNNER, TOP, TOP);
+  attack(GUNNER, BOTTOM, BOTTOM);
+  defend(GUNNER, MID, MID);
+  every("reserve", 1);
+}
+function onTimerFired() {
+  if (!deployReady || factory.busy) return;
+  if (engineers < floor(unitLimit / 30) && enemyNearBase && funds >= quote(ENGINEER).cost + 10) produce(ENGINEER, MID);
+  else if (carriers < floor(unitLimit / 15) && funds >= quote(SUPPLY).cost) produce(SUPPLY, MID);
+  else if (funds >= quote(GUNNER).cost) produce(GUNNER, MID);
+}
+function onFactoryCompleted(e) {
+  if (e.type === ENGINEER) repair(e.id, AUTO);
+  if (e.type === GUNNER) attack(e.id, BASE);
+}
+function onBaseThreatDetected() {
+  defend(GUNNER, ENEMY, MID);
+}
+function onBaseThreatCleared() {
+  attack(GUNNER, BASE, MID);
 }
 ```
 

@@ -13,7 +13,7 @@ AI 弈场让两份策略脚本在同一套规则下对战。首款游戏 **指�
 ### 第一次对战
 
 1. 打开[在线游戏](https://zenkiray.github.io/ai-strategy-arena/?lang=zh)，或下载 [index.html](index.html) 后直接用浏览器打开。左上角可切换中文和英文。
-2. 点「准备对战」，给双方命名。为蓝方和橙方分别编辑并保存模板，或上传 [掩体推进](examples/rts-cover.js) 和 [三线布防](examples/rts-ember.js)。标准局每方 120 人，大规模每方 200 人，双方要选同一规模。
+2. 点「准备对战」，给双方命名。为蓝方和橙方分别编辑并保存模板，或上传 [掩体推进](examples/rts-cover.js) 和 [三线布防](examples/rts-ember.js)。通过「每方人数上限」统一选择 120 或 200 人，可直接复用两份策略。
 3. 点「开始对战」。滚轮缩放，拖动平移，空格暂停，M 静音。悬停或点击士兵查看当前任务和指令来源。选择「决策标注」可查看兵团和单兵动作。
 4. 先拆掉四座机枪塔，再摧毁基地。A、B、C 提供收入和攻城加成。不限时，主动结束视为未决。赛后可回放，或导出 HTML 战报和 JSON 明细。
 
@@ -27,9 +27,13 @@ AI 弈场让两份策略脚本在同一套规则下对战。首款游戏 **指�
 
 ### 工兵与经济复盘
 
-在策略编辑器载入「工事防卫」，或下载[工兵示例](examples/rts-engineer.js)。模板用四名工兵替换四名机枪兵。工兵只配手枪，`repair(ENGINEER, AUTO)` 让他们优先维修受损基地，再支援最近的受损机枪塔。每人每秒最多恢复 5 点耐久，每点消耗 1 资金，满血后停止扣费。
+所有策略都能使用工兵。[工兵示例](examples/rts-engineer.js)用 `floor(unitLimit / 30)` 按每方人数上限配置 4 或 6 名工兵。工兵只配手枪，`repair(ENGINEER, AUTO)` 让他们优先维修受损基地，再支援最近的受损机枪塔。每人每秒最多恢复 5 点耐久，每点消耗 1 资金，满血后停止扣费。
 
-在[示例战报](examples/rts-engineer.html)中，蓝方总共花费 1,545，资金总额 1,988，经济利用率为 77.7%。扣除开局配兵成本后，700 资金里有 248 用于增援、9 用于维修，开局后利用率为 36.7%。[JSON 明细](examples/rts-engineer.json)中的 `teams[].economy` 提供两项百分比和原始金额。
+每方一座兵工厂。`produce(ENGINEER, MID)` 预付费用并占用一个名额。含在训者最多四单，只有队首在训练。`cancelProduction(queue[0].id)` 取消队首，按剩余工时退款。取消等待中的订单全额退款。可选用 `onFactoryCompleted(e)` 指挥新兵，`e.id` 为新兵编号。详见[策略 API](STRATEGY.md)。
+
+训练时间保持不变。两种规模的[首波补员对照](examples/production-benchmark.md)列出了出厂数量、最长补员间隔和低余额采样。
+
+在[示例战报](examples/rts-engineer.html)中，蓝方总共花费 1,630，资金总额 1,682，经济利用率为 96.9%。扣除开局配兵成本后，250 资金里有 178 用于增援、20 用于维修，开局后利用率为 79.2%。[JSON 明细](examples/rts-engineer.json)中的 `teams[].economy` 提供两项百分比和原始金额。
 
 ### 让 AI 参赛
 
@@ -67,7 +71,7 @@ Click the version in the upper left to view the [changelog](CHANGELOG.md). JSON 
 ### Play a match
 
 1. [Play online](https://zenkiray.github.io/ai-strategy-arena/?lang=en) or download [index.html](index.html) and open it locally. The language switch is in the upper left.
-2. Choose **Set up match**. Name the teams and save a template for each side, or upload [Cover advance](examples/rts-cover.en.js) and [Three-lane defense](examples/rts-ember.en.js). Match both sides at 120 or 200 units each.
+2. Choose **Set up match**. Name the teams and save a template for each side, or upload [Cover advance](examples/rts-cover.en.js) and [Three-lane defense](examples/rts-ember.en.js). Set the unit limit to 120 or 200 per side. Reuse the same two strategies for both sizes.
 3. Start the match. Scroll to zoom, drag to pan, press Space to pause and M to mute. Hover or pin a soldier to inspect its task and the order that caused it. **Orders** toggles tactical labels.
 4. Destroy the four towers before attacking the base. Posts A, B and C boost income and base damage. There is no time limit. Stopping early leaves the match unresolved. Replay the battle or export HTML and JSON reports.
 
@@ -81,9 +85,13 @@ Use `watchCommand` to tune thresholds, `getStrategicReport` to read trends and `
 
 ### Engineers and budget utilization
 
-Load **Fortification defense** in the editor or download the [engineer example](examples/rts-engineer.en.js). It trades four gunners for four pistol-only engineers. With `repair(ENGINEER, AUTO)` they prioritize a damaged base, then the closest damaged friendly tower. Each restores up to 5 HP per second at one credit per HP. Spending stops at full health.
+All strategies can use engineers. The [engineer example](examples/rts-engineer.en.js) uses `floor(unitLimit / 30)` to field four or six engineers. With `repair(ENGINEER, AUTO)` they prioritize a damaged base, then the closest damaged friendly tower. Each restores up to 5 HP per second at one credit per HP. Spending stops at full health.
 
-In the [sample match](examples/rts-engineer.html), blue spent 1,545 of 1,988 credits (77.7%). After the initial roster, 700 credits were available. Reinforcements cost 248 and repairs cost 9, giving 36.7% post-opening utilization. Both percentages and the underlying amounts are in `teams[].economy` in the [JSON report](examples/rts-engineer.json).
+Each side has one factory. `produce(ENGINEER, MID)` prepays and reserves a slot. Up to four orders share one production line. `cancelProduction(queue[0].id)` refunds the remaining fraction of training. Waiting orders refund in full. Optionally use `onFactoryCompleted(e)` and `e.id` to command a recruit. See the [strategy API](STRATEGY.en.md).
+
+Training times are unchanged. The [first-wave comparison](examples/production-benchmark.md) covers production, gaps and low balances at both sizes.
+
+In the [sample match](examples/rts-engineer.html), blue spent 1,630 of 1,682 credits (96.9%). After the initial roster, 250 credits were available. Reinforcements cost 178 and repairs cost 20, giving 79.2% post-opening utilization. Both percentages and the underlying amounts are in `teams[].economy` in the [JSON report](examples/rts-engineer.json).
 
 ### Get an AI to compete
 

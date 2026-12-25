@@ -12,10 +12,10 @@ const Mechanics=(()=>{
     ]],
     ['02  Territory and resources',[
       ['A, B and C','Hold the top, middle or bottom post uncontested for one second. A contested or empty post resets capture progress. The old owner keeps earning until ownership changes.'],
-      ['Income','Earn 14 per second, or 20 with boosted income, plus 4 per owned post. Posts also increase damage against the base. Points are for review only.'],
-      ['Engineers','Use Fortification defense to try four engineers. A cross marks each pistol-only engineer. Each costs 20 and restores 5 HP/s within 64 of an unobstructed allied tower or base. Four can restore 20 HP/s for 20 credits/s. They stop at full HP or when funds run out. Destroyed structures cannot be rebuilt.'],
+      ['Income','Earn 6 per second, or 7 with boosted income, plus 1 per owned post. Posts also increase damage against the base. Points are for review only.'],
+      ['Engineers','Any strategy may recruit engineers at the start or during combat. A cross marks each pistol-only engineer. Each costs 24 and restores 5 HP/s within 64 of an unobstructed allied tower or base. Four can restore 20 HP/s for 20 credits/s. They stop at full HP or when funds run out. Destroyed structures cannot be rebuilt.'],
       ['Budget utilization','Compare spending against the opening budget plus income. Post-opening utilization compares reinforcement and repair costs against funds left after the initial roster plus income. A dash means no funds were available. Spending more does not guarantee victory.'],
-      ['Training','Standard starts with 1,500 credits and 120 slots. Large starts with 2,500 and 200. Opening troops cost money. Up to four reinforcements train in order. Each reserves a slot and costs credits immediately. Fast training uses two thirds of normal time rounded up to the next decision round.']
+      ['Training','Standard starts with 1,500 credits and 120 slots. Large starts with 2,500 and 200. Opening troops cost money. One factory per side trains one unit at a time with up to four prepaid orders. Cancel waiting orders for a full refund, active orders for the untrained fraction rounded down. Each reserves a slot and costs credits immediately. Fast training uses two thirds of normal time rounded up to the next decision round.']
     ]],
     ['03  Weapons and logistics',Handbook.combat],
     ['04  Who makes the decisions?',[
@@ -39,10 +39,10 @@ const Mechanics=(()=>{
     ]],
     ['02　据点、收入与兵力',[
       ['A、B、C 有什么用','依次对应上、中、下路据点。只有一方在圈内连续驻留 1 秒才能占领。双方同时在场或全部离开会重置进度。易手前，原占领方仍获得收入。'],
-      ['资金与攻城','基础收入每秒 14，加速补给时为 20。每占一处，每秒多 4 资金，还能提高对基地的伤害。击杀和占点积分仅供复盘。'],
-      ['工兵与维修','选择「工事防卫」模板可体验四名工兵。带十字的圆点是工兵，每人造价 20，只配手枪。距离己方基地或机枪塔中心 64 内且无遮挡时，每人每秒修复 5 点，每点花费 1 资金。四人协作每秒最多修复 20 点。资金不足暂停，满血停修，摧毁后无法重建。'],
+      ['资金与攻城','基础收入每秒 6，加速补给时为 7。每占一处，每秒多 1 资金，还能提高对基地的伤害。击杀和占点积分仅供复盘。'],
+      ['工兵与维修','所有策略都能选择开局配备工兵或战中生产。带十字的圆点是工兵，每人造价 24，只配手枪。距离己方基地或机枪塔中心 64 内且无遮挡时，每人每秒修复 5 点，每点花费 1 资金。四人协作每秒最多修复 20 点。资金不足暂停，满血停修，摧毁后无法重建。'],
       ['经济利用率','总支出 ÷（开局预算＋新增收入）。开局后资金利用率只看（增援开销＋维修开销）÷（开局余额＋新增收入）。无可用资金时显示横线。高利用率只说明投入比例高，还要结合战损和修复量判断效果。'],
-      ['为什么不能无限出兵','标准局每方 1500 资金、120 个名额，大规模局 2500 资金、200 个名额。开局配兵也扣款。增援排队时立即扣款并占用名额，最多排 4 人，依次训练。快速动员工期乘 2/3，向上取整到 0.2 秒。']
+      ['为什么不能无限出兵','标准局每方 1500 资金、120 个名额，大规模局 2500 资金、200 个名额。开局配兵也扣款。增援排队时立即扣款并占用名额，每方一座兵工厂，含在训者共 4 个订单，依次训练。取消等待订单全退，在训按剩余工时比例退款并向下取整。快速动员工期乘 2/3，向上取整到 0.2 秒。']
     ]],
     ['03　武器、掩体与后勤',Handbook.combat],
     ['04　谁在做决定',[

@@ -15,11 +15,11 @@ const Guide = (() => {
   }
   // No room or player state is passed here. Only the public rule set, map and example are shared.
   function starterFor(game,large){
-    return large&&game.id==='rts'?{...game.starter,code:Tactics.mass,
-      intro:'本次指定大规模对局。请在最外层声明 league(200)，开局编制上限 2500 资金、200 人。省略 muster 自动部署 180 名机枪兵、20 名补给兵。'}:game.starter;
+    return large&&game.id==='rts'?{...game.starter,code:Tactics.flank,
+      intro:'本次指定大规模对局。开局编制上限 2500 资金、200 人。省略 muster 自动部署 180 名机枪兵、20 名补给兵。'}:game.starter;
   }
   function forAI(game,seed,large=false) {
-    const {engine}=game,starter=starterFor(game,large),rule=engine.rules(seed,large);
+    const {engine}=game,starter=starterFor(game,large),rule=engine.rules(seed,large?200:120);
     const number=String(seed).padStart(4,'0');
     const scriptName=game.id+(large?'-200-':'-')+number+'-strategy.js';
     const terrain=game.map(seed).walls.map(({points,mirror},i)=>{
@@ -30,13 +30,13 @@ const Guide = (() => {
       '# AI 弈场 · AI Strategy Arena · '+game.name+' · 规则与 API','','游戏 v'+GameVersion+' · 策略 API v'+EventCatalog.version,'',
       '请为「'+game.title+'」编写一方的完整策略，目标是赢得下述比赛。除非我指定了阵营，请让同一份策略能在两侧运行。',
       '请按 AI 弈场的策略 API v'+EventCatalog.version+' 生成合法脚本，导出为可直接上传的 UTF-8 文件 `'+scriptName+'`。',
-      game.intro?game.intro+'请作为指挥官安排分路、增援和攻防转换，优先用 attack、defend、advance 和 setStance 调动部队。选敌、走位、补给和返程交给自主单位，确有需要时再接管单兵。根据侦察、资金或战损改变计划，用 phase 标注关键变化。'+(large?'':'本次编写标准局策略，无需声明 league。'):intro+'只使用本文列出的指令、战场数据和数学函数。不要写入口函数、调用游戏引擎或生成整个游戏。','',
+      game.intro?game.intro+'请作为指挥官安排分路、增援和攻防转换，优先用 attack、defend、advance 和 setStance 调动部队。选敌、走位、补给和返程交给自主单位，确有需要时再接管单兵。根据侦察、资金或战损改变计划，用 phase 标注关键变化。':intro+'只使用本文列出的指令、战场数据和数学函数。不要写入口函数、调用游戏引擎或生成整个游戏。','',
       '## 本局 · 种子 '+number+' · '+rule.name+' · '+rule.extra,'',
       rule.desc+rule.effect,
       engine.objective,
       starter.intro,...(game.strategyNotes?.(rule)??[]),'',
       '## 编写顺序','',
-      '1. 先确定分路、补给比例和预备队。脚本控制一方，使用受限 JavaScript。只输出一个文件，不能引用其他脚本。'+(large?'第一行写 league(200);':'不写 league(200)。'),
+      '1. 先确定分路、补给比例和预备队。脚本控制一方，使用受限 JavaScript。只输出一个文件，不能引用其他脚本。用 unitLimit 适配两种规模。自行决策工兵的开局配比和战时生产，兼顾补给、维修费用和兵工厂排队。无需指定模板或开关。',
       '2. 用 onMatchStarted 部署初始兵力。若自定义开局，逐项核算人数和费用。把所有分支都写成合法代码，即使本局可能不会进入。',
       '3. 选择少量与战术有关的事件。用 memory 记阶段、冷却和兵团目标，设置恢复阈值以避免反复调兵。敌情有延迟，发令前用本轮数据复核。',
       '4. 安排缺弹、失联、基地受袭及警戒解除后的处理，并给出打破僵局的进攻条件。拆光敌塔后持续攻击基地。占点或领先不会自动获胜。多个回调共用的逻辑请拆出普通辅助函数。',
@@ -50,10 +50,13 @@ const Guide = (() => {
       '## 可运行的语法示例','', '```js',starter.code,'```','',
       '## 另一份完整示例 · 兵团缺弹后向基地求援','',
       '以下是独立脚本，演示监听、跨层信号、复核与增援。各份示例不能直接拼接。','',
-      '```js',(large?'league(200);\n':'')+Tactics.groups,'```','',
+      '```js',Tactics.groups,'```','',
       '## 独立示例 · 司令部复核与目标失败后的换线','',
       '订阅 onCommandReview，使用 getStrategicReport 复核兵力、补给与攻城效果。为全军覆灭安排能持续补兵的恢复路径，并为战局僵持准备替代方案。只在需要时改变命令。','',
-      '```js',(large?'league(200);\n':'')+Tactics.headquarters,'```','',
+      '```js',Tactics.headquarters,'```','',
+      '## 独立示例 · 自适应配兵与兵工厂','',
+      '工兵数量由策略计算。可监听出厂事件，也可以保留单位的默认行为。排队时检查已付款的在途订单，避免按缺口重复生产。','',
+      '```js',Tactics.engineering,'```','',
       '## 导出前自检与交付','',
       '- 逐项检查指令名称、大小写、参数数量和类型。替换全部占位符，至少写一条有效指令。'+(game.limits||limits),
       '- 检查所有条件分支，避免读取未赋值变量、除零和无效开方。发现问题先修正，再导出完整脚本。',
@@ -72,7 +75,7 @@ const Guide = (() => {
       const {starter,engine}=game;
       lines.push('## '+game.name+' · '+game.title,'', engine.objective+starter.intro,'',
         '```js',starter.code,'```','',starter.tip,'',
-        '示例文件　[两翼压制](examples/'+game.id+'-vector.js)　[三线布防](examples/'+game.id+'-ember.js)'+(game.id==='rts'?'　[掩体推进](examples/rts-cover.js)　[态势增援](examples/rts-awareness.js)　[分组作战](examples/rts-groups.js)　[基础调度](examples/rts-commander.js)　[满编攻城](examples/rts-siege.js)　[集团军 · 200](examples/rts-mass.js)　[机动预备队 · 200](examples/rts-reserve.js)':''),'');
+        '示例文件　[两翼压制](examples/'+game.id+'-vector.js)　[三线布防](examples/'+game.id+'-ember.js)'+(game.id==='rts'?'　[掩体推进](examples/rts-cover.js)　[态势增援](examples/rts-awareness.js)　[分组作战](examples/rts-groups.js)　[基础调度](examples/rts-commander.js)　[满编攻城](examples/rts-siege.js)　[工兵与生产](examples/rts-engineer.js)':''),'');
       lines.push(...sections(game.reference),...sections(game.syntax||syntax),game.limits||limits,...(game.strategyNotes?.(engine.rules(729))||[]));
     }
 

@@ -1,10 +1,10 @@
 // RTS-specific language and API. Used by the editor and the seed-specific download.
 const Handbook={
-  intro:'策略 API v'+EventCatalog.version+'。只支持事件脚本。顶层只写 league、muster 和具名函数。用 function onMatchStarted() 安排开局，按需定义响应函数。禁止顶层执行指令和旧入口 decide。双方每 0.2 秒读取同一时刻各自可见的战况，仅派发已到期的事件。',
+  intro:'策略 API v'+EventCatalog.version+'。只支持事件脚本。顶层只写 muster 和具名函数。用 function onMatchStarted() 安排开局，按需定义响应函数。禁止顶层执行指令和旧入口 decide。双方每 0.2 秒读取同一时刻各自可见的战况，仅派发已到期的事件。',
   limits:'UTF-8 文件最多 128 KiB，每次决策最多 120000 运算步、512 条命令、12000 项临时存储。',
   syntax:[
     ['运行预算','UTF-8 文件最多 128 KiB，每轮最多 120000 运算步、512 条命令、12000 项临时存储。'],
-    ['脚本执行','顶层 league、muster 是静态声明，只能用常量和字面量。其他变量每轮重新创建。使用 memory 跨轮保存数据，每方独立，每局清空。双方同一轮看不到对方本轮的命令。'],
+    ['脚本执行','顶层 muster 在开战前按本局 unitLimit 计算。其他变量每轮重新创建。使用 memory 跨轮保存数据，每方独立，每局清空。双方同一轮看不到对方本轮的命令。'],
     ['JavaScript 子集',[
       ['let, const, var','块作用域，不允许同名遮蔽。支持数字、字符串、布尔、null、对象、数组、下标、字段、赋值、+= -= *= /= %=、++ --。'],
       ['if / else, for, for of, while','可用 break、continue、三元表达式、&& || ! ??、算术比较及 **。相等均为严格比较。禁止除零或无穷大。'],
@@ -17,9 +17,9 @@ const Handbook={
   ],
   combat:[
     ['个体差异','默认每局独立生成行为种子。士兵自主行军步速在标称值上下 2.5% 内周期变化，自主站位每轴最多偏移 4，机枪兵首次开火准备时间最多偏移 2 帧。自动选敌时对评分相近的目标有轻微偏好。属性、连射间隔和射程固定，指定攻击目标、精确移动和停火指令仍优先执行。'],
-    ['机枪兵 GUNNER','造价 10，训练 0.8 秒，耐久 160，移速 39，射程 164。携弹 48 发，每 0.8 秒一轮 6 连射，逐发消耗，间隔 2 帧，每发伤害 4。每发检查射界与射程。'],
-    ['补给兵 SUPPLY','造价 14，训练 1.2 秒，耐久 130，移速 55。只用手枪自卫，携弹 12 发，射程 76，每秒一发，伤害 7。另携 144 发机枪弹。两种枪都不能穿透掩体。'],
-    ['工兵 ENGINEER','造价 20，训练 1.6 秒，耐久 140，移速 48，视野 152。只有手枪，12 发，射程 76，每秒一发，伤害 7。十字圆点显示手枪弹量，弹尽自动回基地装填。'],
+    ['机枪兵 GUNNER','造价 11，训练 0.8 秒，耐久 160，移速 39，射程 164。携弹 48 发，每 0.8 秒一轮 6 连射，逐发消耗，间隔 2 帧，每发伤害 4。每发检查射界与射程。'],
+    ['补给兵 SUPPLY','造价 16，训练 1.2 秒，耐久 130，移速 55。只用手枪自卫，携弹 12 发，射程 76，每秒一发，伤害 7。另携 144 发机枪弹。两种枪都不能穿透掩体。'],
+    ['工兵 ENGINEER','造价 24，训练 1.6 秒，耐久 140，移速 48，视野 152。只有手枪，12 发，射程 76，每秒一发，伤害 7。十字圆点显示手枪弹量，弹尽自动回基地装填。'],
     ['协同维修','工兵默认在家待修。距己方存活机枪塔或基地中心 64 内且无遮挡，每人每 0.2 秒修复 1 点耐久并消耗 1 资金。多人叠加，按实际修复量付费，资金不足暂停。满血不扣款，已摧毁的建筑不能复活。'],
     ['弹药标记','圆内填充高度代表剩余弹量，满弹为实心，耗尽为空心，开枪时短暂变亮。机枪兵显示自身弹药（蓝方青色，橙方橙色），补给兵显示可送出的机枪弹（蓝方绿色，橙方黄色）。悬停补给兵可另查手枪余弹。'],
     ['送弹','机枪兵余弹不超过 24 时，补给兵会前往送弹。距离 48 以内且无遮挡时，每次最多转交 24 发，间隔至少 0.4 秒。绿色短线表示送弹。'],
@@ -29,9 +29,13 @@ const Handbook={
   ],
   reference:[
     ['编制与生产',[
-      ['league(200);','可选。双方必须同规模。标准局各 1500 资金和 120 人上限，默认 108 名机枪兵、12 名补给兵。大规模各 2500 资金和 200 人上限，默认 180 名机枪兵、20 名补给兵。'],
-      ['muster(GUNNER, TOP, 36);','可选。只要写一条 muster，所有开局兵力都要自己声明。可用 GUNNER、SUPPLY、ENGINEER，路线 TOP、MID、BOTTOM。按声明顺序从前向后部署，单路位置有限。双方兵种属性固定。'],
-      ['deploy(SUPPLY, MID);','每轮接受第一条可执行订单。立即扣款并占名额，队列最多 4 人，依次训练。阵亡释放名额，不退款。'],
+      ['unitLimit','只读全局变量，每方人数上限由房间统一设置，开局和所有事件都可直接读取。标准局 120 人、1500 资金，默认 108 机枪兵和 12 补给兵。大规模 200 人、2500 资金，默认 180 机枪兵和 20 补给兵。旧版 league 声明不再决定人数。'],
+      ['muster(ENGINEER, MID, floor(unitLimit / 30));','顶层可选。写了 muster 就要声明全部开局兵力。兵种 GUNNER、SUPPLY、ENGINEER，路线 TOP、MID、BOTTOM。工兵始终可用，自主决定是否配备、配多少或仅在战时生产。'],
+      ['开局公式','人数可写正整数或基于 unitLimit 的算术、比较、三元表达式，支持 floor、ceil、round、min、max。公式结果须为非负整数，0 跳过。两种规模都会预检，声明总数最多 200。按公式保留预备名额。纯固定满编 120 人转大局按比例放大，其他不足上限的固定人数保留；超出本局人数或预算时按比例缩减，余数大的优先，同余数按声明顺序。'],
+      ['produce(GUNNER, TOP) / produce(SUPPLY, MID) / produce(ENGINEER, BOTTOM)','每方一座兵工厂，deploy 同义。每轮按指令顺序接受第一笔可执行的生产请求。先扣全款再占一个名额，要求 deployReady 且 funds >= quote(兵种).cost。每次仅训练队首，最多 4 单含在训者。资金或名额不足、队满时不扣费、不保留请求。'],
+      ['factory / queue','只读。factory.busy、ready（空闲、有兵位且够买机枪兵）、orderId（空闲为 0）、type、lane、remaining、capacity（4）、freeSlots。queue 按先后列出 id、type、model、lane、cost、active、buildTime、remaining、refund。时间单位秒，等待订单显示完整工期。capacity 全局变量为剩余兵位，已扣队列人数。'],
+      ['cancelProduction(queue[0].id)','先判断 queue.length。等待中全退，在训退 floor(cost × 剩余帧 / 总工期帧)，立刻释放名额，下一单接替。编号仅本方有效，过期或重复取消无效。同一轮读取的是指令执行前快照，退款在执行时入账。'],
+      ['兵工厂事件','按需实现 onFactoryQueued、onFactoryStarted、onFactoryCompleted、onFactoryCancelled、onFactoryReady。出厂时 e.orderId 是订单号，e.id 是新兵编号。可在 onFactoryCompleted 或 onUnitDeployed 中调兵，避免重复命令。不写回调也会出厂，工兵默认自动维修。'],
       ['quote(GUNNER) / quote(SUPPLY) / quote(ENGINEER)','可读 cost,buildTime（本图实际秒数）,damage,hp,range,pace,vision,reloadTime,ammo 等。']
     ]],
     ['命名分组与单兵控制',[
@@ -63,7 +67,7 @@ const Handbook={
       ['frontX, frontY','己方最前方单位坐标']
     ]],
     ['只读战场数据 · 布尔值',[
-      ['deployReady','队列未满且有名额。还需检查资金'],['enemyNearBase','有敌军距我方基地不足 300']
+      ['deployReady','兵工厂还有订单位置且有兵力名额，仍需检查资金'],['enemyNearBase','有敌军距我方基地不足 300']
     ]],
     ['战场快照与战争迷雾',[
       ['myTowers, enemyTowers','双方存活机枪塔数组，独立于士兵。可通过 byId 查询。type 为 FORT，ammo/maxAmmo 为弹量，reloading 表示装弹中，reloadLeft 为装弹剩余秒数。home.protected 和 enemyBase.protected 表示基地受保护，解除保护时触发 onBaseExposed。'],
@@ -72,7 +76,7 @@ const Handbook={
       ['单位字段','id,type,model（同 type）,lane,x,y,vx,vy,hp,maxHp,speed,armor,damage,vision,range,minRange,reloadTime,cooldown,ammo,maxAmmo,cargo,maxCargo,direction,aim,fireMode,targetId。速度按秒，角度弧度，冷却秒，未知目标 ID 为 0，无限弹药为 −1。'],
       ['objectives, terrain','三个据点按上中下排列，含 lane,x,y,owner,capturer（我方 1、无 0、敌方 −1）,progress。terrain 是多边形数组，每项为顶点 {x,y} 数组。各图掩体数量、大小和方位不同，主路可能需要绕行。请根据本局地形、clearLine 和 nextStep 决定路线。'],
       ['tick, side, seed, unitLimit','帧号（30 帧/秒）、阵营、地图种子、部队上限。行为种子仅供复盘，脚本不可读。'],
-      ['queue','生产队列含 model,lane,remaining（首单剩余秒数，后续为各自工期）。']
+      ['queue','本方已付费订单快照，详见编制与生产。']
     ]],
     ['查询与单兵命令',[
       ['byId(id), nearest(u, array), distance(a,b)','按 ID 查当前快照，找距 u 最近的对象，无结果返回 null。距离和最近查询使用带 x,y 的对象。'],

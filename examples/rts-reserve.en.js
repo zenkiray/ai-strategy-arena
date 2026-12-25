@@ -1,4 +1,3 @@
-league(200);
 // Secure three lanes and counterattack. Keep mid ready to intercept.
 function onMatchStarted() {
   createGroup("First", unitLimit, ALL, TOP);
