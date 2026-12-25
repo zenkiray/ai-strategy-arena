@@ -511,52 +511,59 @@ html[lang=en] .help pre code{white-space:pre-wrap}
 }
 
 /* The two headquarters feeds sit in the gutters below each economy readout. */
+#arena{--order-width:clamp(148px,10.35vw,192px)}
+#orders{width:calc(var(--edge) + var(--order-width) + 6px)}
 .order-panel{
-  --top:178px;--end:calc(100dvh - 175px);
-  position:absolute;top:var(--top);width:clamp(148px,10.35vw,192px);
-  display:flex;flex-direction:column;max-height:min(42dvh,calc(var(--end) - var(--top)));
+  --top:178px;--bottom:calc(var(--edge) + 132px);--heading:26px;
+  --row:min(23px,calc((100dvh - var(--top) - var(--bottom) - var(--heading) - 2px) / var(--order-limit)));
+  position:absolute;top:var(--top);width:var(--order-width);
   color:#d9e9f2;background:linear-gradient(130deg,#071926ef,#04111dd9);
   border:1px solid color-mix(in srgb,var(--team) 26%,#142735);border-radius:5px;
   box-shadow:0 3px 10px #01090e36;overflow:hidden;
 }
 .order-panel.p0{left:var(--edge)}.order-panel.p1{right:var(--edge)}
-.order-heading{display:flex;align-items:center;gap:6px;flex:none;padding:6px 7px;color:var(--team);
+.order-heading{display:flex;align-items:center;gap:6px;height:var(--heading);cursor:pointer;padding:0 7px;color:var(--team);
   font-size:11px;letter-spacing:.03em;background:color-mix(in srgb,var(--team) 7%,transparent);border-bottom:1px solid var(--stroke)}
+.order-heading::-webkit-details-marker{display:none}
+.order-panel:not([open]) .order-heading i{clip-path:polygon(25% 0,100% 50%,25% 100%)}
 .order-heading i{width:10px;height:10px;background:currentColor;clip-path:polygon(0 100%,0 65%,21% 65%,21% 100%,37% 100%,37% 32%,58% 32%,58% 100%,76% 100%,76% 0,100% 0,100% 100%)}
 .order-heading small{margin-left:auto;color:#a1bac9;font:10px var(--mono);letter-spacing:0}
-.order-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#7092a369 transparent;outline-offset:-2px}
+.order-scroll{overflow:hidden;outline-offset:-2px}
 .order-scroll ol{list-style:none;padding:0;margin:0}
-.order-scroll li{display:flex;align-items:center;gap:6px;height:23px;padding:0 6px;white-space:nowrap;border-top:1px solid #99cde00f}
+.order-scroll li{display:flex;align-items:center;gap:6px;height:var(--row);line-height:1;padding:0 6px;white-space:nowrap;border-top:1px solid #99cde00f}
 .order-scroll li:first-child{color:var(--team);background:color-mix(in srgb,var(--team) 9%,transparent);border-color:transparent}
 .order-scroll li:hover{background:#badff116}
-.order-scroll span{flex:none;color:#90aebb;font:10px var(--mono);letter-spacing:-.25px}
+.order-scroll span{flex:none;color:#90aebb;font:min(10px,calc(var(--row) - 1px))/1 var(--mono);letter-spacing:-.25px}
 .order-scroll li:first-child span{color:var(--team)}
-.order-scroll b{overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:500}
-@media(orientation:landscape){
-  #orders.tight .order-panel{--end:min(calc(var(--top) + 76px),max(calc(var(--top) + 54px),var(--tower-y)))}
-  #orders.tight .order-heading{padding-block:4px}
-  #orders.tight .order-scroll li{height:21px}
-  #arena:has(#overview:not([hidden])) .order-panel.p1{--top:264px;--end:calc(100dvh - 175px)}
+.order-scroll b{overflow:hidden;text-overflow:ellipsis;font-size:min(11px,calc(var(--row) - 1px));font-weight:500}
+@media(min-height:651px) and (orientation:landscape){
+  #arena:has(#overview:not([hidden])) .order-panel.p1{--top:264px}
+}
+@media(max-height:650px) and (orientation:landscape){
+  #overview{right:calc(var(--order-width) + 10px)}
 }
 @media(max-height:570px) and (orientation:landscape){
-  .order-panel{--top:96px;--end:calc(100dvh - 81px);width:130px}
+  #arena{--order-width:130px}
+  #orders{width:min(23vw,194px)}
+  .order-panel{--top:96px;--bottom:78px;--heading:20px}
   .order-panel.p1{right:58px}
-  #orders.tight .order-panel{--end:calc(var(--top) + 46px)}
-  .order-heading{padding:3px 5px;font-size:10px}
-  .order-scroll li{height:19px;gap:4px}
-  #arena:has(#overview:not([hidden])) .order-panel.p1{--top:96px;--end:calc(100dvh - 81px);right:120px}
+  #overview{right:186px}
+  .order-heading{padding:0 5px;font-size:10px}
+  .order-scroll li{gap:4px}
 }
 @media(orientation:portrait){
-  .order-panel{--top:calc(max(12px,env(safe-area-inset-top)) + 201px);width:calc(50% - var(--edge) - 5px);max-height:clamp(46px,calc(46dvh - 26vw - var(--top)),124px)}
-  .order-heading{padding:4px 6px;font-size:10px}
-  .order-scroll li{height:20px}
+  #orders{--order-width:calc(50% - var(--edge) - 5px);width:0}
+  .order-panel{--top:calc(max(12px,env(safe-area-inset-top)) + 201px);--bottom:calc(228px + env(safe-area-inset-bottom));--heading:24px;z-index:1}
+  .order-heading{padding:0 6px;font-size:10px}
+}
+@media(orientation:portrait) and (max-height:720px){
+  .order-panel{--bottom:clamp(4px,calc(100dvh - 515px),186px)}
+}
+@media(max-height:379px) and (orientation:landscape){
+  .order-panel{--bottom:4px;z-index:1;background:#061624fa}
 }
 @media(hover:hover) and (orientation:landscape){
-  #orders .order-panel:is(:hover,:has(:focus-visible)){
-    width:clamp(210px,18vw,300px);max-height:calc(100dvh - var(--top) - min(175px,25dvh));
-    background:#061624f7;z-index:1;
+  #orders .order-panel[open]:is(:hover,:has(:focus-visible)){
+    width:clamp(210px,18vw,300px);background:#061624f7;z-index:1;
   }
-  #orders .order-panel:hover li{height:clamp(17px,calc((100dvh - var(--top) - 207px)/20),23px)}
-  #orders .order-panel:hover li:hover{height:auto;min-height:17px;padding-block:2px;align-items:baseline}
-  .order-scroll li:hover b{white-space:normal;overflow-wrap:anywhere}
 }

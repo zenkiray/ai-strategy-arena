@@ -29,12 +29,44 @@ try{
     assert.match(await newest(i),/00:00:02.*<b>Check<\/b> 2/s);
     assert.ok((await rows(i).last().innerText()).includes('Team'+i+'-6'));
   }
+  // Measure rendered rows, not just the counter. A short scroll area used to
+  // contain all 20 nodes while displaying only the first two and part of a third.
+  await p.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect.target.matches('.order-scroll ol')).map(a=>a.finished)));
+  async function checkFit(width,height){
+    await p.setViewportSize({width,height});
+    await p.mouse.move(width/2,height/2);
+    const compact=height>width||height<380;
+    for(const i of [0,1]){
+      const panel=p.locator('.order-panel.p'+i);
+      if(compact)await panel.locator('summary').click();
+      const fit=await panel.evaluate((el,i)=>{
+        const rect=el.getBoundingClientRect(),list=el.querySelector('.order-scroll');
+        const bounds=list.getBoundingClientRect(),card=document.querySelector('.snippet.p'+i).getBoundingClientRect();
+        const rows=Array.from(list.querySelectorAll('li'),li=>li.getBoundingClientRect());
+        return {
+          inside:rect.top>=0&&rect.bottom<=innerHeight&&rect.left>=0&&rect.right<=innerWidth,
+          noScroll:list.scrollHeight<=list.clientHeight+1,
+          clear:rect.bottom<=card.top,
+          visible:rows.filter(row=>row.height>0&&row.top>=bounds.top-0.1&&row.bottom<=bounds.bottom+0.1&&
+            el.contains(document.elementFromPoint(row.x+row.width/2,row.y+row.height/2))).length
+        };
+      },i);
+      const label=width+'x'+height+' team '+i;
+      assert.ok(fit.inside&&fit.noScroll,label+' '+JSON.stringify(fit));
+      if(!compact)assert.ok(fit.clear,label);
+      assert.equal(fit.visible,20,label);
+      if(compact)await panel.locator('summary').click();
+    }
+  }
+  for(const size of [[1505,724],[1440,850],[1280,720],[1920,1080],[844,390],[390,844],[568,320],[1280,720]])await checkFit(...size);
+  await p.click('#zoomIn');await checkFit(1280,720);await p.click('#zoomReset');
   await p.selectOption('#perspective','1');
   assert.equal(await rows(0).count(),0);
   assert.equal(await rows(1).count(),20);
   await p.selectOption('#perspective','-1');
   await p.click('#language');
   assert.equal(await p.locator('.order-panel.p0 .order-heading b').innerText(),'HQ orders');
+  await checkFit(1505,724);
   await p.click('#language');
   await p.click('#utility');await p.click('#stopReport');await p.click('#replay');
   const seek=t=>p.locator('#progress').evaluate((el,value)=>{el.value=value;el.dispatchEvent(new Event('input'));},t);

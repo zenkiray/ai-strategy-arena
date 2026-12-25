@@ -8,13 +8,14 @@ const Paint = (() => {
   const clamp = n => Math.min(1,Math.max(0,n));
   const point = (a,b,f) => ({x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f});
   const rnd = n => { const x = Math.sin(83.23*n+27.75)*44328.35; return x-Math.floor(x); };
-  function resize(m) {
+  function resize(m,gutter=0) {
     if (m) map=m;
     if (!map) return;
     const w=fg.clientWidth,h=fg.clientHeight;
     ratio = Math.min(2,devicePixelRatio || 1,Math.sqrt(5e6/(w*h)));
     const reserved = h>600 ? 103 : h>455 ? 65 : 45;
-    scale = Math.min(w/1395,(h-reserved)/735);
+    // Fit the outer tower edges (x=65 and x=1375) between the HUD columns.
+    scale = Math.min(w/1395,(h-reserved)/735,(w-2*gutter)/1310);
     ox=w/2-scale*720;
     oy=(h/2-(h>600?13:4))-scale*405;
     for (const layer of [rock,c]) {

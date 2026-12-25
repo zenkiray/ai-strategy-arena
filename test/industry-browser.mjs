@@ -1,4 +1,5 @@
 // Verify the bundled template, actual construction, HUD, and both export formats.
+import {battlePoint} from './battle-point.mjs';
 import {createRequire} from 'node:module';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
@@ -17,7 +18,7 @@ try{
   }
   await p.click('#launch');
   await p.waitForFunction(()=>document.querySelector('#clock').textContent==='00:09');
-  await p.mouse.move(155,255);
+  await p.mouse.move(...await battlePoint(p,165,250));
   await p.waitForSelector('#unitTip');
   assert.match(await p.innerText('#unitTip'),/施工进度/);
   await p.mouse.move(700,750);

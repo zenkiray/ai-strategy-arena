@@ -90,14 +90,14 @@ const Mechanics=(()=>{
     ]]
   ];
   opening.push(en?['06  Command reviews',[
-    ['HQ orders','The two side panels each keep the latest 20 accepted orders and strategy notes. New orders enter at the top. Timestamps use elapsed hours, minutes and seconds. Scroll for older entries. Replay follows the selected time. Single-team vision hides the opposing feed.'],
+    ['HQ orders','The two side panels each keep the latest 20 accepted orders and strategy notes. New orders enter at the top. Timestamps use elapsed hours, minutes and seconds. All 20 rows fit when expanded. Tap the heading to expand or collapse a panel. Replay follows the selected time. Single-team vision hides the opposing feed.'],
     ['When to act','Adaptive command reviews the battle every 5 seconds. Strategies can choose 3–10 seconds. They can still recruit after the last soldier dies, redirect a stalled wing or disrupt enemy reconstruction.'],
     ['Relief and reserves','Group tactics checks the vanguard every second. Nearby reserves can send a detachment and resume their latest mission after relief. Adaptive command checks time spent ready at home and can release part of a quiet garrison. These are decisions in the sample scripts.'],
     ['What the commander sees','getCommandState() combines friendly status, recent hits, group losses, available gunners, relief progress, base safety, production and visible threats. The strategy chooses its thresholds. No hidden attacker positions are disclosed.'],
     ['What counts as progress','A post changes hands, a tower falls or combined building HP drops by another 20 by default. After 30 seconds without progress the next review flags a stalemate. Persistent alerts normally repeat no sooner than 15 seconds later.'],
     ['Who decides','The strategy chooses its objectives and response. Each side sees only its own information, visible enemy troops and public buildings. A failed objective never ends the match. Inspect Command callbacks and their orders in the report.']
   ]]:['06　司令部怎样复核战局',[
-    ['司令部指令','两侧各保留最近 20 条已下达的指令与策略标注。新指令从顶部进入，时间为对局经过的时、分、秒。滚动可查看较早记录，回放跟随所选时刻。切换单方视野时隐藏对手的指令。'],
+    ['司令部指令','两侧各保留最近 20 条已下达的指令与策略标注。新指令从顶部进入，时间为对局经过的时、分、秒。展开后可同时查看 20 条，点击标题可收起或展开。回放跟随所选时刻。切换单方视野时隐藏对手的指令。'],
     ['何时调兵','载入「司令部应变」即可体验。默认每 5 秒复核一次，可改为 3–10 秒。全军覆灭时仍能安排征兵，战线停滞时可以换路，敌方反复重建时可拦截工兵。'],
     ['怎样协防','「分组作战」每秒查看先锋受击情况，预备队可抽调部分机枪兵支援。任务到期或主动取消后，援兵恢复最新常规任务。「司令部应变」根据基地连续安全时间、可调兵力和留守时长决定是否分兵出击。两种判断都写在示例策略里。'],
     ['能看到什么','getCommandState() 汇总己方单兵状态、兵团受击位置和战损、可调兵力、协防进度、基地安全时间、生产经济和可见敌情。受击位置指己方中弹处，不透露视野外的敌军位置。'],

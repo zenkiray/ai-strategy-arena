@@ -1,4 +1,5 @@
 // Optional full browser smoke test. Set PLAYWRIGHT_PATH to a local playwright installation.
+import {battlePoint} from './battle-point.mjs';
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
 import {readFile,mkdtemp} from 'node:fs/promises';
@@ -25,7 +26,7 @@ try {
   for(const id of ['rts']){
     await shot(id);
     if(id==='rts') {
-      await p.mouse.move(158,412);
+      await p.mouse.move(...await battlePoint(p,165,405));
       await p.waitForSelector('#unitTip');
       assert((await p.innerText('#unitTip')).includes('基地'));
       await p.mouse.move(0,0);

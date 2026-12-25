@@ -1,3 +1,4 @@
+import {battlePoint} from './battle-point.mjs';
 import {createRequire} from 'node:module';
 import {mkdtemp,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -20,10 +21,11 @@ try{
   const overlay=p.locator('#showActions');
   await overlay.click();assert.equal(await overlay.getAttribute('aria-pressed'),'false');
   await overlay.click();assert.equal(await overlay.getAttribute('aria-pressed'),'true');
-  await p.mouse.move(581,181);
+  const supply=await battlePoint(p,583,178);
+  await p.mouse.move(...supply);
   await p.waitForSelector('#unitTip');
   assert.match(await p.innerText('#unitTip'),/任务.*当前.*手枪.*携行机枪弹/s);
-  await p.mouse.click(581,181);
+  await p.mouse.click(...supply);
   await p.mouse.move(0,0);
   await p.waitForFunction(()=>document.querySelector('#unitTip').textContent.startsWith('◆'));
   assert.match(await p.innerText('#unitTip'),/兵团.*来源.*开局部署/s);

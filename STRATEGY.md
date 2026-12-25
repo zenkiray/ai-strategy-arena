@@ -1,6 +1,6 @@
 # AI Strategy Arena · Strategy reference v5
 
-Game v3.5.0 · Strategy API v5
+Game v3.5.1 · Strategy API v5
 
 [Game mechanics](MECHANICS.en.md)
 

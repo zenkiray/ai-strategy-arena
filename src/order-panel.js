@@ -46,13 +46,19 @@ const OrderPanels=(()=>{
     }
   }
   function attach(root){
+    root.style.setProperty('--order-limit',OrderFeed.limit);
+    const compact=matchMedia('(orientation:portrait), (max-height:379px)');
     const panels=[0,1].map(i=>{
-      const panel=document.createElement('section');
+      const panel=document.createElement('details');
+      panel.open=!compact.matches;
       panel.className='order-panel p'+i;
-      panel.innerHTML='<div class="order-heading"><i></i><b></b><small></small></div><div class="order-scroll" tabindex="0"><ol></ol></div>';
+      panel.innerHTML='<summary class="order-heading"><i></i><b></b><small></small></summary><div class="order-scroll" tabindex="0"><ol></ol></div>';
       root.append(panel);
       return {panel,heading:panel.querySelector('b'),count:panel.querySelector('small'),
         scroll:panel.querySelector('.order-scroll'),list:panel.querySelector('ol')};
+    });
+    compact.addEventListener('change',()=>{
+      for(const {panel} of panels)panel.open=!compact.matches;
     });
     function show(i,rows,visible,hz){
       const p=panels[i];
@@ -79,19 +85,12 @@ const OrderPanels=(()=>{
         return item;
       });
       p.list.replaceChildren(...items);
-      p.scroll.scrollTop=0;
       if(advance&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
         const shift=100*Math.min(added<0?items.length:added,3)/items.length;
         p.list.animate([{transform:'translateY(-'+shift+'%)'},{transform:'translateY(0)'}],{duration:180,easing:'ease-out'});
       }
     }
-    function resize(layout){
-      // On narrower displays the towers lie underneath the side gutters.
-      // End the scrolling area above the first pair of guns in that case.
-      root.classList.toggle('tight',layout.ox+layout.scale*68<Math.max(148,innerWidth*.1035)+innerWidth*.021);
-      root.style.setProperty('--tower-y',Math.floor(layout.oy+layout.scale*296)+'px');
-    }
-    return {show,resize};
+    return {show};
   }
   return {attach,timestamp};
 })();

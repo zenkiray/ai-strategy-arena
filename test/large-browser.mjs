@@ -1,4 +1,5 @@
 // Optional browser check of live 120 vs 120 playback, camera gestures and the exported economy.
+import {battlePoint} from './battle-point.mjs';
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
 import {readFile,mkdtemp} from 'node:fs/promises';
@@ -79,7 +80,7 @@ try{
   assert.equal(await zoom(),400);
   await p.click('#zoomOut');assert(await zoom()<400);
   await p.click('#zoomReset');assert.equal(await zoom(),100);
-  await p.mouse.move(158,412);await p.waitForSelector('#unitTip');
+  await p.mouse.move(...await battlePoint(p,165,405));await p.waitForSelector('#unitTip');
   assert.match(await p.innerText('#unitTip'),/基地/);
   assert.equal(await p.innerText('#clock'),frozen);
   await p.keyboard.press('Space');

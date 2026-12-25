@@ -98,8 +98,7 @@
   }
   function resize(){
     pointer=null;
-    const layout=Paint.resize(room.map);
-    orderPanels.resize(layout);
+    const layout=Paint.resize(room.map,$('orders').offsetWidth);
     Camera.bind(room.view,layout,()=>{dirty=true;});
   }
   function changeSeed(n) {

@@ -2,6 +2,16 @@
 
 [AI 弈场 · AI Strategy Arena](README.md)
 
+## v3.5.1 · 2026-12-25
+
+**中文**
+
+- 司令部指令栏按可用高度调整行距，双方各 20 条指令可同时显示。横屏全图为两侧列表留出空间，竖屏和超矮屏可点击标题展开。
+
+**English**
+
+- HQ panels now fit all 20 orders per side without scrolling. The landscape map leaves space for both lists. Tap the heading to expand on portrait or very short screens.
+
 ## v3.5.0 · 2026-12-25
 
 **中文**
