@@ -3,8 +3,11 @@
 const EventSources=(()=>{
   const {keys:K,hz}=typeof EventCatalog==='undefined'?require('./event-catalog.js'):EventCatalog;
   const field=typeof FieldIntel==='undefined'?require('./intel.js'):FieldIntel;
+  const command=typeof CommandMonitor==='undefined'?require('./command.js'):CommandMonitor;
   class Sources{
+    static commandAPI=command.api;
     constructor(handlers,publish){
+      this.command=new command.Monitor(publish);
       this.handlers=handlers;this.system=publish;
       this.zones=new Map();this.areaSeq=0;this.history=[];
       this.watch=new Map();this.groups=new Map();this.moves=new Map();this.prev=null;
@@ -13,7 +16,7 @@ const EventSources=(()=>{
       this.now=env.tick;
       const mine=new Map(env.myUnits.map(u=>[u.id,u])),visible=new Map(env.enemies.map(u=>[u.id,u]));
       const lost=new Map(env.contacts.map(u=>[u.id,u])),dead=new Set();
-      this.record(env);
+      const positions=this.record(env);
       this.areas(env,visible);
       this.units(env,mine,dead);
       this.measure(p,env,dead);
@@ -21,16 +24,19 @@ const EventSources=(()=>{
       this.intelligence(visible,lost);
       this.posts(env);
       this.economy(env);
+      this.command.observe(env,p.stats,p.metrics,positions);
       this.prev={mine,visible,lost,towers,own:new Set(env.myTowers.map(v=>v.id)),alert:env.enemyNearBase,
         protected:new Set([env.home,env.enemyBase].filter(v=>v.protected).map(v=>v.id)),critical,posts:env.objectives};
     }
     record(env){
       if(env.tick%hz===0){
+        const fronts=field.fronts(env);
         this.history.push({time:env.time,units:env.units,enemyUnits:env.enemyUnits,lowAmmo:env.lowAmmo,cargo:env.cargo,
           funds:env.funds,posts:env.posts,enemyPosts:env.enemyPosts,baseHP:env.baseHP,enemyBaseHP:env.enemyBaseHP,
           towers:env.myTowers.length,enemyTowers:env.enemyTowers.length,
-          fronts:field.fronts(env)});
+          fronts});
         if(this.history.length>31)this.history.shift();
+        return fronts;
       }
     }
     areas(env,visible){

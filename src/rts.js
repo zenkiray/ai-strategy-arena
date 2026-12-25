@@ -543,6 +543,13 @@ const RTS = (() => {
     }
     s.shells.length=pending;
     for (const [u,total] of damage) {
+      if(s.v2){
+        // Cap simultaneous hits at remaining HP. Private hits never confirm an unseen soldier.
+        const loss=Math.min(u.hp,total),attacker=1-u.i,publicTarget=u.type==='BASE'||u.type==='FORT';
+        s.players[u.i].stats.damageReceived+=loss;
+        if(publicTarget||s.intel[attacker].has(u.id))s.players[attacker].stats.damageDealt+=loss;
+        if(publicTarget)s.players[attacker].stats.structureDamage+=loss;
+      }
       u.hp=Math.max(0,u.hp-total);
       if (u.hp) continue;
       s.events.push({kind:'boom',i:u.i,type:u.type,model:u.model,point:xy(u),line:u.order?.line||0,id:u.id});

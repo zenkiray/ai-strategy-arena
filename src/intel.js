@@ -4,12 +4,13 @@ const FieldIntel=(()=>{
   const api={scanArea:3,getForceRatio:3,getThreatMap:0,getControlMap:0,getSupplyMap:0,
     getFrontLine:[0,1],getBattleHistory:[0,1],predictPosition:2,findSafePath:[2,3]};
   const fail=(line,msg)=>{throw Object.assign(Error(msg),{line});};
+  const laneIndex=y=>y<293.5?0:y<516.5?1:2;
   function fronts(env){
     const lanes=env.objectives.map(o=>({lane:o.lane,y:o.y,allyX:null,enemyX:null,allies:0,enemies:0}));
     const dir=env.side?-1:1;
     for(const friendly of [true,false]){
       for(const u of friendly?env.myUnits:env.enemies){
-        const row=lanes[u.y<293.5?0:u.y<516.5?1:2];
+        const row=lanes[laneIndex(u.y)];
         row[friendly?'allies':'enemies']++;
         const k=friendly?'allyX':'enemyX';
         if(row[k]===null||(u.x-row[k])*dir*(friendly?1:-1)>0)row[k]=u.x;
@@ -181,6 +182,6 @@ const FieldIntel=(()=>{
       }
     };
   }
-  return {api,reader,fronts};
+  return {api,reader,fronts,laneIndex,power};
 })();
 if(typeof module!=='undefined')module.exports=FieldIntel;

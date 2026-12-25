@@ -5,6 +5,21 @@ const eventEnglish={
   MatchPhaseChanged:['Phase change','Your phase label changed. name is the new phase.'],
   MatchFundsReached:['Funds available','First sample at or above the watchFunds threshold, then on upward crossings.'],
   MatchEnded:['Match over','Base destroyed. result is 1 for a win, 0 for a draw or −1 for a loss. Manual stops do not count.'],
+  CommandReview:['Command review','Runs after each interval. window is the actual sampled duration available.'],
+  CommandStalemate:['Stalemate','No post changed hands, tower fell or combined building HP reached a meaningful new low.'],
+  CommandFrontStalled:['Stalled front','Advance at most one quarter of the threshold, with minForce on both sides in this lane.'],
+  CommandBreakthrough:['Breakthrough','The friendly front advanced by at least advance, with minForce allies now present.'],
+  CommandAdvantageGained:['Advantage gained','Power ratio reaches advantage against at least minForce visible enemies.'],
+  CommandAdvantageLost:['Advantage lost','After a lead, power ratio falls to 1 or below with enough enemies visible. Lost contact alone does not count.'],
+  CommandArmyDepleted:['Army depleted','No living friendly soldiers. queued counts trainees. Canceled if troops arrive before delivery.'],
+  CommandFundsIdle:['Idle funds','Enough credits and capacity but no new order for idleSeconds.'],
+  CommandAttritionHigh:['High attrition','Losses divided by initial strength plus arrivals in this window reach attrition.'],
+  CommandSupplyCrisis:['Supply crisis','The fraction of low-ammo gunners reaches supply.'],
+  CommandSiegeIneffective:['Ineffective siege','Damage reaches the threshold or a siege lasts at least half the window, yet net HP loss falls short.'],
+  CommandRepairPressure:['Repair pressure','Building damage reaches damage and estimated recovery covers at least repairRatio of that damage.'],
+  CommandDefenseWeak:['Weak defense','At least minForce visible enemies in the lane within 360 horizontal units of home. Enemy lane power exceeds allied power times advantage.'],
+  CommandOpportunity:['Local opportunity','At least minForce allies with a lane ratio at or above advantage. No inferred safety without visible enemy firepower.'],
+  CommandStrategyFailed:['Missed objective','The goal never reached target by its deadline. actual is the value at expiry. Replacing or canceling a goal invalidates pending notices.'],
   UnitDeployed:['Reinforcement','A newly trained unit has entered its spawn lane.'],
   UnitDamaged:['Under fire','Hits on one soldier in a decision round are combined into count and total damage.'],
   UnitHealthLow:['Low HP','HP fell to 30% or less.'],
@@ -53,7 +68,7 @@ const eventEnglish={
 };
 
 function englishCatalog(source){
-  const titles={Match:'Match',Unit:'Soldiers',Group:'Groups',Base:'Bases',Tower:'Towers',Enemy:'Contacts',Area:'Watch zones',Post:'Posts',Timer:'Timers',Signal:'Signals'};
+  const titles={Match:'Match',Command:'Command',Unit:'Soldiers',Group:'Groups',Base:'Bases',Tower:'Towers',Enemy:'Contacts',Area:'Watch zones',Post:'Posts',Timer:'Timers',Signal:'Signals'};
   const byName=Object.create(null);
   const domains=source.domains.map(d=>({...d,title:titles[d.domain],entries:d.entries.map(e=>{
     const [label,description]=eventEnglish[e.name.slice(2)];

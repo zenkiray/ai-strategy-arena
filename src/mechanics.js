@@ -59,6 +59,15 @@ const Mechanics=(()=>{
       ['怎样读战报','同一方的链号可追溯直接转发的信号和后续任务。新观测和周期任务每次触发会另起一条链。战报记录已订阅的响应次数和关键动作，未订阅的事件不会加入统计。']
     ]]
   ];
+  opening.push(en?['06  Command reviews',[
+    ['When to act','Adaptive command reviews the battle every 5 seconds. Strategies can choose 3–10 seconds. They can still recruit after the last soldier dies, redirect a stalled wing or focus a tower whose repairs absorb fire.'],
+    ['What counts as progress','A post changes hands, a tower falls or combined building HP drops by another 20 by default. After 30 seconds without progress the next review flags a stalemate. Persistent alerts normally repeat no sooner than 15 seconds later.'],
+    ['Who decides','The strategy chooses its objectives and response. Each side sees only its own information, visible enemy troops and public buildings. A failed objective never ends the match. Inspect Command callbacks and their orders in the report.']
+  ]]:['06　司令部怎样复核战局',[
+    ['何时调兵','载入「司令部应变」即可体验。默认每 5 秒复核一次，可改为 3–10 秒。全军覆灭时仍能安排征兵，战线停滞时可以换路，敌方维修抵消火力时可集中攻塔。'],
+    ['什么算进展','据点易手、机枪塔倒下或双方建筑总耐久比上次进展再降低 20 点，都算进展。默认连续 30 秒没有进展，下一次复核会报告僵持。持续告警默认至少间隔 15 秒。'],
+    ['谁作决定','每方只看己方信息、可见敌兵和公开建筑。战略目标与应对方式由脚本决定，目标失败不结束比赛。可在战报「事件决策链」中查找 Command 回调与调令。']
+  ]]);
   const index=domains.map(d=>[d.title+' · '+d.domain+' ('+d.entries.length+')',d.entries.map(e=>[
     e.label+' · '+e.name,(e.seconds?e.seconds+(en?' s':' 秒'):(en?'Immediate':'立即'))+' · '+e.description])]);
   const closing=en?['Review checklist','When proposing a new event, record the observer, trigger, recovery threshold, delay, fields, cancellation rules and a reproducible example. Check for overlap with existing events first.']:
@@ -69,7 +78,7 @@ const Mechanics=(()=>{
       lines.push('## '+heading,'');
       for(const [name,desc] of entries)lines.push('**'+name+'**　'+desc,'');
     }
-    lines.push(en?'## 06  Event directory':'## 06　事件对照表','',en?'The delay starts at detection. Fields are in addition to the shared event envelope.':'延时从检测轮次起算。表格仅列专属字段，信号的时间为最短延时。','',
+    lines.push(en?'## 07  Event directory':'## 07　事件对照表','',en?'The delay starts at detection. Fields are in addition to the shared event envelope.':'延时从检测轮次起算。表格仅列专属字段，信号的时间为最短延时。','',
       (en?'Shared fields':'共有字段')+'　`'+Object.keys(EventCatalog.common).join(', ')+'`','');
     for(const d of domains){
       lines.push('### '+d.title+' · '+d.domain+' ('+d.entries.length+')','',

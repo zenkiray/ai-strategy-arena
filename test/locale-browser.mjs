@@ -30,6 +30,8 @@ try{
   await click('help');
   await p.click('[data-page="4"]');await p.fill('#eventSearch','supplydelivered');
   assert.match(await p.innerText('#eventResults'),/onUnitSupplyDelivered/);
+  await p.fill('#eventSearch','CommandStrategyFailed');
+  assert.match(await p.innerText('#eventResults'),/onCommandStrategyFailed/);
   await p.fill('#eventSearch','');await shot('events-en');
   await p.click('[data-page="5"]');
   const manual=await download('getManual');

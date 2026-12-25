@@ -1,6 +1,6 @@
 # AI 弈场 · 指令前线｜游戏机制手册
 
-策略 API v3 · 48 种系统事件，另有自定义信号。
+策略 API v3 · 63 种系统事件，另有自定义信号。
 
 [策略 API](STRATEGY.md) · [English](MECHANICS.en.md)
 
@@ -68,7 +68,15 @@
 
 **怎样读战报**　同一方的链号可追溯直接转发的信号和后续任务。新观测和周期任务每次触发会另起一条链。战报记录已订阅的响应次数和关键动作，未订阅的事件不会加入统计。
 
-## 06　事件对照表
+## 06　司令部怎样复核战局
+
+**何时调兵**　载入「司令部应变」即可体验。默认每 5 秒复核一次，可改为 3–10 秒。全军覆灭时仍能安排征兵，战线停滞时可以换路，敌方维修抵消火力时可集中攻塔。
+
+**什么算进展**　据点易手、机枪塔倒下或双方建筑总耐久比上次进展再降低 20 点，都算进展。默认连续 30 秒没有进展，下一次复核会报告僵持。持续告警默认至少间隔 15 秒。
+
+**谁作决定**　每方只看己方信息、可见敌兵和公开建筑。战略目标与应对方式由脚本决定，目标失败不结束比赛。可在战报「事件决策链」中查找 Command 回调与调令。
+
+## 07　事件对照表
 
 延时从检测轮次起算。表格仅列专属字段，信号的时间为最短延时。
 
@@ -82,6 +90,26 @@
 | 阶段变化 | `onMatchPhaseChanged` | 0.2 s | 本方 phase 实际改变，name 为新阶段。 | name |
 | 资金达标 | `onMatchFundsReached` | 0.2 s | watchFunds 生效后首次达标或从线下回升。funds 为检测时余额。 | funds |
 | 对局结束 | `onMatchEnded` | 立即 | 基地被摧毁后执行一次。result 为 1 胜、0 平、−1 负。手动停止不触发。 | result |
+
+### 司令部 · Command (15)
+
+| 事件 | 回调名 | 延时 | 触发条件 | 专属字段 |
+|---|---|---|---|---|
+| 战略复核 | `onCommandReview` | 立即 | 按 interval 周期触发，首轮在一个周期后。window 为已有样本覆盖的秒数。 | interval, window |
+| 战局僵持 | `onCommandStalemate` | 0.6 s | 据点未易手、无塔被毁且双方建筑合计耐久未出现足够的新低。 | seconds |
+| 战线受阻 | `onCommandFrontStalled` | 0.6 s | 窗口内己方前沿推进不超过 advance 的四分之一，当前双方人数均达 minForce。 | lane, allies, enemies, progress |
+| 战线突破 | `onCommandBreakthrough` | 0.6 s | 窗口内己方前沿推进达到 advance，当前人数达 minForce。 | lane, allies, enemies, progress |
+| 取得优势 | `onCommandAdvantageGained` | 0.6 s | 可见敌军至少 minForce，战力比首次达到 advantage。 | ratio |
+| 优势消失 | `onCommandAdvantageLost` | 0.6 s | 曾取得优势，仍有足够可见敌军且战力比回落至 1 或以下。失联不算。 | ratio |
+| 全军覆灭 | `onCommandArmyDepleted` | 0.6 s | 己方士兵数降为零，queued 为在训人数。派发前已有新兵则取消。 | funds, queued |
+| 资金闲置 | `onCommandFundsIdle` | 0.6 s | 余额达 idleFunds 且可出兵，连续 idleSeconds 秒没有新下单。 | funds, seconds |
+| 高战损 | `onCommandAttritionHigh` | 0.6 s | 窗口阵亡人数占期初兵力与期间增援之和的比例达到 attrition。 | ratio, casualties, window |
+| 全军缺弹 | `onCommandSupplyCrisis` | 0.6 s | 机枪兵缺弹比例达到 supply。 | ratio |
+| 攻城无效 | `onCommandSiegeIneffective` | 0.6 s | 窗口内对敌建筑伤害达到 damage 或至少一半时间在围攻，但净耐久下降低于 damage。 | dealt, net, window |
+| 敌方维修抵消 | `onCommandRepairPressure` | 0.6 s | 窗口内对敌建筑伤害达到 damage，估计修复量占伤害比例达到 repairRatio。 | dealt, net, window, estimatedRepairs |
+| 防线薄弱 | `onCommandDefenseWeak` | 0.6 s | 同路至少 minForce 名可见敌兵距己方基地横向不超过 360，敌方战力超过己方的 advantage 倍。 | lane, allies, enemies |
+| 局部优势 | `onCommandOpportunity` | 0.6 s | 本路己方人数达 minForce 且对可见敌军的战力比达到 advantage。无有效敌军火力时不推断安全。 | lane, allies, enemies, ratio |
+| 战略目标未达成 | `onCommandStrategyFailed` | 0.6 s | 指定期限内从未达标。actual 是到期值。取消或替换目标会撤回未送达的通知。 | name, metric, lane, target, actual |
 
 ### 己方单兵 · Unit (15)
 

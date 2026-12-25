@@ -35,6 +35,25 @@ const EventCatalog=(()=>{
     ['FundsReached','资金达标','watchFunds 生效后首次达标或从线下回升。funds 为检测时余额。',{funds:'number'}],
     ['Ended','对局结束','基地被摧毁后执行一次。result 为 1 胜、0 平、−1 负。手动停止不触发。',{result:'number'},0]
   ]);
+  const front={lane:'string',allies:'number',enemies:'number'},ratio={ratio:'number'};
+  const siege={dealt:'number',net:'number',window:'number'};
+  define('Command','司令部',3,{},[
+    ['Review','战略复核','按 interval 周期触发，首轮在一个周期后。window 为已有样本覆盖的秒数。',{interval:'number',window:'number'},0],
+    ['Stalemate','战局僵持','据点未易手、无塔被毁且双方建筑合计耐久未出现足够的新低。',{seconds:'number'}],
+    ['FrontStalled','战线受阻','窗口内己方前沿推进不超过 advance 的四分之一，当前双方人数均达 minForce。',{...front,progress:'number'}],
+    ['Breakthrough','战线突破','窗口内己方前沿推进达到 advance，当前人数达 minForce。',{...front,progress:'number'}],
+    ['AdvantageGained','取得优势','可见敌军至少 minForce，战力比首次达到 advantage。',ratio],
+    ['AdvantageLost','优势消失','曾取得优势，仍有足够可见敌军且战力比回落至 1 或以下。失联不算。',ratio],
+    ['ArmyDepleted','全军覆灭','己方士兵数降为零，queued 为在训人数。派发前已有新兵则取消。',{funds:'number',queued:'number'}],
+    ['FundsIdle','资金闲置','余额达 idleFunds 且可出兵，连续 idleSeconds 秒没有新下单。',{funds:'number',seconds:'number'}],
+    ['AttritionHigh','高战损','窗口阵亡人数占期初兵力与期间增援之和的比例达到 attrition。',{...ratio,casualties:'number',window:'number'}],
+    ['SupplyCrisis','全军缺弹','机枪兵缺弹比例达到 supply。',ratio],
+    ['SiegeIneffective','攻城无效','窗口内对敌建筑伤害达到 damage 或至少一半时间在围攻，但净耐久下降低于 damage。',siege],
+    ['RepairPressure','敌方维修抵消','窗口内对敌建筑伤害达到 damage，估计修复量占伤害比例达到 repairRatio。',{...siege,estimatedRepairs:'number'}],
+    ['DefenseWeak','防线薄弱','同路至少 minForce 名可见敌兵距己方基地横向不超过 360，敌方战力超过己方的 advantage 倍。',front],
+    ['Opportunity','局部优势','本路己方人数达 minForce 且对可见敌军的战力比达到 advantage。无有效敌军火力时不推断安全。',{...front,...ratio}],
+    ['StrategyFailed','战略目标未达成','指定期限内从未达标。actual 是到期值。取消或替换目标会撤回未送达的通知。',{name:'string',metric:'string',lane:'string',target:'number',actual:'number'}]
+  ]);
   define('Unit','己方单兵',1,unit,[
     ['Deployed','增援抵达','训练完成并入场，lane 为出生路线。',{lane:'string'}],
     ['Damaged','遭到攻击','按士兵和决策轮合并命中。count 为命中次数，damage 为伤害总量。',damage],

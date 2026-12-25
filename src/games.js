@@ -26,6 +26,7 @@ registerGame({
   presets:[
     {name:'两翼压制',code:Tactics.flank},{name:'三线布防',code:Tactics.line},
     {name:'两翼压制 · 200',code:Tactics.mass},{name:'三线布防 · 200',code:Tactics.reserve},
-    {name:'中路突破',code:Tactics.siege},{name:'基础调度',code:Tactics.drill},{name:'分组作战',code:Tactics.groups},{name:'态势增援',code:Tactics.aware},{name:'掩体推进',code:Tactics.cover},{name:'工事防卫',code:Tactics.engineering}
+    {name:'中路突破',code:Tactics.siege},{name:'基础调度',code:Tactics.drill},{name:'分组作战',code:Tactics.groups},{name:'态势增援',code:Tactics.aware},{name:'掩体推进',code:Tactics.cover},{name:'工事防卫',code:Tactics.engineering},
+    {name:'司令部应变',code:Tactics.headquarters}
   ],reference:Handbook.reference
 });

@@ -62,6 +62,7 @@ const BattleOps=(()=>{
   function init(s){
     s.forts=[];s.intel=[new Set(),new Set()];s.profile=new Map();
     s.players.forEach((p,i)=>{
+      Object.assign(p.stats,{damageReceived:0,damageDealt:0,structureDamage:0});
       Object.assign(p,{bus:s.programs[i].createBus(),serial:0,memory:Object.create(null),queue:[],contacts:new Map(),inbox:[],random:s.map.seed+12481,phase:'',
         groups:new Set(),metrics:{coverUses:0,facilities:0,towerLoads:0,deliveries:0,supplyRuns:0,flanks:0,depotLoads:0,gunnerLoads:0,pistolLoads:0,
           steps:0,maxSteps:0,decisions:0,orders:0,supplies:0,production:0,repairCost:0,baseRepaired:0,towerRepaired:0}});
@@ -139,6 +140,7 @@ const BattleOps=(()=>{
     const ids=new Map(list.map(v=>[v.id,v]));
     const intel=Commander.field.reader(s.map,e,s.players[i].bus.history);
     return (name,a,l,c)=>{
+      if(name==='getStrategicReport')return s.players[i].bus.command.read(a,l,c);
       if(Object.hasOwn(Commander.field.api,name))return intel(name,a,l,c);
       const [x,y,z,w]=a;
       const pos=v=>{if(!v||!Number.isFinite(v.x)||!Number.isFinite(v.y)||Math.abs(v.x)>100000||Math.abs(v.y)>100000)bad(l,'需要带 x,y 的对象');return v;};

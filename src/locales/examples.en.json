@@ -44,5 +44,15 @@
   "借掩体推进": "Cover advance",
   "先锋已进入掩体": "Vanguard in cover",
   "先锋开始探身寻找射界": "Vanguard peeking",
-  "集中拆塔": "Focus towers"
+  "集中拆塔": "Focus the weakest tower",
+  "机动队": "Mobile reserve",
+  "开局夺点": "Secure posts",
+  "缺弹，暂停强攻": "Ammo low, ease pressure",
+  "攻城进展": "Siege progress",
+  "预备队转向": "Shift reserve to ",
+  "侧翼推进": "Flank advance",
+  "僵持换线": "Break deadlock via ",
+  "全军覆灭，重建部队": "Army lost, rebuild",
+  "司令部应变": "Adaptive command",
+  "重建": "Rebuild"
 }

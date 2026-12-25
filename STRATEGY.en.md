@@ -46,7 +46,7 @@ function onUnitDeployed(e) {
 }
 ```
 
-### Event API v3 · 48 system events plus signals
+### Event API v3 · 63 system events plus signals
 
 - `function onMatchStarted() { attack(ALL, MID); }` — Declare only the handlers you need, each with zero or one parameter. Names are case sensitive. Do not call handlers yourself. Use helper functions or emit.
 - `Common fields` — kind: string, domain: string, time: number, deliveredAt: number, chainId: number, depth: number. kind is the handler name. domain is the subject, such as Unit. time is detection time, deliveredAt is current match time, both in seconds. chainId is per side and depth begins at zero. Only additional fields are listed below.
@@ -59,6 +59,24 @@ function onUnitDeployed(e) {
 - `onMatchPhaseChanged(e)` — Phase change · 0.2 s. Your phase label changed. name is the new phase. Fields · name: string
 - `onMatchFundsReached(e)` — Funds available · 0.2 s. First sample at or above the watchFunds threshold, then on upward crossings. Fields · funds: number
 - `onMatchEnded(e)` — Match over · Immediate. Base destroyed. result is 1 for a win, 0 for a draw or −1 for a loss. Manual stops do not count. Fields · result: number
+
+### Command · Command (15)
+
+- `onCommandReview(e)` — Command review · Immediate. Runs after each interval. window is the actual sampled duration available. Fields · interval: number, window: number
+- `onCommandStalemate(e)` — Stalemate · 0.6 s. No post changed hands, tower fell or combined building HP reached a meaningful new low. Fields · seconds: number
+- `onCommandFrontStalled(e)` — Stalled front · 0.6 s. Advance at most one quarter of the threshold, with minForce on both sides in this lane. Fields · lane: string, allies: number, enemies: number, progress: number
+- `onCommandBreakthrough(e)` — Breakthrough · 0.6 s. The friendly front advanced by at least advance, with minForce allies now present. Fields · lane: string, allies: number, enemies: number, progress: number
+- `onCommandAdvantageGained(e)` — Advantage gained · 0.6 s. Power ratio reaches advantage against at least minForce visible enemies. Fields · ratio: number
+- `onCommandAdvantageLost(e)` — Advantage lost · 0.6 s. After a lead, power ratio falls to 1 or below with enough enemies visible. Lost contact alone does not count. Fields · ratio: number
+- `onCommandArmyDepleted(e)` — Army depleted · 0.6 s. No living friendly soldiers. queued counts trainees. Canceled if troops arrive before delivery. Fields · funds: number, queued: number
+- `onCommandFundsIdle(e)` — Idle funds · 0.6 s. Enough credits and capacity but no new order for idleSeconds. Fields · funds: number, seconds: number
+- `onCommandAttritionHigh(e)` — High attrition · 0.6 s. Losses divided by initial strength plus arrivals in this window reach attrition. Fields · ratio: number, casualties: number, window: number
+- `onCommandSupplyCrisis(e)` — Supply crisis · 0.6 s. The fraction of low-ammo gunners reaches supply. Fields · ratio: number
+- `onCommandSiegeIneffective(e)` — Ineffective siege · 0.6 s. Damage reaches the threshold or a siege lasts at least half the window, yet net HP loss falls short. Fields · dealt: number, net: number, window: number
+- `onCommandRepairPressure(e)` — Repair pressure · 0.6 s. Building damage reaches damage and estimated recovery covers at least repairRatio of that damage. Fields · dealt: number, net: number, window: number, estimatedRepairs: number
+- `onCommandDefenseWeak(e)` — Weak defense · 0.6 s. At least minForce visible enemies in the lane within 360 horizontal units of home. Enemy lane power exceeds allied power times advantage. Fields · lane: string, allies: number, enemies: number
+- `onCommandOpportunity(e)` — Local opportunity · 0.6 s. At least minForce allies with a lane ratio at or above advantage. No inferred safety without visible enemy firepower. Fields · lane: string, allies: number, enemies: number, ratio: number
+- `onCommandStrategyFailed(e)` — Missed objective · 0.6 s. The goal never reached target by its deadline. actual is the value at expiry. Replacing or canceling a goal invalidates pending notices. Fields · name: string, metric: string, lane: string, target: number, actual: number
 
 ### Soldiers · Unit (15)
 
@@ -131,6 +149,33 @@ function onUnitDeployed(e) {
 ### Signals · Signal (1)
 
 - `onSignalReceived(e)` — Command signal · 0.2 s. Sent by emit. target identifies the recipient. data defaults to null. A longer delay can be specified. Fields · target: string|number, name: string, data: data
+
+### Command · reviews and alerts
+
+- `watchCommand({interval:5, window:15, stalemate:30})` — Handlers work with defaults. Pass a partial object to change thresholds. Changing interval restarts the clock. Times are simulation seconds.
+- `interval` — Default 5, range 3–10, integer
+- `window` — Default 15, range 3–60, integer
+- `cooldown` — Default 15, range 3–120, integer
+- `stalemate` — Default 30, range 5–300, integer
+- `idleFunds` — Default 300, range 10–1000000, integer
+- `idleSeconds` — Default 10, range 1–120, integer
+- `advance` — Default 80, range 1–1440, integer
+- `damage` — Default 20, range 1–10000, integer
+- `minForce` — Default 5, range 1–200, integer
+- `advantage` — Default 1.5, range 1.1–10, decimals allowed
+- `attrition` — Default 0.35, range 0.01–1, decimals allowed
+- `supply` — Default 0.5, range 0.01–1, decimals allowed
+- `repairRatio` — Default 0.5, range 0.01–1, decimals allowed
+- `Schedule` — onCommandReview runs every interval seconds. Other regular alerts are detected then and delivered 0.6 s later. Persistent alerts repeat after cooldown per kind and lane. Advantage changes fire on crossings. Army depletion and goal expiry are checked every 0.2 s independently.
+- `Thresholds` — minForce is a headcount, advantage a power multiplier, advance a distance and damage a structure HP threshold. stalemate and idleSeconds are durations. attrition, supply and repairRatio are fractions. Front movement, attrition, siege and repair alerts need a full window.
+- `getStrategicReport(30)` — Read-only latest whole-second sample. Optional integer 1–60 seconds, default window. time is the sample time. window is the actual span and starts at zero. Each read costs 120 operations.
+- `units, enemyUnits, posts, funds` — Friendly soldiers, visible opponents, held posts and balance. economicUtilization is total spent / (initial budget + income), from 0 to 1. idleFunds is the balance when deployReady and at least the configured threshold, otherwise 0. idleSeconds counts continuous eligible seconds without ordering.
+- `casualties, reinforcements, attrition, supplyPressure` — Friendly losses, arrivals and loss fraction in the window, plus current low-ammo gunner fraction (0 without gunners). ownRepairCost is repair spending in the window.
+- `damageDealt, damageReceived, structureDamage` — Damage to visible soldiers and public buildings, friendly damage received and damage to enemy buildings during the window, excluding overkill. enemyTowerNetDamage and enemyBaseNetDamage are net HP decreases and can be negative. estimatedRepairs subtracts net loss from building damage, floored at 0. Enemy funds stay private.
+- `stalemateSeconds, siegeSeconds` — Stalemate resets on post ownership change, tower destruction or a further combined structure HP drop of damage since last progress. Siege seconds count samples with an armed gunner ordered to attack the base or a building within 260 of the enemy base.
+- `fronts.TOP, fronts.MID, fronts.BOTTOM` — Each lane adds allyPower, enemyPower, threats (visible enemies near home), progress and forceRatio to getFrontLine fields. Positive progress means advancing on either side. Missing friendly troops at either endpoint yield null. Overall and lane forceRatio divide friendly by visible enemy power. A zero denominator yields null, never proof of safety.
+- `setCommandGoal("Capture", "POSTS", 2, 25)` — One active goal per side. A new goal replaces it. Name 1–32 characters, deadline 1–300 whole seconds from now. POSTS means posts held (1–3), TOWERS means additional towers destroyed (1–4), DAMAGE means net HP lost across enemy buildings (1–10000). First success clears the goal. Only a missed deadline triggers onCommandStrategyFailed.
+- `setCommandGoal("Push", "ADVANCE", 90, 18, TOP)` — Only ADVANCE takes a lane. Advance 1–1440 from the initial friendly front, starting at first presence if empty. Targets are positive integers. cancelCommandGoal() cancels a goal and pending failure. Do not reset a goal every review.
 
 ### Scheduling and coordination
 

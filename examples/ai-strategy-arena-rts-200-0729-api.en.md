@@ -16,7 +16,7 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 3. Recheck current visibility before reacting. Use memory for phases and cooldowns. Plan for empty ammo, lost contacts, an exposed base, reinforcements, resuming after defense and breaking stalemates.
 4. Use only the API below. Check event names, arities, argument types, null results, resource costs and per-round budgets. No direct handler calls. Timers and signals use e.name. Do not repeat full-map queries inside per-unit callbacks.
 
-### Event API v3 · 48 system events plus signals
+### Event API v3 · 63 system events plus signals
 
 - `function onMatchStarted() { attack(ALL, MID); }` — Declare only the handlers you need, each with zero or one parameter. Names are case sensitive. Do not call handlers yourself. Use helper functions or emit.
 - `Common fields` — kind: string, domain: string, time: number, deliveredAt: number, chainId: number, depth: number. kind is the handler name. domain is the subject, such as Unit. time is detection time, deliveredAt is current match time, both in seconds. chainId is per side and depth begins at zero. Only additional fields are listed below.
@@ -29,6 +29,24 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 - `onMatchPhaseChanged(e)` — Phase change · 0.2 s. Your phase label changed. name is the new phase. Fields · name: string
 - `onMatchFundsReached(e)` — Funds available · 0.2 s. First sample at or above the watchFunds threshold, then on upward crossings. Fields · funds: number
 - `onMatchEnded(e)` — Match over · Immediate. Base destroyed. result is 1 for a win, 0 for a draw or −1 for a loss. Manual stops do not count. Fields · result: number
+
+### Command · Command (15)
+
+- `onCommandReview(e)` — Command review · Immediate. Runs after each interval. window is the actual sampled duration available. Fields · interval: number, window: number
+- `onCommandStalemate(e)` — Stalemate · 0.6 s. No post changed hands, tower fell or combined building HP reached a meaningful new low. Fields · seconds: number
+- `onCommandFrontStalled(e)` — Stalled front · 0.6 s. Advance at most one quarter of the threshold, with minForce on both sides in this lane. Fields · lane: string, allies: number, enemies: number, progress: number
+- `onCommandBreakthrough(e)` — Breakthrough · 0.6 s. The friendly front advanced by at least advance, with minForce allies now present. Fields · lane: string, allies: number, enemies: number, progress: number
+- `onCommandAdvantageGained(e)` — Advantage gained · 0.6 s. Power ratio reaches advantage against at least minForce visible enemies. Fields · ratio: number
+- `onCommandAdvantageLost(e)` — Advantage lost · 0.6 s. After a lead, power ratio falls to 1 or below with enough enemies visible. Lost contact alone does not count. Fields · ratio: number
+- `onCommandArmyDepleted(e)` — Army depleted · 0.6 s. No living friendly soldiers. queued counts trainees. Canceled if troops arrive before delivery. Fields · funds: number, queued: number
+- `onCommandFundsIdle(e)` — Idle funds · 0.6 s. Enough credits and capacity but no new order for idleSeconds. Fields · funds: number, seconds: number
+- `onCommandAttritionHigh(e)` — High attrition · 0.6 s. Losses divided by initial strength plus arrivals in this window reach attrition. Fields · ratio: number, casualties: number, window: number
+- `onCommandSupplyCrisis(e)` — Supply crisis · 0.6 s. The fraction of low-ammo gunners reaches supply. Fields · ratio: number
+- `onCommandSiegeIneffective(e)` — Ineffective siege · 0.6 s. Damage reaches the threshold or a siege lasts at least half the window, yet net HP loss falls short. Fields · dealt: number, net: number, window: number
+- `onCommandRepairPressure(e)` — Repair pressure · 0.6 s. Building damage reaches damage and estimated recovery covers at least repairRatio of that damage. Fields · dealt: number, net: number, window: number, estimatedRepairs: number
+- `onCommandDefenseWeak(e)` — Weak defense · 0.6 s. At least minForce visible enemies in the lane within 360 horizontal units of home. Enemy lane power exceeds allied power times advantage. Fields · lane: string, allies: number, enemies: number
+- `onCommandOpportunity(e)` — Local opportunity · 0.6 s. At least minForce allies with a lane ratio at or above advantage. No inferred safety without visible enemy firepower. Fields · lane: string, allies: number, enemies: number, ratio: number
+- `onCommandStrategyFailed(e)` — Missed objective · 0.6 s. The goal never reached target by its deadline. actual is the value at expiry. Replacing or canceling a goal invalidates pending notices. Fields · name: string, metric: string, lane: string, target: number, actual: number
 
 ### Soldiers · Unit (15)
 
@@ -101,6 +119,33 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 ### Signals · Signal (1)
 
 - `onSignalReceived(e)` — Command signal · 0.2 s. Sent by emit. target identifies the recipient. data defaults to null. A longer delay can be specified. Fields · target: string|number, name: string, data: data
+
+### Command · reviews and alerts
+
+- `watchCommand({interval:5, window:15, stalemate:30})` — Handlers work with defaults. Pass a partial object to change thresholds. Changing interval restarts the clock. Times are simulation seconds.
+- `interval` — Default 5, range 3–10, integer
+- `window` — Default 15, range 3–60, integer
+- `cooldown` — Default 15, range 3–120, integer
+- `stalemate` — Default 30, range 5–300, integer
+- `idleFunds` — Default 300, range 10–1000000, integer
+- `idleSeconds` — Default 10, range 1–120, integer
+- `advance` — Default 80, range 1–1440, integer
+- `damage` — Default 20, range 1–10000, integer
+- `minForce` — Default 5, range 1–200, integer
+- `advantage` — Default 1.5, range 1.1–10, decimals allowed
+- `attrition` — Default 0.35, range 0.01–1, decimals allowed
+- `supply` — Default 0.5, range 0.01–1, decimals allowed
+- `repairRatio` — Default 0.5, range 0.01–1, decimals allowed
+- `Schedule` — onCommandReview runs every interval seconds. Other regular alerts are detected then and delivered 0.6 s later. Persistent alerts repeat after cooldown per kind and lane. Advantage changes fire on crossings. Army depletion and goal expiry are checked every 0.2 s independently.
+- `Thresholds` — minForce is a headcount, advantage a power multiplier, advance a distance and damage a structure HP threshold. stalemate and idleSeconds are durations. attrition, supply and repairRatio are fractions. Front movement, attrition, siege and repair alerts need a full window.
+- `getStrategicReport(30)` — Read-only latest whole-second sample. Optional integer 1–60 seconds, default window. time is the sample time. window is the actual span and starts at zero. Each read costs 120 operations.
+- `units, enemyUnits, posts, funds` — Friendly soldiers, visible opponents, held posts and balance. economicUtilization is total spent / (initial budget + income), from 0 to 1. idleFunds is the balance when deployReady and at least the configured threshold, otherwise 0. idleSeconds counts continuous eligible seconds without ordering.
+- `casualties, reinforcements, attrition, supplyPressure` — Friendly losses, arrivals and loss fraction in the window, plus current low-ammo gunner fraction (0 without gunners). ownRepairCost is repair spending in the window.
+- `damageDealt, damageReceived, structureDamage` — Damage to visible soldiers and public buildings, friendly damage received and damage to enemy buildings during the window, excluding overkill. enemyTowerNetDamage and enemyBaseNetDamage are net HP decreases and can be negative. estimatedRepairs subtracts net loss from building damage, floored at 0. Enemy funds stay private.
+- `stalemateSeconds, siegeSeconds` — Stalemate resets on post ownership change, tower destruction or a further combined structure HP drop of damage since last progress. Siege seconds count samples with an armed gunner ordered to attack the base or a building within 260 of the enemy base.
+- `fronts.TOP, fronts.MID, fronts.BOTTOM` — Each lane adds allyPower, enemyPower, threats (visible enemies near home), progress and forceRatio to getFrontLine fields. Positive progress means advancing on either side. Missing friendly troops at either endpoint yield null. Overall and lane forceRatio divide friendly by visible enemy power. A zero denominator yields null, never proof of safety.
+- `setCommandGoal("Capture", "POSTS", 2, 25)` — One active goal per side. A new goal replaces it. Name 1–32 characters, deadline 1–300 whole seconds from now. POSTS means posts held (1–3), TOWERS means additional towers destroyed (1–4), DAMAGE means net HP lost across enemy buildings (1–10000). First success clears the goal. Only a missed deadline triggers onCommandStrategyFailed.
+- `setCommandGoal("Push", "ADVANCE", 90, 18, TOP)` — Only ADVANCE takes a lane. Advance 1–1440 from the initial friendly front, starting at first presence if empty. Targets are positive integers. cancelCommandGoal() cancels a goal and pending failure. Do not reset a goal every review.
 
 ### Scheduling and coordination
 
@@ -235,6 +280,26 @@ function onBaseThreatCleared() {
     else attack(ALL, MID, MID);
   }
 }
+function onCommandStalemate(e) {
+  if (time < 40 || gunners < 6) return;
+  const r = getStrategicReport(15);
+  if (r.enemyTowerNetDamage + r.enemyBaseNetDamage > 0) return;
+  const north = r.fronts.TOP;
+  const south = r.fronts.BOTTOM;
+  const lane = north.enemyPower < south.enemyPower ? TOP : BOTTOM;
+  const next = memory.lastWing === lane ? (lane === TOP ? BOTTOM : TOP) : lane;
+  memory.lastWing = next;
+  note("Break deadlock via  " + next);
+  priority(65, 8);
+  let left = floor(gunners / (enemyNearBase ? 3 : 2));
+  for (const u of myUnits) {
+    if (!left) break;
+    if (u.type !== GUNNER || u.returning) continue;
+    attack(u.id, next);
+    left--;
+  }
+  attack(SUPPLY, next, MID);
+}
 ```
 
 ```js
@@ -276,6 +341,10 @@ function onGroupLossThresholdReached(e) {
 }
 function onTimerFired(e) {
   if (e.name === "Sortie") attack(ALL, BASE);
+  if (e.name === "Rebuild") {
+    if (gunners < unitLimit / 3) rebuild();
+    else cancel("Rebuild");
+  }
   if (e.name === "Check") {
     for (const u of group("Vanguard")) if (!u.ammo) resupply(u.id);
   }
@@ -287,6 +356,123 @@ function onUnitDeployed(e) {
 function onBaseThreatDetected() {
   priority(90, 4);
   defend("Reserve", ENEMY);
+}
+function rebuild() {
+  if (!deployReady || queue.length > 0) return;
+  deploy(gunners >= 8 && carriers < gunners / 10 ? SUPPLY : GUNNER, MID);
+}
+function onCommandArmyDepleted() {
+  note("Army lost, rebuild");
+  rebuild();
+}
+function onCommandReview() {
+  if (gunners < unitLimit / 3) {
+    every("Rebuild", 1);
+    rebuild();
+  }
+}
+function onCommandStalemate(e) {
+  if (time < 40 || gunners < 6) return;
+  const r = getStrategicReport(15);
+  if (r.enemyTowerNetDamage + r.enemyBaseNetDamage > 0) return;
+  const north = r.fronts.TOP;
+  const south = r.fronts.BOTTOM;
+  const lane = north.enemyPower < south.enemyPower ? TOP : BOTTOM;
+  const next = memory.lastWing === lane ? (lane === TOP ? BOTTOM : TOP) : lane;
+  memory.lastWing = next;
+  note("Break deadlock via  " + next);
+  priority(65, 8);
+  let left = floor(gunners / (enemyNearBase ? 3 : 2));
+  for (const u of myUnits) {
+    if (!left) break;
+    if (u.type !== GUNNER || u.returning) continue;
+    attack(u.id, next);
+    left--;
+  }
+  attack(SUPPLY, next, MID);
+}
+```
+
+## Independent example · strategic reviews and changing lanes after a failed objective
+
+Subscribe to onCommandReview and use getStrategicReport to reassess forces, logistics and siege results. Plan ongoing recovery after losing all troops, provide an alternative for stalemates and change orders only when necessary.
+
+```js
+league(200);
+function onMatchStarted() {
+  watchCommand({interval: 5, window: 15, stalemate: 25, cooldown: 15});
+  createGroup("Mobile reserve", floor(unitLimit / 4), GUNNER, MID);
+  attack(ALL, TOP, TOP);
+  attack(ALL, BOTTOM, BOTTOM);
+  defend(ALL, MID, MID);
+  setCommandGoal("Secure posts", "POSTS", 2, 25);
+  every("Reinforce", 1);
+}
+function train() {
+  if (!deployReady || queue.length >= 2) return;
+  const support = gunners >= 8 && carriers * 9 < gunners;
+  deploy(support && funds >= 14 ? SUPPLY : GUNNER, memory.wing ?? MID);
+}
+function onTimerFired(e) {
+  if (e.name === "Reinforce") train();
+}
+function onCommandReview() {
+  const r = getStrategicReport();
+  if (units === 0 || r.idleFunds > 0) train();
+  if (enemyNearBase || gunners < 6) return;
+  if (r.supplyPressure >= 0.6) {
+    note("Ammo low, ease pressure");
+    setStance(GUNNER, CAUTIOUS);
+    memory.push = false;
+  } else if (!memory.push && (posts >= 2 || enemyTowers.length < 4)) {
+    memory.push = true;
+    phase("Siege");
+    setStance(GUNNER, ASSAULT);
+    attack(ALL, BASE);
+    setCommandGoal("Siege progress", "DAMAGE", 120, 20);
+  }
+}
+function redirect() {
+  if (enemyNearBase || gunners < 6 || time < (memory.next ?? 0)) return;
+  const r = getStrategicReport(15);
+  const north = r.fronts.TOP;
+  const south = r.fronts.BOTTOM;
+  const weak = north.enemyPower < south.enemyPower ? TOP : BOTTOM;
+  const lane = memory.wing === weak ? (weak === TOP ? BOTTOM : TOP) : weak;
+  memory.wing = lane;
+  memory.next = time + 15;
+  memory.push = false;
+  note("Shift reserve to  " + lane);
+  priority(65, 8);
+  createGroup("Mobile reserve", floor(gunners / 3), GUNNER);
+  attack("Mobile reserve", lane);
+  attack(SUPPLY, lane, MID);
+  setCommandGoal("Flank advance", "ADVANCE", 90, 18, lane);
+}
+function onCommandStrategyFailed(e) {
+  note(e.name + " " + e.actual + "/" + e.target);
+  redirect();
+}
+function onCommandStalemate() { redirect(); }
+function onCommandArmyDepleted() { train(); }
+function onCommandRepairPressure() {
+  if (enemyNearBase || !enemyTowers.length) return;
+  let target = enemyTowers[0];
+  for (const t of enemyTowers) if (t.hp < target.hp) target = t;
+  note("Focus the weakest tower");
+  priority(75, 6);
+  attackUnit("Mobile reserve", target.id);
+}
+function onBaseThreatDetected() {
+  priority(95, 4);
+  defend("Mobile reserve", ENEMY);
+}
+function onBaseThreatCleared() {
+  if (!enemyNearBase) attack("Mobile reserve", memory.wing ?? BASE);
+}
+function onUnitDeployed(e) {
+  if (enemyNearBase) defend(e.id, ENEMY);
+  else attack(e.id, memory.push ? BASE : (memory.wing ?? MID));
 }
 ```
 

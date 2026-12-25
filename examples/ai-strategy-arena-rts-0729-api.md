@@ -24,7 +24,7 @@
 
 使用以下 API，禁止访问宿主环境。中文参数只作说明。
 
-### 事件 API v3 · 48 个系统事件与自定义信号
+### 事件 API v3 · 63 个系统事件与自定义信号
 
 - `function onMatchStarted() { attack(ALL, MID); }`　按 on + 对象 + 事件命名，大小写敏感。只声明需要的回调，每个接受 0 或 1 个参数。不要手动调用事件函数。辅助函数用其他名称，自定义行为用 emit 发送。
 - `每条事件共有字段`　kind: string, domain: string, time: number, deliveredAt: number, chainId: number, depth: number。kind 是完整函数名，domain 是类别，如 Unit。time 为检测秒数，deliveredAt 为派发秒数，与全局 time 相同。chainId 为本方决策链编号，depth 从 0 开始。下表仅列专属字段。
@@ -40,6 +40,24 @@
 - `onMatchPhaseChanged(e)`　阶段变化 · 0.2 秒。本方 phase 实际改变，name 为新阶段。 字段 name: string。
 - `onMatchFundsReached(e)`　资金达标 · 0.2 秒。watchFunds 生效后首次达标或从线下回升。funds 为检测时余额。 字段 funds: number。
 - `onMatchEnded(e)`　对局结束 · 立即。基地被摧毁后执行一次。result 为 1 胜、0 平、−1 负。手动停止不触发。 字段 result: number。
+
+### 司令部事件 · Command · 15 项
+
+- `onCommandReview(e)`　战略复核 · 立即。按 interval 周期触发，首轮在一个周期后。window 为已有样本覆盖的秒数。 字段 interval: number, window: number。
+- `onCommandStalemate(e)`　战局僵持 · 0.6 秒。据点未易手、无塔被毁且双方建筑合计耐久未出现足够的新低。 字段 seconds: number。
+- `onCommandFrontStalled(e)`　战线受阻 · 0.6 秒。窗口内己方前沿推进不超过 advance 的四分之一，当前双方人数均达 minForce。 字段 lane: string, allies: number, enemies: number, progress: number。
+- `onCommandBreakthrough(e)`　战线突破 · 0.6 秒。窗口内己方前沿推进达到 advance，当前人数达 minForce。 字段 lane: string, allies: number, enemies: number, progress: number。
+- `onCommandAdvantageGained(e)`　取得优势 · 0.6 秒。可见敌军至少 minForce，战力比首次达到 advantage。 字段 ratio: number。
+- `onCommandAdvantageLost(e)`　优势消失 · 0.6 秒。曾取得优势，仍有足够可见敌军且战力比回落至 1 或以下。失联不算。 字段 ratio: number。
+- `onCommandArmyDepleted(e)`　全军覆灭 · 0.6 秒。己方士兵数降为零，queued 为在训人数。派发前已有新兵则取消。 字段 funds: number, queued: number。
+- `onCommandFundsIdle(e)`　资金闲置 · 0.6 秒。余额达 idleFunds 且可出兵，连续 idleSeconds 秒没有新下单。 字段 funds: number, seconds: number。
+- `onCommandAttritionHigh(e)`　高战损 · 0.6 秒。窗口阵亡人数占期初兵力与期间增援之和的比例达到 attrition。 字段 ratio: number, casualties: number, window: number。
+- `onCommandSupplyCrisis(e)`　全军缺弹 · 0.6 秒。机枪兵缺弹比例达到 supply。 字段 ratio: number。
+- `onCommandSiegeIneffective(e)`　攻城无效 · 0.6 秒。窗口内对敌建筑伤害达到 damage 或至少一半时间在围攻，但净耐久下降低于 damage。 字段 dealt: number, net: number, window: number。
+- `onCommandRepairPressure(e)`　敌方维修抵消 · 0.6 秒。窗口内对敌建筑伤害达到 damage，估计修复量占伤害比例达到 repairRatio。 字段 dealt: number, net: number, window: number, estimatedRepairs: number。
+- `onCommandDefenseWeak(e)`　防线薄弱 · 0.6 秒。同路至少 minForce 名可见敌兵距己方基地横向不超过 360，敌方战力超过己方的 advantage 倍。 字段 lane: string, allies: number, enemies: number。
+- `onCommandOpportunity(e)`　局部优势 · 0.6 秒。本路己方人数达 minForce 且对可见敌军的战力比达到 advantage。无有效敌军火力时不推断安全。 字段 lane: string, allies: number, enemies: number, ratio: number。
+- `onCommandStrategyFailed(e)`　战略目标未达成 · 0.6 秒。指定期限内从未达标。actual 是到期值。取消或替换目标会撤回未送达的通知。 字段 name: string, metric: string, lane: string, target: number, actual: number。
 
 ### 己方单兵事件 · Unit · 15 项
 
@@ -112,6 +130,33 @@
 ### 自定义信号事件 · Signal · 1 项
 
 - `onSignalReceived(e)`　指挥信号 · 0.2 秒。由 emit 发出。target 为收件对象，name 为自定义信号名，data 为载荷，省略时为 null。可指定更长延时。 字段 target: string|number, name: string, data: data。
+
+### 司令部 · 复核与告警
+
+- `watchCommand({interval:5, window:15, stalemate:30})`　可省略，写了对应事件函数即启用。传入部分字段只更新这些阈值。以下为默认值和允许范围，时间单位秒。变更 interval 会从本轮重新计时。
+- `interval`　默认 5，3–10，整数
+- `window`　默认 15，3–60，整数
+- `cooldown`　默认 15，3–120，整数
+- `stalemate`　默认 30，5–300，整数
+- `idleFunds`　默认 300，10–1000000，整数
+- `idleSeconds`　默认 10，1–120，整数
+- `advance`　默认 80，1–1440，整数
+- `damage`　默认 20，1–10000，整数
+- `minForce`　默认 5，1–200，整数
+- `advantage`　默认 1.5，1.1–10，允许小数
+- `attrition`　默认 0.35，0.01–1，允许小数
+- `supply`　默认 0.5，0.01–1，允许小数
+- `repairRatio`　默认 0.5，0.01–1，允许小数
+- `复核与冷却`　每 interval 秒触发 onCommandReview，其他常规告警同轮检测、延迟 0.6 秒。持续条件按事件和路线分别冷却 cooldown 秒。优势取得与消失只在跨线时触发。全军覆灭与目标到期每 0.2 秒检查，不等复核。
+- `触发标准`　minForce 为单侧最低人数，advantage 为战力倍数，advance 为推进距离，damage 为建筑耐久变化量。stalemate、idleSeconds 为持续秒数。attrition、supply、repairRatio 是 0–1 比例。战损、攻城、维修、战线事件要求完整 window。
+- `getStrategicReport(30)`　返回最近整秒的只读报告。窗口为 1–60 的整数秒，省略取 window。time 为采样时刻，window 为实际跨度，开局可为 0。每次查询计 120 步。
+- `units, enemyUnits, posts, funds`　当前己方人数、可见敌兵数、己方据点数、余额。economicUtilization 为累计支出 /（开局预算 + 新增收入），0–1。可下单且余额达 idleFunds 时，报告 idleFunds 为余额，否则为 0。idleSeconds 为满足条件且未下单的连续时长。
+- `casualties, reinforcements, attrition, supplyPressure`　窗口内己方阵亡数、入场增援数、战损比例和当前机枪兵缺弹比例。没有机枪兵时缺弹比例为 0。ownRepairCost 是窗口内本方维修支出。
+- `damageDealt, damageReceived, structureDamage`　窗口内对可见士兵及公开建筑造成的实际伤害、己方承伤、对敌建筑伤害，扣除溢出。enemyTowerNetDamage 与 enemyBaseNetDamage 为敌塔和基地的净耐久下降，可为负。estimatedRepairs 为建筑伤害减净损失，最低 0，不揭示敌方资金。
+- `stalemateSeconds, siegeSeconds`　据点归属变化、任一塔倒下或双方建筑总耐久比上次进展基准再下降 damage 时，僵持时长清零。围攻秒数按窗口内有可射击机枪兵在敌基地 260 范围内执行攻基地或定点打建筑的秒样本计。
+- `fronts.TOP, fronts.MID, fronts.BOTTOM`　各路含 getFrontLine 字段及 allyPower、enemyPower、threats（接近己方基地的可见敌兵数）、progress 和 forceRatio。progress 正值表示己方向前，任一端没有己方士兵则为 null。报告和各路的 forceRatio 为己方战力除以可见敌方战力，分母为 0 时为 null，不能推断无人防守。
+- `setCommandGoal("夺点", "POSTS", 2, 25)`　每方同时一个目标。名称 1–32 字，最后的期限为相对本轮 1–300 整秒。新目标替换旧目标。POSTS 是持有据点数 1–3，TOWERS 是新增拆塔数 1–4，DAMAGE 是对敌方全部建筑的净伤害 1–10000。达标即结束，过期未达标才触发 onCommandStrategyFailed。
+- `setCommandGoal("突破", "ADVANCE", 90, 18, TOP)`　只有 ADVANCE 追加路线参数。目标是相对设定时该路己方最前位置推进 1–1440，原本无人则从首次出现计。各目标值均为正整数。cancelCommandGoal() 取消当前目标及其待发失败事件。不要每轮重设同一目标。
 
 ### 跨层信号与任务
 
@@ -295,7 +340,7 @@ function onUnitDeployed(e) {
 
 ## 另一份完整示例 · 兵团缺弹后向基地求援
 
-以下是独立脚本，演示监听、跨层信号、复核与增援。不要将两份示例直接拼接。
+以下是独立脚本，演示监听、跨层信号、复核与增援。各份示例不能直接拼接。
 
 ```js
 // 先锋团缺弹超过 30% 时请求补给，恢复到 10% 后解除。
@@ -335,6 +380,10 @@ function onGroupLossThresholdReached(e) {
 }
 function onTimerFired(e) {
   if (e.name === "出击") attack(ALL, BASE);
+  if (e.name === "重建") {
+    if (gunners < unitLimit / 3) rebuild();
+    else cancel("重建");
+  }
   if (e.name === "复查") {
     for (const u of group("先锋")) if (!u.ammo) resupply(u.id);
   }
@@ -346,6 +395,122 @@ function onUnitDeployed(e) {
 function onBaseThreatDetected() {
   priority(90, 4);
   defend("预备队", ENEMY);
+}
+function rebuild() {
+  if (!deployReady || queue.length > 0) return;
+  deploy(gunners >= 8 && carriers < gunners / 10 ? SUPPLY : GUNNER, MID);
+}
+function onCommandArmyDepleted() {
+  note("全军覆灭，重建部队");
+  rebuild();
+}
+function onCommandReview() {
+  if (gunners < unitLimit / 3) {
+    every("重建", 1);
+    rebuild();
+  }
+}
+function onCommandStalemate(e) {
+  if (time < 40 || gunners < 6) return;
+  const r = getStrategicReport(15);
+  if (r.enemyTowerNetDamage + r.enemyBaseNetDamage > 0) return;
+  const north = r.fronts.TOP;
+  const south = r.fronts.BOTTOM;
+  const lane = north.enemyPower < south.enemyPower ? TOP : BOTTOM;
+  const next = memory.lastWing === lane ? (lane === TOP ? BOTTOM : TOP) : lane;
+  memory.lastWing = next;
+  note("僵持换线 " + next);
+  priority(65, 8);
+  let left = floor(gunners / (enemyNearBase ? 3 : 2));
+  for (const u of myUnits) {
+    if (!left) break;
+    if (u.type !== GUNNER || u.returning) continue;
+    attack(u.id, next);
+    left--;
+  }
+  attack(SUPPLY, next, MID);
+}
+```
+
+## 独立示例 · 司令部复核与目标失败后的换线
+
+订阅 onCommandReview，使用 getStrategicReport 复核兵力、补给与攻城效果。为全军覆灭安排能持续补兵的恢复路径，并为战局僵持准备替代方案。只在需要时改变命令。
+
+```js
+function onMatchStarted() {
+  watchCommand({interval: 5, window: 15, stalemate: 25, cooldown: 15});
+  createGroup("机动队", floor(unitLimit / 4), GUNNER, MID);
+  attack(ALL, TOP, TOP);
+  attack(ALL, BOTTOM, BOTTOM);
+  defend(ALL, MID, MID);
+  setCommandGoal("开局夺点", "POSTS", 2, 25);
+  every("补员", 1);
+}
+function train() {
+  if (!deployReady || queue.length >= 2) return;
+  const support = gunners >= 8 && carriers * 9 < gunners;
+  deploy(support && funds >= 14 ? SUPPLY : GUNNER, memory.wing ?? MID);
+}
+function onTimerFired(e) {
+  if (e.name === "补员") train();
+}
+function onCommandReview() {
+  const r = getStrategicReport();
+  if (units === 0 || r.idleFunds > 0) train();
+  if (enemyNearBase || gunners < 6) return;
+  if (r.supplyPressure >= 0.6) {
+    note("缺弹，暂停强攻");
+    setStance(GUNNER, CAUTIOUS);
+    memory.push = false;
+  } else if (!memory.push && (posts >= 2 || enemyTowers.length < 4)) {
+    memory.push = true;
+    phase("攻城");
+    setStance(GUNNER, ASSAULT);
+    attack(ALL, BASE);
+    setCommandGoal("攻城进展", "DAMAGE", 120, 20);
+  }
+}
+function redirect() {
+  if (enemyNearBase || gunners < 6 || time < (memory.next ?? 0)) return;
+  const r = getStrategicReport(15);
+  const north = r.fronts.TOP;
+  const south = r.fronts.BOTTOM;
+  const weak = north.enemyPower < south.enemyPower ? TOP : BOTTOM;
+  const lane = memory.wing === weak ? (weak === TOP ? BOTTOM : TOP) : weak;
+  memory.wing = lane;
+  memory.next = time + 15;
+  memory.push = false;
+  note("预备队转向 " + lane);
+  priority(65, 8);
+  createGroup("机动队", floor(gunners / 3), GUNNER);
+  attack("机动队", lane);
+  attack(SUPPLY, lane, MID);
+  setCommandGoal("侧翼推进", "ADVANCE", 90, 18, lane);
+}
+function onCommandStrategyFailed(e) {
+  note(e.name + " " + e.actual + "/" + e.target);
+  redirect();
+}
+function onCommandStalemate() { redirect(); }
+function onCommandArmyDepleted() { train(); }
+function onCommandRepairPressure() {
+  if (enemyNearBase || !enemyTowers.length) return;
+  let target = enemyTowers[0];
+  for (const t of enemyTowers) if (t.hp < target.hp) target = t;
+  note("集中拆塔");
+  priority(75, 6);
+  attackUnit("机动队", target.id);
+}
+function onBaseThreatDetected() {
+  priority(95, 4);
+  defend("机动队", ENEMY);
+}
+function onBaseThreatCleared() {
+  if (!enemyNearBase) attack("机动队", memory.wing ?? BASE);
+}
+function onUnitDeployed(e) {
+  if (enemyNearBase) defend(e.id, ENEMY);
+  else attack(e.id, memory.push ? BASE : (memory.wing ?? MID));
 }
 ```
 

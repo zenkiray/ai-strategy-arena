@@ -5,7 +5,7 @@ const BattleEvents=(()=>{
   const Sources=typeof EventSources==='undefined'?require('./event-sources.js'):EventSources;
   const field=typeof FieldIntel==='undefined'?require('./intel.js'):FieldIntel;
   const {keys:K,hz,period:round,byName}=catalog;
-  const api={watchArea:[1,4,5],note:1,emit:[2,3,4],after:2,every:2,at:2,cancel:1,priority:[1,2],watchGroup:[2,3,4,5,6],watchFunds:1};
+  const api={...Sources.commandAPI,watchArea:[1,4,5],note:1,emit:[2,3,4],after:2,every:2,at:2,cancel:1,priority:[1,2],watchGroup:[2,3,4,5,6],watchFunds:1};
   const fail=(line,message)=>{throw Object.assign(Error(message),{line});};
   const ratio=n=>Number.isFinite(n)&&n>=0&&n<=1;
   const nameOk=v=>typeof v==='string'&&v.trim()&&v.length<=32;
@@ -32,6 +32,7 @@ const BattleEvents=(()=>{
       this.log=[];this.stats={counts:Object.create(null),peak:0,stopped:0,omitted:0};
     }
     get history(){return this.sources.history;}
+    get command(){return this.sources.command;}
     trace(event,action,line=0){
       const row={time:this.now/hz,chain:event.chain.id,depth:event.depth,trigger:event.data.time,event:event.data.kind,
         subject:event.data.name||event.data.group||event.data.id||event.data.lane||'',action,line};
@@ -72,6 +73,7 @@ const BattleEvents=(()=>{
       if(this.ended)return;
       const [a,b,d,e,f,g]=args;
       if(++this.calls>512)fail(line,'每轮最多 512 次事件 API 调用');
+      if(Object.hasOwn(Sources.commandAPI,fn))return this.command.call(c,fn,args,line);
       if(fn==='priority'){
         if(!Number.isInteger(a)||a<0||a>100)fail(line,'优先级应为 0 至 100 的整数');
         c.rank=a;c.lease=b===undefined?0:duration(b,line);return;
@@ -162,6 +164,7 @@ const BattleEvents=(()=>{
     dispatch(c,run){
       const deliver=e=>{
         const k=e.data.kind;
+        if(byName[k].domain==='Command'&&!this.command.valid(e.data))return;
         if(byName[k].domain==='Area'&&this.sources.zones.get(e.data.name)?.version!==e.data.version)return;
         if(!this.handlers.has(k))return;
         c.current=e;c.rank=undefined;c.lease=0;

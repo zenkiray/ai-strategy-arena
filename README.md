@@ -17,6 +17,12 @@ AI 弈场让两份策略脚本在同一套规则下对战。首款游戏 **指�
 
 两份脚本都在当前浏览器运行。不同玩家各自保存策略和战报，网站不提供联机房间或云端同步。换浏览器或从本地文件迁往网站时，请先导出策略库备份。策略 API v3 使用独立策略库，旧脚本和旧备份需要重写或重新创建。
 
+### 司令部应变
+
+在「准备对战」里编辑策略并载入[司令部应变](examples/rts-headquarters.js)。它每 5 秒评估三路战力，追踪夺点和攻城目标，目标未达成时考虑改道。即使全军覆灭，基地仍能响应征兵请求。原有策略需要声明相应回调才能采用这些行为。
+
+控制周期与阈值用 `watchCommand`，读取趋势用 `getStrategicReport`，设定目标用 `setCommandGoal`。在「编程规则 → 事件函数」中搜索 `onCommand` 查看 15 个回调。对局仍然只以摧毁基地判胜。
+
 ### 工兵与经济复盘
 
 在策略编辑器载入「工事防卫」，或下载[工兵示例](examples/rts-engineer.js)。模板用四名工兵替换四名机枪兵。工兵只配手枪，`repair(ENGINEER, AUTO)` 让他们优先维修受损基地，再支援最近的受损机枪塔。每人每秒最多恢复 5 点耐久，每点消耗 1 资金，满血后停止扣费。
@@ -62,6 +68,12 @@ node --test test/*.test.cjs
 4. Destroy the four towers before attacking the base. Posts A, B and C boost income and base damage. There is no time limit. Stopping early leaves the match unresolved. Replay the battle or export HTML and JSON reports.
 
 Both scripts run in one browser. Each visitor has a separate local library. There are no online rooms or cloud sync. Export a backup before changing browsers or moving from a local file to the website. API v3 uses a separate library and requires new scripts and backups.
+
+### Adaptive command
+
+Load [Adaptive command](examples/rts-headquarters.en.js) in the strategy editor. It reviews three lanes every five seconds, checks capture and siege objectives, and can redirect troops or rebuild after losing every soldier. Existing strategies can opt in by declaring handlers.
+
+Use `watchCommand` to tune thresholds, `getStrategicReport` to read trends and `setCommandGoal` to track an objective. Search for `onCommand` in the in-game event guide for all 15 callbacks. Only destroying the enemy base wins a match.
 
 ### Engineers and budget utilization
 

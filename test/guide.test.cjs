@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
-const definitions=['vendor/acorn','intel','event-catalog','event-sources','events','commander','brain','ops','tactics','handbook','strategy','geometry','rts','games','guide']
+const definitions=['vendor/acorn','intel','event-catalog','strategic-intel','command','event-sources','events','commander','brain','ops','tactics','handbook','strategy','geometry','rts','games','guide']
   .map(name=>read('src/'+name+'.js')).join('\n;\n');
 const {Games,Guide}=vm.runInNewContext(definitions+'\n;({Games,Guide})',{Paint:{},BattleReport:{}});
 

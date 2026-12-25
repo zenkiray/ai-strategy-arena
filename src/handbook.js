@@ -102,6 +102,20 @@ Handbook.events=[
   ...EventCatalog.domains.map(d=>[d.title+'事件 · '+d.domain+' · '+d.entries.length+' 项',
     d.entries.map(e=>[e.name+'(e)',e.label+' · '+(e.seconds?e.seconds+' 秒':'立即')+'。'+e.description+
       (Object.keys(e.fields).length?' 字段 '+Handbook.signature(e.fields)+'。':' 无额外字段。')])]),
+  ['司令部 · 复核与告警',[
+    ['watchCommand({interval:5, window:15, stalemate:30})','可省略，写了对应事件函数即启用。传入部分字段只更新这些阈值。以下为默认值和允许范围，时间单位秒。变更 interval 会从本轮重新计时。'],
+    ...Object.entries(CommandMonitor.limits).map(([key,[value,min,max,fraction]])=>[key,'默认 '+value+'，'+min+'–'+max+(fraction?'，允许小数':'，整数')]),
+    ['复核与冷却','每 interval 秒触发 onCommandReview，其他常规告警同轮检测、延迟 0.6 秒。持续条件按事件和路线分别冷却 cooldown 秒。优势取得与消失只在跨线时触发。全军覆灭与目标到期每 0.2 秒检查，不等复核。'],
+    ['触发标准','minForce 为单侧最低人数，advantage 为战力倍数，advance 为推进距离，damage 为建筑耐久变化量。stalemate、idleSeconds 为持续秒数。attrition、supply、repairRatio 是 0–1 比例。战损、攻城、维修、战线事件要求完整 window。'],
+    ['getStrategicReport(30)','返回最近整秒的只读报告。窗口为 1–60 的整数秒，省略取 window。time 为采样时刻，window 为实际跨度，开局可为 0。每次查询计 120 步。'],
+    ['units, enemyUnits, posts, funds','当前己方人数、可见敌兵数、己方据点数、余额。economicUtilization 为累计支出 /（开局预算 + 新增收入），0–1。可下单且余额达 idleFunds 时，报告 idleFunds 为余额，否则为 0。idleSeconds 为满足条件且未下单的连续时长。'],
+    ['casualties, reinforcements, attrition, supplyPressure','窗口内己方阵亡数、入场增援数、战损比例和当前机枪兵缺弹比例。没有机枪兵时缺弹比例为 0。ownRepairCost 是窗口内本方维修支出。'],
+    ['damageDealt, damageReceived, structureDamage','窗口内对可见士兵及公开建筑造成的实际伤害、己方承伤、对敌建筑伤害，扣除溢出。enemyTowerNetDamage 与 enemyBaseNetDamage 为敌塔和基地的净耐久下降，可为负。estimatedRepairs 为建筑伤害减净损失，最低 0，不揭示敌方资金。'],
+    ['stalemateSeconds, siegeSeconds','据点归属变化、任一塔倒下或双方建筑总耐久比上次进展基准再下降 damage 时，僵持时长清零。围攻秒数按窗口内有可射击机枪兵在敌基地 260 范围内执行攻基地或定点打建筑的秒样本计。'],
+    ['fronts.TOP, fronts.MID, fronts.BOTTOM','各路含 getFrontLine 字段及 allyPower、enemyPower、threats（接近己方基地的可见敌兵数）、progress 和 forceRatio。progress 正值表示己方向前，任一端没有己方士兵则为 null。报告和各路的 forceRatio 为己方战力除以可见敌方战力，分母为 0 时为 null，不能推断无人防守。'],
+    ['setCommandGoal("夺点", "POSTS", 2, 25)','每方同时一个目标。名称 1–32 字，最后的期限为相对本轮 1–300 整秒。新目标替换旧目标。POSTS 是持有据点数 1–3，TOWERS 是新增拆塔数 1–4，DAMAGE 是对敌方全部建筑的净伤害 1–10000。达标即结束，过期未达标才触发 onCommandStrategyFailed。'],
+    ['setCommandGoal("突破", "ADVANCE", 90, 18, TOP)','只有 ADVANCE 追加路线参数。目标是相对设定时该路己方最前位置推进 1–1440，原本无人则从首次出现计。各目标值均为正整数。cancelCommandGoal() 取消当前目标及其待发失败事件。不要每轮重设同一目标。']
+  ]],
   ['跨层信号与任务',[
     ['watchGroup("先锋", 0.3, 0.1, 0.5, 0.8, 90)','在 onMatchStarted 中设置。组名和缺弹线必填。其余依次为恢复线、战损比例、集结比例、集结半径。未配置采用示例数值，省略恢复线则为缺弹线的一半。比例 0–1，恢复线低于缺弹线。'],
     ['兵团统计','缺弹超过阈值只触发一次，降到恢复线后可再触发。战损按上次告警后阵亡人数除以阵亡加现员，调离不算战损。集结按进入兵团中心半径内的比例。解散即取消监听。'],

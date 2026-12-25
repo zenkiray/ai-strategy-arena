@@ -49,3 +49,23 @@ function onBaseThreatCleared() {
     else attack(ALL, MID, MID);
   }
 }
+function onCommandStalemate(e) {
+  if (time < 40 || gunners < 6) return;
+  const r = getStrategicReport(15);
+  if (r.enemyTowerNetDamage + r.enemyBaseNetDamage > 0) return;
+  const north = r.fronts.TOP;
+  const south = r.fronts.BOTTOM;
+  const lane = north.enemyPower < south.enemyPower ? TOP : BOTTOM;
+  const next = memory.lastWing === lane ? (lane === TOP ? BOTTOM : TOP) : lane;
+  memory.lastWing = next;
+  note("僵持换线 " + next);
+  priority(65, 8);
+  let left = floor(gunners / (enemyNearBase ? 3 : 2));
+  for (const u of myUnits) {
+    if (!left) break;
+    if (u.type !== GUNNER || u.returning) continue;
+    attack(u.id, next);
+    left--;
+  }
+  attack(SUPPLY, next, MID);
+}

@@ -28,6 +28,9 @@ const Guide=(()=>{
       '## Terrain','Rounded polygon vertices in order. Use terrain at runtime for precise positions.',
       ...game.map(seed).walls.map(({points},i)=>'- Obstacle '+(i+1)+'  '+points.map(p=>'('+Math.round(p.x)+','+Math.round(p.y)+')').join(' ')),
       '','## Independent examples','Do not concatenate these files.','```js',starter.code,'```','','```js',(large?'league(200);\n':'')+Tactics.groups,'```','',
+      '## Independent example · strategic reviews and changing lanes after a failed objective','',
+      'Subscribe to onCommandReview and use getStrategicReport to reassess forces, logistics and siege results. Plan ongoing recovery after losing all troops, provide an alternative for stalemates and change orders only when necessary.','',
+      '```js',(large?'league(200);\n':'')+Tactics.headquarters,'```','',
       '## Output','Verify every branch. '+limits+' Provide only executable strategy code and optional // comments in the file. No Markdown fences, pseudocode or explanation. If attachments are unavailable, return raw source only. Do not invent a link.',''].join('\n');
     return {name:base+'-api.en.md',text};
   }

@@ -35,6 +35,10 @@ function onGroupLossThresholdReached(e) {
 }
 function onTimerFired(e) {
   if (e.name === "Sortie") attack(ALL, BASE);
+  if (e.name === "Rebuild") {
+    if (gunners < unitLimit / 3) rebuild();
+    else cancel("Rebuild");
+  }
   if (e.name === "Check") {
     for (const u of group("Vanguard")) if (!u.ammo) resupply(u.id);
   }
@@ -46,4 +50,38 @@ function onUnitDeployed(e) {
 function onBaseThreatDetected() {
   priority(90, 4);
   defend("Reserve", ENEMY);
+}
+function rebuild() {
+  if (!deployReady || queue.length > 0) return;
+  deploy(gunners >= 8 && carriers < gunners / 10 ? SUPPLY : GUNNER, MID);
+}
+function onCommandArmyDepleted() {
+  note("Army lost, rebuild");
+  rebuild();
+}
+function onCommandReview() {
+  if (gunners < unitLimit / 3) {
+    every("Rebuild", 1);
+    rebuild();
+  }
+}
+function onCommandStalemate(e) {
+  if (time < 40 || gunners < 6) return;
+  const r = getStrategicReport(15);
+  if (r.enemyTowerNetDamage + r.enemyBaseNetDamage > 0) return;
+  const north = r.fronts.TOP;
+  const south = r.fronts.BOTTOM;
+  const lane = north.enemyPower < south.enemyPower ? TOP : BOTTOM;
+  const next = memory.lastWing === lane ? (lane === TOP ? BOTTOM : TOP) : lane;
+  memory.lastWing = next;
+  note("Break deadlock via  " + next);
+  priority(65, 8);
+  let left = floor(gunners / (enemyNearBase ? 3 : 2));
+  for (const u of myUnits) {
+    if (!left) break;
+    if (u.type !== GUNNER || u.returning) continue;
+    attack(u.id, next);
+    left--;
+  }
+  attack(SUPPLY, next, MID);
 }

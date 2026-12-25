@@ -2,6 +2,10 @@
 
 [English](#english)
 
+## 司令部模块
+
+[战况统计](src/strategic-intel.js)按阵营保留最近 61 个秒样本，只读取本方观测和本方累计计数。[司令部](src/command.js)维护阈值、冷却、优势状态和目标，产生 `onCommand…` 事件。[调度器](src/events.js)负责延时、预算和派发。需要响应这些消息的战术放入[策略模板](src/tactics.js)。调整阈值时同步运行[司令部测试](test/command.test.cjs)，两种语言的参数范围都从同一份配置生成。
+
 ## 事件新增流程
 
 1. 在 [机制手册](MECHANICS.md) 末尾的检查表里写清谁能观察、怎样触发、怎样恢复和什么情况会取消。检查战争迷雾，避免向另一方泄露隐蔽单位的实时状态。
@@ -28,8 +32,12 @@ node test/large-browser.mjs
 `main` 保存源文件和生成物。发布时将本次验证过的 `index.html` 复制到单独的 `gh-pages` 工作树根目录，保留 `.nojekyll`，正常提交和推送。首次使用后检查 Pages 构建状态并测试中英文链接。更换站点来源后浏览器存储会分开。
 
 <a id="english"></a>
+
 ## English
 
+### Command modules
+
+[Strategic intelligence](src/strategic-intel.js) retains 61 one-second samples per side from friendly counters and permitted observations. [Command](src/command.js) owns thresholds, cooldowns, advantage transitions and objectives. The [dispatcher](src/events.js) handles budgets and delivery. Keep responses in [strategy templates](src/tactics.js). Both guides use the same threshold definitions. Run [command tests](test/command.test.cjs) when changing the contract.
 ### Adding an event
 
 1. Use the [mechanics checklist](MECHANICS.en.md) to identify the observer, trigger, reset, delay, fields, cancellation and reproducible scenario. Respect fog of war.

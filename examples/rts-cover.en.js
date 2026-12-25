@@ -24,7 +24,7 @@ function onUnitPeekStarted(e) {
 function onTimerFired(e) {
   if (e.name !== "Push") return;
   memory.push = true;
-  phase("Focus towers");
+  phase("Focus the weakest tower");
   setCover(GUNNER, AUTO);
   setStance(GUNNER, ASSAULT);
   attack(ALL, BASE);
@@ -36,4 +36,24 @@ function onUnitDeployed(e) {
   if (memory.push) setStance(e.id, ASSAULT);
   else setCover(e.id, PREFER);
   attack(e.id, memory.push ? BASE : MID);
+}
+function onCommandStalemate(e) {
+  if (time < 40 || gunners < 6) return;
+  const r = getStrategicReport(15);
+  if (r.enemyTowerNetDamage + r.enemyBaseNetDamage > 0) return;
+  const north = r.fronts.TOP;
+  const south = r.fronts.BOTTOM;
+  const lane = north.enemyPower < south.enemyPower ? TOP : BOTTOM;
+  const next = memory.lastWing === lane ? (lane === TOP ? BOTTOM : TOP) : lane;
+  memory.lastWing = next;
+  note("Break deadlock via  " + next);
+  priority(65, 8);
+  let left = floor(gunners / (enemyNearBase ? 3 : 2));
+  for (const u of myUnits) {
+    if (!left) break;
+    if (u.type !== GUNNER || u.returning) continue;
+    attack(u.id, next);
+    left--;
+  }
+  attack(SUPPLY, next, MID);
 }

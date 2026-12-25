@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front | Game mechanics
 
-Strategy API v3 · 48 system events plus custom signals.
+Strategy API v3 · 63 system events plus custom signals.
 
 [Strategy API](STRATEGY.en.md) · [中文](MECHANICS.md)
 
@@ -68,7 +68,15 @@ Strategy API v3 · 48 system events plus custom signals.
 
 **Review**　A chain ID links direct signals and follow-ups. New observations and periodic timer firings start independent chains. Reports list subscribed calls and key actions, not every simulation tick.
 
-## 06  Event directory
+## 06  Command reviews
+
+**When to act**　Adaptive command reviews the battle every 5 seconds. Strategies can choose 3–10 seconds. They can still recruit after the last soldier dies, redirect a stalled wing or focus a tower whose repairs absorb fire.
+
+**What counts as progress**　A post changes hands, a tower falls or combined building HP drops by another 20 by default. After 30 seconds without progress the next review flags a stalemate. Persistent alerts normally repeat no sooner than 15 seconds later.
+
+**Who decides**　The strategy chooses its objectives and response. Each side sees only its own information, visible enemy troops and public buildings. A failed objective never ends the match. Inspect Command callbacks and their orders in the report.
+
+## 07  Event directory
 
 The delay starts at detection. Fields are in addition to the shared event envelope.
 
@@ -82,6 +90,26 @@ Shared fields　`kind, domain, time, deliveredAt, chainId, depth`
 | Phase change | `onMatchPhaseChanged` | 0.2 s | Your phase label changed. name is the new phase. | name |
 | Funds available | `onMatchFundsReached` | 0.2 s | First sample at or above the watchFunds threshold, then on upward crossings. | funds |
 | Match over | `onMatchEnded` | Immediate | Base destroyed. result is 1 for a win, 0 for a draw or −1 for a loss. Manual stops do not count. | result |
+
+### Command · Command (15)
+
+| Event | Handler | Delay | Trigger | Fields |
+|---|---|---|---|---|
+| Command review | `onCommandReview` | Immediate | Runs after each interval. window is the actual sampled duration available. | interval, window |
+| Stalemate | `onCommandStalemate` | 0.6 s | No post changed hands, tower fell or combined building HP reached a meaningful new low. | seconds |
+| Stalled front | `onCommandFrontStalled` | 0.6 s | Advance at most one quarter of the threshold, with minForce on both sides in this lane. | lane, allies, enemies, progress |
+| Breakthrough | `onCommandBreakthrough` | 0.6 s | The friendly front advanced by at least advance, with minForce allies now present. | lane, allies, enemies, progress |
+| Advantage gained | `onCommandAdvantageGained` | 0.6 s | Power ratio reaches advantage against at least minForce visible enemies. | ratio |
+| Advantage lost | `onCommandAdvantageLost` | 0.6 s | After a lead, power ratio falls to 1 or below with enough enemies visible. Lost contact alone does not count. | ratio |
+| Army depleted | `onCommandArmyDepleted` | 0.6 s | No living friendly soldiers. queued counts trainees. Canceled if troops arrive before delivery. | funds, queued |
+| Idle funds | `onCommandFundsIdle` | 0.6 s | Enough credits and capacity but no new order for idleSeconds. | funds, seconds |
+| High attrition | `onCommandAttritionHigh` | 0.6 s | Losses divided by initial strength plus arrivals in this window reach attrition. | ratio, casualties, window |
+| Supply crisis | `onCommandSupplyCrisis` | 0.6 s | The fraction of low-ammo gunners reaches supply. | ratio |
+| Ineffective siege | `onCommandSiegeIneffective` | 0.6 s | Damage reaches the threshold or a siege lasts at least half the window, yet net HP loss falls short. | dealt, net, window |
+| Repair pressure | `onCommandRepairPressure` | 0.6 s | Building damage reaches damage and estimated recovery covers at least repairRatio of that damage. | dealt, net, window, estimatedRepairs |
+| Weak defense | `onCommandDefenseWeak` | 0.6 s | At least minForce visible enemies in the lane within 360 horizontal units of home. Enemy lane power exceeds allied power times advantage. | lane, allies, enemies |
+| Local opportunity | `onCommandOpportunity` | 0.6 s | At least minForce allies with a lane ratio at or above advantage. No inferred safety without visible enemy firepower. | lane, allies, enemies, ratio |
+| Missed objective | `onCommandStrategyFailed` | 0.6 s | The goal never reached target by its deadline. actual is the value at expiry. Replacing or canceling a goal invalidates pending notices. | name, metric, lane, target, actual |
 
 ### Soldiers · Unit (15)
 
