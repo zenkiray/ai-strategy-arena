@@ -54,7 +54,7 @@ function train() {
 }
 function onTimerFired() { train(); }
 function onFactoryCompleted(e) {
-  if (e.type !== ENGINEER) attack(e.id, enemyNearBase ? ENEMY : BASE);
+  if (e.type !== ENGINEER && e.type !== SCOUT) attack(e.id, enemyNearBase ? ENEMY : BASE);
   train();
 }
 function onCommandReview() {

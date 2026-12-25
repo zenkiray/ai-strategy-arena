@@ -148,12 +148,12 @@ const Paint = (() => {
       c.restore();
     }
     const stance={BALANCED:'均衡',CAUTIOUS:'谨慎',ASSAULT:'强攻',MANUAL:'手动'};
-    if(unit.type==='BASE')return {side:unit.i,title:'基地',hp:unit.hp+'/'+unit.maxHp,
+    if(unit.type==='BASE')return {side:unit.i,title:'基地',hp:unit.hp==null?'?':unit.hp+'/'+unit.maxHp,
       details:'可直接攻击 · 机枪塔 '+frame.forts.filter(v=>v.i===unit.i).length+'/'+BattleOps.construction.rules.maxTowers,
       range:'绿圈补弹 · 黄圈之间可布塔'};
     if(unit.type==='FACTORY')return {side:unit.i,title:'兵工厂 #'+unit.id,hp:unit.hp+'/'+unit.maxHp,
       details:unit.online?'已投产':('施工进度 '+Math.floor(unit.progress*100)+'% · 工兵 '+unit.workers),
-      range:'投产数量 '+frame.players[unit.i].activeFactories+'/3'};
+      range:'投产数量 '+frame.factories.filter(f=>f.i===unit.i&&f.online).length+'/3'};
     if(unit.type==='FORT')return {side:unit.i,title:'机枪塔 #'+unit.id,hp:unit.hp+'/'+unit.maxHp,
       details:unit.reloadLeft?'装弹中 · 剩余 '+(unit.reloadLeft/RTS.hz).toFixed(1)+' 秒':'弹量 '+unit.ammo+'/'+spec.ammo+' · 打空后自动装弹 '+spec.reloadTicks/RTS.hz+' 秒',
       range:'射程 '+spec.range+' · 每发 '+spec.damage+' · '+spec.burst+' 连射'};
@@ -164,8 +164,8 @@ const Paint = (() => {
       '\n当前　'+UnitAI.states[unit.action]+(why?' · '+why:'')+
       '\n来源　'+origin(order)+(order?.note?'\n标注　'+order.note:'')+'\n':'';
     const supply=unit.type==='SUPPLY';
-    const weapon=supply||unit.type==='ENGINEER'?'手枪 · 单发':'机枪 · '+spec.burst+' 连射';
-    const ammo=intel?' · 弹药 '+unit.ammo+'/'+spec.ammo+(supply?'\n携行机枪弹 '+unit.cargo+'/'+spec.cargo+' · 补给距离 48':''):'';
+    const weapon=unit.type!=='GUNNER'?'手枪 · 单发':'机枪 · '+spec.burst+' 连射';
+    const ammo=unit.ammo!=null?' · 弹药 '+unit.ammo+'/'+spec.ammo+(supply?'\n携行机枪弹 '+unit.cargo+'/'+spec.cargo+' · 补给距离 48':''):'';
     return {side:unit.i,title:(unit.type==='SUPPLY'?'补给兵':unit.type==='GUNNER'?'机枪兵':spec.name||'基地')+' #'+unit.id,hp:unit.hp+'/'+unit.maxHp,
       details:behavior+weapon+ammo+(unit.type==='ENGINEER'?'\n重建距离 64 · 单人 30 秒':''),range:'射程 '+spec.range+' · 每发 '+spec.damage+' · 间隔 '+Number(spec.reload.toFixed(2))+' 秒'};
   }
@@ -288,7 +288,7 @@ const Paint = (() => {
     }
     if(mg) {tracer(e,dt,tick,gun);return;}
     // Pistols usually show just the muzzle flash and impact.
-    if((e.type==='SUPPLY'||e.type==='ENGINEER')&&rnd(e.id*8192+tick)>=.1)return;
+    if((e.type==='SUPPLY'||e.type==='ENGINEER'||e.type==='SCOUT')&&rnd(e.id*8192+tick)>=.1)return;
     if(high) {
       const shadow=point(start,end,u);
       puff(shadow.x,shadow.y+3,7,'#030811',.85);
@@ -403,6 +403,19 @@ const Paint = (() => {
     c.restore();
   }
 
+  // Cached per observation, independent of the camera and replay direction.
+  const sweepPaths=new WeakMap();
+  function sweep(p,r){
+    if(sweepPaths.has(p))return sweepPaths.get(p);
+    const path=new Path2D();
+    for(let j=0;j<48;j++){
+      const dir={x:Math.cos(j*tau/48),y:Math.sin(j*tau/48)};
+      const edge=Geo.ray(map,p,dir);
+      const d=Math.min(r,Math.hypot(edge.x-p.x,edge.y-p.y));
+      path.lineTo(p.x+dir.x*d,p.y+dir.y*d);
+    }
+    path.closePath();sweepPaths.set(p,path);return path;
+  }
   function rts(frames,n,t,preview,rule,ending=0,view) {
     clear();
     const f=view||frames[n];
@@ -414,19 +427,29 @@ const Paint = (() => {
       c.globalCompositeOperation='destination-out';
       c.beginPath();
       for(const u of [...f.units,...f.forts,...f.bases])if(u.i===f.perspective){
+        if(u.type==='SCOUT'){c.fill(sweep(u,u.spec.vision));continue;}
         const r=u.spec.vision;c.moveTo(u.x+r,u.y);c.arc(u.x,u.y,r,0,tau);
       }
-      c.fill();c.restore();
+      c.fill();
+      const trail=f.players[f.perspective].trail;
+      for(const batch of trail)for(const p of batch)if(p.until>f.tick)c.fill(sweep(p,Recon.radius));
+      c.restore();
+      c.save();c.fillStyle=colors[f.perspective];
+      for(const batch of trail)for(const p of batch)if(p.until>f.tick){
+        c.globalAlpha=.16+.55*(p.until-f.tick)/Recon.duration;
+        c.fillRect(p.x-1.6,p.y-1.6,3.2,3.2);
+      }
+      c.restore();
     }
     f.posts.forEach((p,j)=>post(p,j,t,rule));
     const tail=Math.min(30,Math.floor(ending*RTS.hz/1000));
     const recoil=new Map(),labels=new Map();
     for(let j=n;j>=Math.max(0,n-8);j--) for(const e of frames[j].events) {
       if (e.kind!=='shot' || recoil.has(e.id)) continue;
-      const period=e.type==='SUPPLY'||e.type==='ENGINEER'?4:2;
+      const period=e.type==='SUPPLY'||e.type==='ENGINEER'||e.type==='SCOUT'?4:2;
       recoil.set(e.id,clamp(1-(n-j+tail)/period)**2);
     }
-    for(const p of f.bases) if(visible(p,100)) { if(p.hp)Units.base(c,p);else ruins(p); }
+    for(const p of f.bases) if(visible(p,100)) { if(p.hp!==0)Units.base(c,p);else ruins(p); }
     for(const site of f.sites||[])if(visible(site,36)){
       const {x,y,progress,i,workers}=site;
       c.save();c.setLineDash([5,4]);ring(x,y,20,colors[i]+'99',2);c.setLineDash([]);
@@ -443,8 +466,7 @@ const Paint = (() => {
     for(const p of f.units) if(visible(p,24)) Units.draw(c,p,zoom,recoil.get(p.id)||0);
     let budget=zoom>=1.7?620:360;
     for(let j=n;j>=Math.max(0,n-30);j--) for(const e of frames[j].events) {
-      if(f.perspective!=null && e.i!==f.perspective && e.type!=='BASE' && !f.detected.has(e.id) &&
-        !(e.kind==='impact'&&e.hits.some(h=>f.detected.has(h.id))))continue;
+      if(f.perspective!=null&&e.i!==f.perspective&&!e.spotted)continue;
       const dt=n-j+tail, spec=weaponSpec(e.type),p=e.point;
       if(e.kind==='build'&&(f.perspective==null||f.perspective===e.i)&&dt<6&&visible(p,70)){
         const q=point(p,e.end,dt/6);
@@ -536,10 +558,10 @@ const Paint = (() => {
     for(const u of frame.units){
       if(!u.group||frame.perspective!=null&&u.i!==frame.perspective)continue;
       const key=u.i+':'+u.group;
-      if(!squads.has(key))squads.set(key,{key,name:u.group,i:u.i,list:[],tasks:new Map(),x:0,y:0,low:0,supply:0,engineers:0});
+      if(!squads.has(key))squads.set(key,{key,name:u.group,i:u.i,list:[],tasks:new Map(),x:0,y:0,low:0,supply:0,engineers:0,scouts:0});
       const s=squads.get(key);
       s.x+=u.x;s.y+=u.y;s.list.push(u);
-      if(u.type==='SUPPLY')s.supply++;else if(u.type==='ENGINEER')s.engineers++;else if(u.ammo<=24)s.low++;
+      if(u.type==='SUPPLY')s.supply++;else if(u.type==='ENGINEER')s.engineers++;else if(u.type==='SCOUT')s.scouts++;else if(u.ammo<=24)s.low++;
       const n=(s.tasks.get(u.task)||0)+1;s.tasks.set(u.task,n);
       if(n>(s.max||0)){s.max=n;s.lead=u;}
     }
@@ -617,7 +639,7 @@ const Paint = (() => {
       for(const u of g.list)ring(u.x,u.y,8+2/scale,colors[g.i]+'a8',1/scale);
       return {x:tag?.x??ox+g.anchor.x*scale,y:tag?.y??oy+g.anchor.y*scale,side:g.i,
         title:g.name+' · 兵团',hp:g.list.length+' 人',
-        details:'任务　'+taskSummary(g)+'\n机枪兵 '+(g.list.length-g.supply-g.engineers)+' · 缺弹 '+g.low+' · 补给兵 '+g.supply+' · 工兵 '+g.engineers+
+        details:'任务　'+taskSummary(g)+'\n机枪兵 '+(g.list.length-g.supply-g.engineers-g.scouts)+' · 缺弹 '+g.low+' · 补给兵 '+g.supply+' · 工兵 '+g.engineers+' · 侦察兵 '+g.scouts+
           (g.max*2>g.list.length?'\n主任务来源　'+origin(g.lead.decision):'\n当前有多项任务'),
         range:g.lead.decision?.note||'点选单兵可查看独立指令'};
     }

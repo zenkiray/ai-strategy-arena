@@ -40,6 +40,7 @@ const StrategicIntel=(()=>{
       funds:env.funds,deployReady:env.deployReady,posts:env.posts,owners:env.objectives.map(o=>o.owner).join(','),
       baseHP:env.baseHP,ownTowerHP:sumHP(env.myTowers),ownTowers:env.myTowers.length,
       enemyBaseHP:env.enemyBaseHP,enemyTowerHP:towerHP,enemyTowers:env.enemyTowers.length,
+      confirmedTowers:env.confirmedTowers,towerDamage:stats.towerDamage||0,baseDamage:stats.baseDamage||0,
       economicUtilization:ratio(stats.spent,available)??0,supplyPressure:env.gunners?env.lowAmmo/env.gunners:0,
       casualties:stats.initial+stats.built-env.units,reinforcements:stats.built,
       damageDealt:stats.damageDealt,damageReceived:stats.damageReceived,structureDamage:stats.structureDamage,
@@ -62,10 +63,12 @@ const StrategicIntel=(()=>{
     record(env,stats,metrics,config,positions=field.fronts(env)){
       const current=capture(env,stats,metrics,positions),last=this.latest;
       current.siegeSeconds=(last?.siegeSeconds||0)+(last&&current.besieging?1:0);
-      const integrity=current.baseHP+current.ownTowerHP+current.enemyBaseHP+current.enemyTowerHP;
+      const observed=current.confirmedTowers!=null;
+      const integrity=current.baseHP+current.ownTowerHP+(observed?
+        current.enemyRebuiltHP-current.towerDamage-current.baseDamage:current.enemyBaseHP+current.enemyTowerHP);
       // Repeated damage to a single position only counts after a new low or a tower change.
       if(!last||last.owners!==current.owners||last.ownTowers!==current.ownTowers||
-         last.enemyTowers!==current.enemyTowers||this.low-integrity>=config.damage){
+         (observed?last.confirmedTowers!==current.confirmedTowers:last.enemyTowers!==current.enemyTowers)||this.low-integrity>=config.damage){
         this.low=integrity;this.lastProgress=env.time;
       }
       const idle=current.deployReady&&current.funds>=config.idleFunds;
@@ -85,7 +88,8 @@ const StrategicIntel=(()=>{
         fronts[lane]={...row,progress:advance(before.allyX,row.allyX,now.side),
           forceRatio:ratio(row.allyPower,row.enemyPower)};
       }
-      const enemyTowerNetDamage=prev.enemyTowerHP-now.enemyTowerHP,enemyBaseNetDamage=prev.enemyBaseHP-now.enemyBaseHP;
+      const enemyTowerNetDamage=now.confirmedTowers!=null?diff('towerDamage')-diff('enemyRebuiltHP'):prev.enemyTowerHP-now.enemyTowerHP;
+      const enemyBaseNetDamage=now.confirmedTowers!=null?diff('baseDamage'):prev.enemyBaseHP-now.enemyBaseHP;
       const report={
         time:now.time,window:diff('time'),stalemateSeconds:now.time-this.lastProgress,
         economicUtilization:now.economicUtilization,funds:now.funds,idleFunds:this.idle?now.funds:0,

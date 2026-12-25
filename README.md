@@ -17,7 +17,7 @@ AI 弈场让两份策略脚本在同一套规则下对战。首款游戏 **指�
 3. 点「开始对战」。滚轮缩放，拖动平移，空格暂停，M 静音。悬停或点击士兵查看当前任务和指令来源。选择「决策标注」可查看兵团和单兵动作。
 4. 摧毁敌方基地即可获胜。可以绕开机枪塔直攻基地，也可先压制塔火。A、B、C 提供收入和攻城加成。不限时，主动结束视为未决。赛后可回放，或导出 HTML 战报和 JSON 明细。
 
-两份脚本都在当前浏览器运行。不同玩家各自保存策略和战报，网站不提供联机房间或云端同步。换浏览器或从本地文件迁往网站时，请先导出策略库备份。策略 API v5 使用独立的本地策略库。旧库保留在原浏览器中。编写新策略时用 `unitLimit` 读取人数上限，使用 `rebuild` 重建机枪塔。
+两份脚本都在当前浏览器运行。不同玩家各自保存策略和战报，网站不提供联机房间或云端同步。换浏览器或从本地文件迁往网站时，请先导出策略库备份。策略 API v6 沿用 v5 本地策略库。敌塔和兵工厂现在需要侦察，旧脚本须先检查目标是否可见。编写新策略时用 `unitLimit` 读取人数上限，使用 `rebuild` 重建机枪塔。
 
 ### 司令部应变
 
@@ -26,6 +26,8 @@ AI 弈场让两份策略脚本在同一套规则下对战。首款游戏 **指�
 [分组作战](examples/rts-groups.js)每秒读取 `getCommandState()`，根据受击时间、弹药和基地安全情况决定是否派援兵。`assistGroup("Reserve", "Vanguard", 18, 10)` 最多派出 10 名机枪兵，持续 18 秒。`cancelAssist("Reserve")` 可提前撤回。司令部示例还用 `idleHomeSeconds` 识别长期留守的可用兵力。触发条件、派兵比例和冷却时间都由策略决定。
 
 控制周期与阈值用 `watchCommand`，读取趋势用 `getStrategicReport`，设定目标用 `setCommandGoal`。在「编程规则 → 事件函数」中搜索 `onCommand` 查看 15 个回调。对局仍然只以摧毁基地判胜。
+
+**侦察兵** 默认每路 1 名，大规模局每路 2 名。独立探路，沿途留下半径 80、持续 10 秒的视野。侦察兵不占点，也不阻止敌人占点。使用「侦察迂回」示例体验区域情报与目标事件。
 
 两种界面语言共用同一份英文策略规范。函数、事件、参数键和枚举使用规定的英文拼写。兵团名、调令内容、信号、目标、阶段和备注可以用中文，例如 `createGroup("先锋营", 12, GUNNER, TOP)` 和 `attack("先锋营", TOP)`。
 
@@ -83,7 +85,9 @@ Click the version in the upper left to view the [changelog](CHANGELOG.md). JSON 
 3. Start the match. Scroll to zoom, drag to pan, press Space to pause and M to mute. Hover or pin a soldier to inspect its task and the order that caused it. **Orders** toggles tactical labels.
 4. Destroy the enemy base to win. Bypass the towers or suppress their fire first. Posts A, B and C boost income and base damage. There is no time limit. Stopping early leaves the match unresolved. Replay the battle or export HTML and JSON reports.
 
-Both scripts run in one browser. Each visitor has a separate local library. There are no online rooms or cloud sync. Export a backup before changing browsers or moving from a local file to the website. API v5 uses a separate local library and leaves earlier data untouched. Use `unitLimit` for the room size and `rebuild` for destroyed towers.
+Both scripts run in one browser. Each visitor has a separate local library. There are no online rooms or cloud sync. Export a backup before changing browsers or moving from a local file to the website. API v6 keeps the v5 local library. Check target visibility in existing scripts before accessing enemy towers or factories. Use `unitLimit` for the room size and `rebuild` for destroyed towers.
+
+**Scouts** operate independently by default, one per lane in standard matches and two per lane in large matches. They leave a 10-second vision trail with a radius of 80. Scouts can neither capture nor contest posts. Try [Scout and flank](examples/rts-recon.en.js) to see how sector reports and individual sightings guide the reserve.
 
 ### Adaptive command
 

@@ -33,6 +33,7 @@ function onUnitDied(e) {
   if (deployReady) deploy(e.type, MID);
 }
 function onUnitDeployed(e) {
+  if (e.type === SCOUT) return;
   if (memory.push) setStance(e.id, ASSAULT);
   else setCover(e.id, PREFER);
   attack(e.id, memory.push ? BASE : MID);

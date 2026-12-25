@@ -138,15 +138,16 @@
   }
   function paintHud() {
     const f=room.frames[room.pos],ready=room.phase==='ready';
+    const view=+$('perspective').value;
     const secs=ready?0:Math.floor(f.tick/game.engine.hz);
     setText($('clock'),clock(secs));
     for(const i of sides) {
       const p=f.players[i],meter=$('meter'+i);
-      setText($('score'+i),p.baseHP!=null ? String(p.baseHP) : pad(ready?0:p.score));
+      const unknown=view>=0&&view!==i&&!f.bases[i].spotted;
+      setText($('score'+i),unknown?'?':p.baseHP!=null ? String(p.baseHP) : pad(ready?0:p.score));
       const amount=ready && p.baseHP==null?100:Math.round(game.meter(p));
-      meter.style.width=amount+'%';meter.parentElement.title=game.metric+' '+amount+'%';
+      meter.style.width=(unknown?0:amount)+'%';meter.parentElement.title=game.metric+' '+(unknown?'?':amount+'%');
       if(game.detail){
-        const view=+$('perspective').value;
         const info=$('info'+i),visible=view<0||view===i;
         setText(info,visible?game.detail(p):'已发现 '+f.players[view].visible+' 个目标');
         const status=visible?game.factoryStatus(p):'';
@@ -154,6 +155,10 @@
         orderPanels.show(i,p.orders,visible,game.engine.hz);
       }
       const el=$('lines'+i),line=p.line || 1;
+      if(view>=0&&view!==i){
+        if(el.dataset.line!=='hidden'){el.dataset.line='hidden';el.textContent='?';}
+        continue;
+      }
       if(el.dataset.line===String(line))continue;
       el.dataset.line=line;
       const file=room.files[i],error=room.errors[i];
@@ -256,7 +261,7 @@
       if(alerts.length)notify(alerts.join(' / '));
     }
     paintHud();dirty=true;
-    ArenaSound.advance(frames,before-frames[0].tick,room.pos,room.view);
+    ArenaSound.advance(frames,before-frames[0].tick,room.pos,room.view,+$('perspective').value);
     if(replay?f.tick>=room.report.ticks:s.done){
       if(!replay){room.finalFrame=f;room.report=room.stats.finish();room.stats=null;}
       if(f.bases.some(b=>!b.hp))room.ending=1;
@@ -609,8 +614,10 @@
     const i=+$('perspective').value;
     if(!game.camera||i<0)return frame;
     const seen=u=>u.i===i||u.spotted;
-    const units=frame.units.filter(seen),forts=frame.forts.filter(seen);
-    return {...frame,units,forts,sites:frame.sites.filter(site=>site.i===i),perspective:i,detected:new Set([...units,...forts,...frame.factories,...frame.bases].map(u=>u.id))};
+    const units=frame.units.filter(seen),forts=frame.forts.filter(seen),factories=frame.factories.filter(seen);
+    const bases=frame.bases.map(b=>seen(b)?b:{...b,hp:null});
+    return {...frame,units,forts,factories,bases,sites:frame.sites.filter(site=>site.i===i),perspective:i,
+      detected:new Set([...units,...forts,...factories,...bases.filter(seen)].map(u=>u.id))};
   }
   $('showActions').onclick=()=>{
     pinned=null;pointer=null;const b=$('showActions');b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));dirty=true;

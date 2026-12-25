@@ -29,6 +29,7 @@ function onTimerFired(e) {
   }
 }
 function onUnitDeployed(e) {
+  if (e.type === SCOUT) return;
   joinGroup(e.lane === TOP ? "North" : e.lane === MID ? "Center" : "South", e.id);
   if (memory.push && e.type === GUNNER) setStance(e.id, ASSAULT);
   if (e.type === ENGINEER) rebuild(e.id, AUTO);

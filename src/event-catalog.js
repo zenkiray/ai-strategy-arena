@@ -1,7 +1,7 @@
 // Public strategy contract. Only names assembled here may cross into the interpreter.
 // Each domain declares its default latency in decision rounds and its common payload.
 const EventCatalog=(()=>{
-  const version=5,hz=30,period=6;
+  const version=6,hz=30,period=6;
   const common={kind:'string',domain:'string',time:'number',deliveredAt:'number',chainId:'number',depth:'number'};
   const id={id:'number'},xy={x:'number',y:'number'},damage={count:'number',damage:'number'};
   const unit={...id,type:'string',group:'string'},building={...id,ally:'boolean'};
@@ -93,7 +93,7 @@ const EventCatalog=(()=>{
   define('Base','Bases',3,building,[
     ['ThreatDetected','Base alert','First visible enemy within 300 of home.'],
     ['ThreatCleared','All clear','No visible enemies remain within 300 of home.'],
-    ['Exposed','Last tower lost','Either side lost its last tower. Bases are always vulnerable.'],
+    ['Exposed','Last tower lost','Your side lost its last tower. Bases are always vulnerable.'],
     ['Damaged','Base hit','Total hits on your base this round.',damage],
     ['HealthLow','Critical base HP','Your base reached 30% HP or less.']
   ]);
@@ -105,7 +105,17 @@ const EventCatalog=(()=>{
     ['RebuildStarted','Construction started','Your side paid once. workers counts the engineers on site.',{...xy,workers:'number'}],
     ['RebuildPaused','Construction paused','No friendly workers remain active. progress is retained (0–1).',{...xy,progress:'number'}],
     ['RebuildResumed','Construction resumed','Friendly workers returned to a paid site.',{...xy,workers:'number',progress:'number'}],
-    ['Rebuilt','Tower rebuilt','A tower on either side has returned with its original ID, full HP and a full magazine. x,y mark its new position.',xy]
+    ['Rebuilt','Tower rebuilt','A friendly or observed enemy tower has returned with its original ID, full HP and a full magazine. x,y mark its new position.',xy]
+  ]);
+  const recon={lane:'string',count:'number',ids:'number[]',structureIds:'number[]',ammo:'number',
+    maxAmmo:'number',lowAmmo:'number',scouts:'number',trailUntil:'number',observedAt:'number'};
+  define('Recon','Reconnaissance',3,{},[
+    ['Updated','Sector report','Scout presence, tracked IDs, low-ammo count or trail coverage changed. At most one report per lane per round.',recon],
+    ['StructureFound','Structure sighted','A scout or trail gained sight of a building.',{...id,...xy,type:'string',hp:'number'}],
+    ['ClusterFormed','Troops concentrated','At least five troops tracked in one lane, on upward crossing.',recon],
+    ['AmmoLow','Low ammunition','A tracked soldier or tower first seen at or below 25% ammunition or crossing that threshold.',{...id,...xy,type:'string',ammo:'number',maxAmmo:'number'}],
+    ['TrailExpired','Trail expired','Last trail sample originating in this lane expired. Other sensors can remain.',recon],
+    ['ScoutLost','Scout down','A friendly scout was killed.',{...id,...xy}]
   ]);
   define('Enemy','Contacts',4,{...id,...xy,type:'string'},[
     ['Spotted','Enemy sighted','First sighting or first sighting after intel expired.'],

@@ -2,16 +2,16 @@
 const UnitAI=(()=>{
   const stateLabels=()=>({MARCH:'执行调动',CAPTURE:'争夺据点',GUARD:'据点布防',ENGAGE:'机枪压制',COVER:'移向掩体',HIDDEN:'隐蔽避火',PEEK:'探身射击',
     FLANK:'寻找射界',SIEGE:'攻击基地',BREACH:'拆除机枪塔',DIRECT:'直接指挥',AMBUSH:'隐蔽待命',ESCORT:'随队补给',
-    DELIVER:'前送弹药',REFILL:'接取弹药',RETURN:'回撤取弹',LOAD:'基地装填',PISTOL:'手枪自卫',REBUILD:'重建机枪塔',APPROACH:'前往塔址',WAIT_FUNDS:'等待重建资金',STANDBY:'驻守待建',CONSTRUCT:'施工中',DISMANTLE:'拆除兵工厂',APPROACH_SITE:'前往工地',INDUSTRY:'攻击兵工厂'});
+    DELIVER:'前送弹药',REFILL:'接取弹药',RETURN:'回撤取弹',LOAD:'基地装填',PISTOL:'手枪自卫',REBUILD:'重建机枪塔',APPROACH:'前往塔址',WAIT_FUNDS:'等待重建资金',STANDBY:'驻守待建',CONSTRUCT:'施工中',DISMANTLE:'拆除兵工厂',APPROACH_SITE:'前往工地',INDUSTRY:'攻击兵工厂',SCANNING:'自主侦察',EVADE:'隐蔽撤离'});
   const states=stateLabels();
   const actions=Object.keys(states),stances=['BALANCED','ASSAULT','CAUTIOUS','MANUAL'];
-  const taskLabels=()=>['待命','进攻 A','进攻 B','进攻 C','攻击基地','追击敌军','防守 A','防守 B','防守 C','守卫基地','拦截敌军','集结','撤退','移动','定点攻击','原地守卫','跟随','撤退','补给','重建','强制回基地','协防','建造兵工厂','拆除兵工厂','增建机枪塔'];
+  const taskLabels=()=>['待命','进攻 A','进攻 B','进攻 C','攻击基地','追击敌军','防守 A','防守 B','防守 C','守卫基地','拦截敌军','集结','撤退','移动','定点攻击','原地守卫','跟随','撤退','补给','重建','强制回基地','协防','建造兵工厂','拆除兵工厂','增建机枪塔','自主侦察'];
   const tasks=taskLabels();
   function refreshLanguage(){
     Object.assign(states,stateLabels());
     tasks.splice(0,tasks.length,...taskLabels());
   }
-  const verbs=['advance','retreat','moveTo','attackUnit','holdPosition','follow','retreatUnit','resupply','rebuild','returnToBase','assistGroup','buildFactory','demolishFactory','buildTower'];
+  const verbs=['advance','retreat','moveTo','attackUnit','holdPosition','follow','retreatUnit','resupply','rebuild','returnToBase','assistGroup','buildFactory','demolishFactory','buildTower','autoScout'];
   const sq=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
   const sign=u=>u.i?-1:1;
   const automatic=u=>u.stance!=='MANUAL'&&(u.ai.support||['attack','defend','advance'].includes(u.order.name));
@@ -58,12 +58,12 @@ const UnitAI=(()=>{
     return false;
   }
   function picture(s,i){
-    const own=s.armies[i],guns=[],pack=[],engineers=[],seen=s.armies[1-i].filter(v=>s.intel[i].has(v.id));
-    for(const f of s.forts)if(f.i!==i)seen.push(f);
-    for(const f of s.factories)if(f.i!==i)seen.push(f);
-    for(const u of own)(u.type==='SUPPLY'?pack:u.type==='ENGINEER'?engineers:guns).push(u);
+    const own=s.armies[i],guns=[],pack=[],engineers=[],scouts=[],seen=s.armies[1-i].filter(v=>s.intel[i].has(v.id));
+    for(const f of s.forts)if(f.i!==i&&s.intel[i].has(f.id))seen.push(f);
+    for(const f of s.factories)if(f.i!==i&&s.intel[i].has(f.id))seen.push(f);
+    for(const u of own)(u.type==='SUPPLY'?pack:u.type==='ENGINEER'?engineers:u.type==='SCOUT'?scouts:guns).push(u);
     const reserved=own.filter(u=>u.ai.hide).map(u=>u.ai.hide);
-    return {guns,pack,engineers,seen,reserved,visible:new Map(seen.map(v=>[v.id,v])),claimed:new Map(),served:new Map(),base:s.bases[1-i]};
+    return {guns,pack,engineers,scouts,seen,reserved,visible:new Map(seen.map(v=>[v.id,v])),claimed:new Map(),served:new Map(),base:s.bases[1-i]};
   }
   function choose(s,u,g){
     const a=u.spec;
@@ -93,7 +93,7 @@ const UnitAI=(()=>{
   // Cover and its firing position must both be walkable. Test each ray
   // against actual terrain, using only the observer's known threat position.
   function findCover(map,u,v,radius,side,reserved=[]){
-    const range=u.spec?.range??u.range,pack=u.type==='SUPPLY';
+    const range=u.spec?.range??u.range,pack=u.type==='SUPPLY'||u.type==='SCOUT';
     let best=Infinity,result=null;
     for(const p of Geo.coverPoints(map)){
       const dist=sq(u,p);
@@ -347,13 +347,63 @@ const UnitAI=(()=>{
     if(ai.blocked&&!assault&&!u.formation&&reposition(s,u,ai.blocked)){u.action='FLANK';return;}
     u.action=u.fireMode==='HOLD'?'AMBUSH':station?(post.owner===u.i?'GUARD':'CAPTURE'):name==='defend'?'GUARD':'MARCH';
   }
+  // Pick a waypoint in local coordinates. Vary only near-equivalent choices,
+  // using a soldier's own stream so scripted random() and replay stay stable.
+  function patrol(s,u,g){
+    const ai=u.ai,dir=sign(u),forward=dir>0?u.x:1440-u.x;
+    const turn=ai.turn=(ai.turn||0)+1;
+    const seed=mix((ai.variation?.key??ai.serial)^Math.imul(turn,0x9e3779b1));
+    const lane=s.posts.find(p=>p.lane===u.lane);
+    const view=s.players[u.i].observer;
+    let best=Infinity,goal;
+    for(let j=0;j<9;j++){
+      const k=mix(seed+j),y=88+(k%635);
+      const x=forward<980?Math.min(1180,forward+185+((k>>>12)%170)):820+((k>>>12)%460);
+      const p=Geo.resolve(s.map,{x:dir>0?x:1440-x,y});
+      let cost=Math.abs(y-(forward<590?lane.y:u.y))*.45+(k>>>24)*.36;
+      if(view.expires(p))cost+=170;
+      for(const v of g.scouts)if(v!==u&&v.ai.patrol&&sq(v.ai.patrol,p)<115**2)cost+=130;
+      for(const v of g.seen)if(v.ammo&&sq(v,p)<(v.spec.range+28)**2)cost+=180;
+      if(cost<best){best=cost;goal=p;}
+    }
+    return {...goal,until:s.tick+240};
+  }
+  function scout(s,u,g){
+    const ai=u.ai;
+    if(ai.home||!u.ammo||ai.request){ai.patrol=null;return depot(s,u);}
+    if(u.order.name!=='autoScout'){
+      u.action=u.preferred?'PISTOL':'DIRECT';
+      return;
+    }
+    let danger=null,nearest=Infinity;
+    for(const v of g.seen){
+      const d=sq(v,u);
+      if(d<nearest&&v.ammo&&d<(v.spec.range+35)**2&&Geo.clear(s.map,u,v)){
+        nearest=d;danger=v;
+      }
+    }
+    if(danger&&(!ai.patrol?.escape||s.tick>=ai.patrol.until)){
+      const cover=u.coverMode!=='OFF'&&findCover(s.map,u,danger,115,u.i,g.reserved);
+      if(cover)g.reserved.push(cover);
+      const dy=mix(ai.serial+s.tick)&1?1:-1;
+      const p=cover||Geo.resolve(s.map,{x:u.x-sign(u)*95,y:u.y+(u.y<175?110:u.y>635?-110:dy*108)});
+      ai.patrol={...p,escape:true,until:s.tick+66};
+      u.waypoint=null;
+    }
+    if(!ai.patrol||s.tick>=ai.patrol.until||!ai.patrol.escape&&sq(u,ai.patrol)<22**2){
+      ai.patrol=patrol(s,u,g);
+      u.waypoint=null;
+    }
+    goto(u,ai.patrol.x,ai.patrol.y);
+    u.action=ai.patrol.escape?'EVADE':'SCANNING';
+  }
   function plan(s){
     for(const i of [0,1]){
       const g=picture(s,i);
       for(const u of s.armies[i]){
         const ai=u.ai,mission=ai.support?'assistGroup|'+ai.support.target:u.order.name+'|'+u.order.args.join('|');
         if(ai.mission!==mission){
-          ai.mission=mission;ai.hide=null;ai.retry=0;ai.flank=null;u.waypoint=null;
+          ai.mission=mission;ai.patrol=null;ai.hide=null;ai.retry=0;ai.flank=null;u.waypoint=null;
         }
         // A 12-second stride cycle averages to the nominal speed. It changes
         // smoothly across decisions and never alters manual movement.
@@ -362,8 +412,9 @@ const UnitAI=(()=>{
           ai.stride=automatic(u)&&!ai.home?1+.025*(Math.abs(cycle-30)/15-1):1;
         }
         u.task=task(ai.request||(ai.support?{name:'assistGroup'}:u.order));ai.blocked=null;
-        u.preferred=u.focus||ai.home||ai.request?null:choose(s,u,g);
+        u.preferred=u.focus||ai.home||ai.request||u.order.name==='autoScout'&&!(u.alertUntil>s.tick)?null:choose(s,u,g);
       }
+      for(const u of g.scouts)scout(s,u,g);
       for(const u of g.engineers)engineer(s,u);
       for(const u of g.pack)dispatch(s,u,g);
       for(const u of g.guns)gunner(s,u,g);
@@ -379,7 +430,7 @@ const UnitAI=(()=>{
         u.ai.loading=atBase(s,u)?(u.ai.loading||0)+1:0;
         if(u.ai.loading>=45){
           if(u.type==='SUPPLY'){m.depotLoads++;m.pistolLoads+=u.spec.ammo-u.ammo;}
-          else if(u.type==='ENGINEER')m.pistolLoads+=u.spec.ammo-u.ammo;
+          else if(u.type==='ENGINEER'||u.type==='SCOUT')m.pistolLoads+=u.spec.ammo-u.ammo;
           else m.gunnerLoads++;
           u.ammo=u.spec.ammo;u.cargo=u.spec.cargo||0;
           finishSupply(u);

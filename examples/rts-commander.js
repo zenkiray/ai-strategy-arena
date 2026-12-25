@@ -19,5 +19,6 @@ function onUnitDied(e) {
   if (deployReady) deploy(e.type, MID);
 }
 function onUnitDeployed(e) {
+  if (e.type === SCOUT) return;
   attack(e.id, posts >= 2 ? BASE : MID);
 }

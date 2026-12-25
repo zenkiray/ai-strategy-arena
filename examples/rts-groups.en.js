@@ -68,6 +68,7 @@ function onTimerFired(e) {
   }
 }
 function onUnitDeployed(e) {
+  if (e.type === SCOUT) return;
   if (e.type === SUPPLY) joinGroup("Supply team", e.id);
   attack(e.id, TOP);
 }

@@ -55,6 +55,7 @@ function onUnitDied(e) {
   if (deployReady) deploy(e.type, MID);
 }
 function onUnitDeployed(e) {
+  if (e.type === SCOUT) return;
   if (group("Reserve").length < 18) joinGroup("Reserve", e.id);
   attack(e.id, memory.push ? BASE : MID);
 }

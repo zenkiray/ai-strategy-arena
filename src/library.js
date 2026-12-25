@@ -1,8 +1,8 @@
 // Persist source text and selections only. All imports pass the same compiler
 // as new uploads. IDs stay stable when strategies are renamed or reordered.
 const StrategyLibrary=(()=>{
-  const catalog=typeof EventCatalog==='undefined'?require('./event-catalog.js'):EventCatalog;
-  const key='ai-strategy-arena.rts.library.events.v'+catalog.version;
+  // The stored text format is independent of the match API version.
+  const key='ai-strategy-arena.rts.library.events.v5';
   const defaults=['VECTOR','EMBER'];
   function validateTeams(names){
     if(!Array.isArray(names)||names.length!==2||names.some(n=>typeof n!=='string'||!n.trim()||n.length>12||/[\x00-\x1f]/.test(n)))

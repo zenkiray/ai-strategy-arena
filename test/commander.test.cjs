@@ -41,14 +41,14 @@ test('bounds, immutable snapshots, invalid hosts and runtime line numbers',()=>{
     assert.throws(()=>run(battle(src),1),e=>e.side===0&&e.line===1);
   assert.throws(()=>run(battle(idle,'if(tick>1)\nwhile(true){}'),7),e=>e.side===1&&e.line===2&&e.message.includes('120000'));
 });
-test('standard setup has 108 gunners, 12 couriers per side, fixed weapons, independent budgets',()=>{
+test('standard setup has 105 gunners, 12 couriers, 3 scouts per side, fixed weapons, independent budgets',()=>{
   const s=battle(Tactics.flank,Tactics.line);
   for(const i of [0,1]){
     const a=RTS.sense(s,i);
-    assert.deepEqual([a.gunners,a.carriers,a.capacity,a.funds,a.cargo],[108,12,0,120,1728]);
+    assert.deepEqual([a.gunners,a.carriers,a.scouts,a.capacity,a.funds,a.cargo],[105,12,3,0,99,1728]);
     assert.equal(s.bases[i].hp,3150);
   }
-  assert.deepEqual(Object.keys(BattleOps.book),['GUNNER','SUPPLY','ENGINEER']);
+  assert.deepEqual(Object.keys(BattleOps.book),['GUNNER','SUPPLY','SCOUT','ENGINEER']);
   assert(Object.isFrozen(BattleOps.book.GUNNER));
   assert.equal(battle('muster(SUPPLY,MID,108)').players[0].stats.initial,93);
   assert.throws(()=>battle('muster(GUNNER,MID,201)'),/上限/);
@@ -57,7 +57,7 @@ test('standard setup has 108 gunners, 12 couriers per side, fixed weapons, indep
   assert.throws(()=>BattleOps.compile('function onCommandRepairPressure(){}'));
   assert.throws(()=>run(battle('watchCommand({repairRatio:0.5})'),1));
   assert.throws(()=>battle('design("B",GUNNER,{damage:2})'),/自定义/);
-  for(const model of ['TANK','ARTILLERY','INFANTRY','FIELD_GUN','MGV','SCOUT','FORT']){
+  for(const model of ['TANK','ARTILLERY','INFANTRY','FIELD_GUN','MGV','FORT']){
     assert.throws(()=>battle('muster('+model+',MID,1)'));
     assert.throws(()=>battle('deploy('+model+',MID)'));
   }
@@ -152,7 +152,7 @@ test('cover prevents a handoff and blocks both direct-fire weapons',()=>{
 test('200 vs 200 roster, unique IDs, compact snapshots and symmetric deployment',()=>{
   const s=run(battle(Tactics.flank,Tactics.flank,729,200),36),f=RTS.frame(s);
   assert.equal(f.units.length,400);assert.equal(f.players[1].limit,200);
-  assert.equal(s.players[0].stats.initialCost,2300);
+  assert.equal(s.players[0].stats.initialCost,2342);
   assert.equal(new Set([...f.units,...f.bases,...f.forts].map(u=>u.id)).size,410);
   for(let i=0;i<200;i++)assert(Math.abs(f.units[i].x+f.units[i+200].x-1440)<.001);
 });
@@ -208,7 +208,7 @@ test('named groups obey source order and allow single-soldier overrides, indepen
   s.units[0].group='changed';assert.equal(frame.units[0].group,'先锋');
 });
 test('mixed roster by ID, group release, disbanding, replenishment and invalid targets',()=>{
-  const src='muster(GUNNER,MID,4);muster(SUPPLY,MID,1);if(!tick){const a=[myUnits[0].id,myUnits[0].id,myUnits[4].id,enemyTowers[0].id];setGroup("甲",a);a.pop();createGroup("乙",2);}'+
+  const src='muster(GUNNER,MID,4);muster(SUPPLY,MID,1);if(!tick){const a=[myUnits[0].id,myUnits[0].id,myUnits[4].id,enemyBase.id];setGroup("甲",a);a.pop();createGroup("乙",2);}'+
     'if(tick===6){leaveGroup(myUnits[0].id);joinGroup("丙",myUnits[4].id);disbandGroup("乙");}'+
     'if(tick>=12)createGroup("甲",2,GUNNER);';
   const s=run(battle(src),1),names=()=>s.units.filter(u=>!u.i).map(u=>u.group||'');
@@ -227,7 +227,7 @@ test('four symmetric towers defend a vulnerable base, and an empty magazine take
   assert.equal(f.ammo,120);assert.equal(s.bases[1].protected,false);
   Object.assign(s.units[0],{x:f.x-70,y:f.y-70});
   f.ammo=1;f.aim=5*Math.PI/4;RTS.step(s);
-  assert.equal(s.players[0].memory.t,4);assert.equal(s.players[0].memory.b,false);
+  assert.equal(s.players[0].memory.t,1);assert.equal(s.players[0].memory.b,false);
   assert.equal(f.ammo,0);assert.equal(f.reloadAt,s.tick+120);
   const saved=RTS.frame(s);const start=s.tick;
   for(let j=1;j<120;j++){
@@ -251,6 +251,7 @@ test('at maximum range a tower fires 15 eight-shot bursts and leaves a four-seco
   const s=RTS.create({seed:729,walls:[],clearance:12},[plan,plan],0,120);
   const f=s.forts[0],target=s.units[1];
   // Keep one stationary target alive for a complete magazine and reload.
+  target.spec={...target.spec,vision:240}; // Keep the test observer in visual contact during reload.
   Object.assign(target,{x:f.x+221,y:f.y,hp:5000,maxHp:5000});
   run(s,6);
   assert.equal(f.ammo,120);
@@ -388,7 +389,7 @@ test('neither bases nor standing towers accept repairs or incur costs',()=>{
     assert.equal(tower.hp,tower.maxHp-30);
     assert.equal(p.stats.spent,48);
   }
-  const {s,p,tower,place}=builders(1,'holdPosition(ENGINEER);rebuild(ENGINEER,enemyTowers[0].id);');
+  const {s,p,tower,place}=builders(1,'holdPosition(ENGINEER);rebuild(ENGINEER,10002);');
   place(tower);demolish(s,tower);run(s,60);
   assert.equal(p.metrics.rebuildCost,0);
 });
@@ -429,7 +430,7 @@ test('destroyed site ID, group rebuild order, pause, resume and completion event
   assert.equal(p.memory.resume,p.memory.paused);
   assert.equal(p.memory.id,tower.id);assert.equal(p.memory.cost,150);
   assert.equal(p.metrics.towersRebuilt,1);
-  assert.equal(s.players[1].stats.enemyRebuiltHP,1440);
+  assert.equal(s.players[1].stats.enemyRebuiltHP,0);
   const r=BattleReport.build({state:s,seed:729,frames:[opening,RTS.frame(s)]});
   const {economy,stats}=r.teams[0];
   assert.equal(economy.rebuilding,150);assert.equal(economy.reinforcements,24);
@@ -475,8 +476,10 @@ test('walls block placement at center, edge and corner, including automatic relo
   assert(Geo.fitsCircle(s.map,point,23));
 });
 test('cover blocks real tower and gunner fire in both directions and stops an active burst',()=>{
-  const plans=[fixture(idle+'setFireMode(ALL,HOLD);'),one+'function onMatchStarted(){attackUnit(myUnits[0].id,enemyTowers[0].id)}'].map(BattleOps.compile);
+  const plans=[fixture(idle+'setFireMode(ALL,HOLD);'),one+'function onMatchStarted(){holdPosition(ALL)}'].map(BattleOps.compile);
   const s=RTS.create(coveredMap,plans),tower=s.forts[0],gun=s.units[1];
+  for(const f of s.forts)if(f!==tower)f.ready=9999; // Isolate the tested line of fire.
+  Object.assign(s.units[0],{x:160,y:405}); // Keep the friendly gunner out of range.
   Object.assign(gun,{x:365,y:327});
   run(s,18);
   assert.equal(tower.ammo,tower.spec.ammo);assert.equal(gun.ammo,48);
@@ -516,7 +519,7 @@ test('AUTO relocates once, explicit paid sites cannot move, and no fifth tower i
     assert.equal(s.forts.length,8);assert.equal(p.metrics.rebuildCost,150);
   }
 });
-test('last tower notifications reach both sides and rearm after a rebuild',()=>{
+test('last tower notifications stay private and rearm after a rebuild',()=>{
   const code=`muster(ENGINEER,MID,3);
     function onMatchStarted(){holdPosition(ALL)}
     function onBaseExposed(e){memory.side=e.ally;memory.n=(memory.n??0)+1}
@@ -525,8 +528,8 @@ test('last tower notifications reach both sides and rearm after a rebuild',()=>{
   for(const u of s.units.filter(u=>!u.i))Object.assign(u,{x:255,y:327});
   for(let j=1;j<=2;j++){
     demolish(s,...s.forts.filter(t=>!t.i));run(s,370);
-    assert.deepEqual(s.players.map(p=>p.memory.n),[j,j]);
-    assert.deepEqual(s.players.map(p=>p.memory.side),[true,false]);
+    assert.deepEqual(s.players.map(p=>p.memory.n),[j,undefined]);
+    assert.deepEqual(s.players.map(p=>p.memory.side),[true,undefined]);
     assert.equal(s.bases[0].protected,false);
   }
 });

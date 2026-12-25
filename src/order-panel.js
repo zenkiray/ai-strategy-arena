@@ -8,8 +8,8 @@ const OrderPanels=(()=>{
     return {
       lanes:{TOP:'上路',MID:'中路',BOTTOM:'下路'},
       targets:{TOP:'A',MID:'B',BOTTOM:'C',BASE:'基地',ENEMY:'敌军'},
-      units:{ALL:'全军',GUNNER:'机枪兵',SUPPLY:'补给兵',ENGINEER:'工兵'},
-      actions:{attack:'进攻',defend:'防守',advance:'推进',moveTo:'移动',attackUnit:'集火',holdPosition:'驻守',
+      units:{ALL:'全军',GUNNER:'机枪兵',SUPPLY:'补给兵',ENGINEER:'工兵',SCOUT:'侦察兵'},
+      actions:{autoScout:'自主侦察',attack:'进攻',defend:'防守',advance:'推进',moveTo:'移动',attackUnit:'集火',holdPosition:'驻守',
         follow:'跟随',retreat:'撤退',retreatUnit:'撤退',resupply:'补弹',returnToBase:'回基地',
         setFormation:'队形',setStance:'姿态',setFireMode:'射击',setCover:'掩体',rebuild:'重建机枪塔',
         buildTower:'增建机枪塔',buildFactory:'建造兵工厂',demolishFactory:'拆除兵工厂'},

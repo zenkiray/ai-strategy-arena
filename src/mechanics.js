@@ -13,6 +13,9 @@ const Mechanics=(()=>{
     ['个体差异','默认每局独立生成行为种子。士兵自主行军步速在标称值上下 2.5% 内周期变化，自主站位每轴最多偏移 4，机枪兵首次开火准备时间最多偏移 2 帧。自动选敌时对评分相近的目标有轻微偏好。属性、连射间隔和射程固定，指定攻击目标、精确移动和停火指令仍优先执行。'],
     ['机枪兵 GUNNER','造价 11，训练 0.8 秒，耐久 160，移速 39，射程 164。携弹 48 发，每 0.8 秒一轮 6 连射，逐发消耗，间隔 2 帧，每发伤害 4。每发检查射界与射程。'],
     ['补给兵 SUPPLY','造价 16，训练 1.2 秒，耐久 130，移速 55。只用手枪自卫，携弹 12 发，射程 76，每秒一发，伤害 7。另携 144 发机枪弹。两种枪都不能穿透掩体。'],
+    ['侦察兵 SCOUT','箭头标记。造价 18，基础训练 1.6 秒，耐久 100，移速 65，视野 240。只携带 12 发手枪弹，射程 76，每秒一发，伤害 7。空弹回基地。不能占点、阻止敌方占点或中断进度。'],
+    ['独立侦察','默认 120 人局每路 1 名，200 人局每路 2 名。自定义编制需自行安排。侦察兵自主分散探路，遇险寻找掩体。普通全军命令不打断侦察，指定兵种、编号或侦察组即可接管。调用 autoScout 恢复自主巡逻。'],
+    ['侦察情报','沿途每段在半径 80 内保留 10 秒实时视野，掩体阻挡观察，重走刷新。单方视角用逐渐淡出的光点表示路径。司令可按路线接收兵力、弹药和建筑情报，也可单独监听目标。视野过期不会被当作消灭敌军。'],
     ['工兵 ENGINEER','造价 24，训练 1.6 秒，耐久 140，移速 48，视野 152。只有手枪，12 发，射程 76，每秒一发，伤害 7。十字圆点显示手枪弹量，弹尽自动回基地装填。'],
     ['持续生产','常规、加速补给、快速动员的每秒收入分别为 9 + 7 × 据点数、11 + 7 × 据点数、12 + 9 × 据点数。没有增建兵工厂时，满产每秒平均消耗 13.33–15，快速动员为 18.33–20。零据点消耗储备，占一处可维持基础满产。每秒结算，订单预付，需另留排队和重建资金。'],
     ['兵工厂 FACTORY','开局没有兵工厂。每座造价 450，单人建造 90 秒，最多 5 人同时施工，最快 18 秒。每方最多 3 座，在建也占名额。常规耐久 1800，大规模为 3000。工兵到场开工扣费，离开后保留进度。施工期间就能被敌军攻击。工兵也可以到场立即拆除己方工厂，不退款。'],
@@ -22,7 +25,7 @@ const Mechanics=(()=>{
     ['返程','货物或手枪弹用完，补给兵自动回己方基地。空弹机枪兵在 185 范围内根据距离、移动方向、库存、掩体和受击情况选择补给兵。找不到就边回基地边搜索，追赶达 4 秒后继续回基地，途中仍能接弹。接弹后达到 24 发就恢复任务。进入基地中心 96 以内连续装填 1.5 秒后补满。返程装填期间停火。据点不补弹。'],
     ['补给命令','resupply(id) 让机枪兵就近补弹，工兵和补给兵回基地补满缺少的弹药或物资。returnToBase(id) 强制回基地装填。强制返程和已在基地装填的士兵不接收野外补给。补给完成后自动执行最新的作战任务。'],
     ['基地防御','基地无武器，开局即可直接攻击。attack(GUNNER, BASE) 让机枪兵推进并在射程内优先打基地。attackUnit(id, enemyBase.id) 让指定单位只打基地。基地耐久标准局 3150，大规模局 5250。对基地伤害扣除护甲 1 后乘 min(1, 0.58 + 0.2 × 攻方据点数)，四舍五入。'],
-    ['机枪塔 FORT','存活期间不能移动。标准局耐久 1440，大规模局 2400，分别为机枪兵的 9 倍和 15 倍。重建后恢复到对应的满耐久。射程 '+tower.range+'，受掩体阻挡，每 '+tower.reload+' 秒一轮 '+tower.burst+' 连射，每发伤害 '+tower.damage+'。弹匣 '+tower.ammo+' 发，打空后停火 '+tower.reloadTicks/EventCatalog.hz+' 秒自动装弹，不消耗补给兵弹药。双方塔的位置、耐久、弹量和装弹状态公开。']
+    ['机枪塔 FORT','存活期间不能移动。标准局耐久 1440，大规模局 2400，分别为机枪兵的 9 倍和 15 倍。重建后恢复到对应的满耐久。射程 '+tower.range+'，受掩体阻挡，每 '+tower.reload+' 秒一轮 '+tower.burst+' 连射，每发伤害 '+tower.damage+'。弹匣 '+tower.ammo+' 发，打空后停火 '+tower.reloadTicks/EventCatalog.hz+' 秒自动装弹，不消耗补给兵弹药。需要侦察才能看到敌塔。']
   ];
   const title=en?'AI Strategy Arena · Command Front | Game mechanics':'AI 弈场 · 指令前线｜游戏机制手册';
   const summary=en?'Game v'+GameVersion+' · Strategy API v'+version+' · '+systemCount+' system events plus custom signals.':'游戏 v'+GameVersion+' · 策略 API v'+version+' · '+systemCount+' 种系统事件，另有自定义信号。';
@@ -65,7 +68,7 @@ const Mechanics=(()=>{
       ['怎样公平比较','地图左右镜像。复盘时固定地图种子、行为种子、策略和阵营顺序。行为种子设为 0 可关闭个体差异。换边评测让两份策略在相同条件下互换出生侧。']
     ]],
     ['02　据点、收入与兵力',[
-      ['A、B、C 有什么用','依次对应上、中、下路据点。只有一方在圈内连续驻留 1 秒才能占领。双方同时在场或全部离开会重置进度。易手前，原占领方仍获得收入。'],
+      ['A、B、C 有什么用','依次对应上、中、下路据点。侦察兵不计入争夺。只有一方在圈内连续驻留 1 秒才能占领。双方同时在场或全部离开会重置进度。易手前，原占领方仍获得收入。'],
       ['资金与攻城','常规、加速补给、快速动员的每秒收入分别为 9 + 7 × 据点数、11 + 7 × 据点数、12 + 9 × 据点数。没有增建兵工厂时，满产每秒平均消耗 13.33–15，快速动员为 18.33–20。零据点消耗储备，占一处可维持基础满产。每秒结算，订单预付，需另留排队和重建资金。据点还能提高对基地的伤害。积分仅供复盘。'],
       ['工兵与重建','工兵造价 24，配手枪，用十字标记。基地和存活的机枪塔均不能维修。塔被毁后，rebuild(ENGINEER, AUTO) 让工兵自动另选位置，也可用 rebuild(ENGINEER, id, x, y) 指定新址。开工后锁定位置。施工时工兵与塔址的距离不超过 64 且无遮挡。开工一次扣 150，余额不足等待。单人需 30 秒，人数翻倍耗时减半。无人施工时保留进度，复工免费。完工后原编号机枪塔满血满弹，被毁可再次重建，次数不限。'],
       ['经济利用率','总支出 ÷（开局预算＋新增收入）。开局后资金利用率只看（增援开销＋重建开销＋兵工厂开销）÷（开局余额＋新增收入）。无可用资金时显示横线。高利用率只说明投入比例高，还要结合战损和重建次数判断效果。'],
@@ -77,7 +80,7 @@ const Mechanics=(()=>{
     ['04　谁在做决定',[
       ['指挥层','指令持续生效。默认单兵指令优先于兵团，兵团优先于全军或兵种。脚本可以调整优先级。移动、补给、姿态、开火、掩体和队形各自判断冲突。'],
       ['单兵层','机枪兵可边走边打。自主行动时会分配目标，受威胁时寻找能挡住来火且有探身射界的位置。掩体只挡穿过它的射线，侧翼仍可命中。补给兵优先送弹。'],
-      ['情报层','机枪兵视野 212，补给兵和工兵 152。友军共享所见，基地 300 范围内的雷达能穿透掩体。失联后保留 12 秒旧情报，期间看不到实时位置。'],
+      ['情报层','侦察兵视野 240，机枪兵视野 212，补给兵和工兵 152。友军共享所见，基地 300 范围内的雷达能穿透掩体。失联后保留 12 秒旧情报，期间看不到实时位置。'],
       ['观战与复盘','打开决策标注，悬停或点击士兵可看任务、当前动作和来源。滚轮或双指缩放。战报里的决策链可追查触发事件与指令行号。']
     ]],
     ['05　从观察到下令',[
@@ -95,14 +98,14 @@ const Mechanics=(()=>{
     ['Relief and reserves','Group tactics checks the vanguard every second. Nearby reserves can send a detachment and resume their latest mission after relief. Adaptive command checks time spent ready at home and can release part of a quiet garrison. These are decisions in the sample scripts.'],
     ['What the commander sees','getCommandState() combines friendly status, recent hits, group losses, available gunners, relief progress, base safety, production and visible threats. The strategy chooses its thresholds. No hidden attacker positions are disclosed.'],
     ['What counts as progress','A post changes hands, a tower falls or combined building HP drops by another 20 by default. After 30 seconds without progress the next review flags a stalemate. Persistent alerts normally repeat no sooner than 15 seconds later.'],
-    ['Who decides','The strategy chooses its objectives and response. Each side sees only its own information, visible enemy troops and public buildings. A failed objective never ends the match. Inspect Command callbacks and their orders in the report.']
+    ['Who decides','The strategy chooses its objectives and response. Each side sees only its own information, visible enemy troops and visible buildings. Enemy base position is public, HP requires sight. Hidden structures retain only their last observed records. A failed objective never ends the match. Inspect Command callbacks and their orders in the report.']
   ]]:['06　司令部怎样复核战局',[
     ['司令部指令','两侧各保留最近 20 条已下达的指令与策略标注。新指令从顶部进入，时间为对局经过的时、分、秒。展开后可同时查看 20 条，点击标题可收起或展开。回放跟随所选时刻。切换单方视野时隐藏对手的指令。'],
     ['何时调兵','载入「司令部应变」即可体验。默认每 5 秒复核一次，可改为 3–10 秒。全军覆灭时仍能安排征兵，战线停滞时可以换路，敌方反复重建时可拦截工兵。'],
     ['怎样协防','「分组作战」每秒查看先锋受击情况，预备队可抽调部分机枪兵支援。任务到期或主动取消后，援兵恢复最新常规任务。「司令部应变」根据基地连续安全时间、可调兵力和留守时长决定是否分兵出击。两种判断都写在示例策略里。'],
     ['能看到什么','getCommandState() 汇总己方单兵状态、兵团受击位置和战损、可调兵力、协防进度、基地安全时间、生产经济和可见敌情。受击位置指己方中弹处，不透露视野外的敌军位置。'],
     ['什么算进展','据点易手、机枪塔倒下或双方建筑总耐久比上次进展再降低 20 点，都算进展。默认连续 30 秒没有进展，下一次复核会报告僵持。持续告警默认至少间隔 15 秒。'],
-    ['谁作决定','每方只看己方信息、可见敌兵和公开建筑。战略目标与应对方式由脚本决定，目标失败不结束比赛。可在战报「事件决策链」中查找 Command 回调与调令。']
+    ['谁作决定','每方只看己方信息、可见敌兵和可见建筑。敌基地位置公开，耐久需要侦察。建筑失联后仅保留最后记录。战略目标与应对方式由脚本决定，目标失败不结束比赛。可在战报「事件决策链」中查找 Command 回调与调令。']
   ]]);
   const index=domains.map(d=>[d.title+' · '+d.domain+' ('+d.entries.length+')',d.entries.map(e=>[
     e.label+' · '+e.name,(e.seconds?e.seconds+(en?' s':' 秒'):(en?'Immediate':'立即'))+' · '+e.description])]);

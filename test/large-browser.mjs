@@ -45,7 +45,7 @@ try{
   await upload(0,{name:'invalid.js',mimeType:'text/plain',buffer:Buffer.from('muster(SUPPLY, TOP, 201);function onMatchStarted(){}')});
   await p.waitForSelector('.upload .error');assert.match(await p.innerText('.upload .error'),/上限/);
   await upload(0,script);
-  await p.waitForSelector('.p0 .planInfo');assert.match(await p.innerText('.p0 .planInfo'),/1380/);
+  await p.waitForSelector('.p0 .planInfo');assert.match(await p.innerText('.p0 .planInfo'),/1401/);
   assert(await p.isDisabled('#launch'));
   await upload(1,fileURLToPath(new URL('../examples/rts-ember.js',import.meta.url)));await p.waitForSelector('.p1 .planInfo');
   await shot('budget');
@@ -105,10 +105,10 @@ try{
     assert((await p.innerText('#dialogBody')).includes(team.economy.utilizationPct.toFixed(1)+'%'));
     assert.equal(team.stats['峰值兵力'],120);
     assert.equal(team.stats['开局预算']+team.stats['新增收入'],team.stats['总支出']+team.stats['剩余资金']);
-    assert.equal(team.forces.filter(u=>u.initial).length,2);
-    assert(team.forces.filter(u=>u.initial).every(u=>u.shots>0 && u.directDamage>0));
+    assert.equal(team.forces.filter(u=>u.initial).length,3);
+    assert(team.forces.filter(u=>u.initial&&u.type!=='SCOUT').every(u=>u.shots>0 && u.directDamage>0));
     assert(team.metrics.supplies>0 && team.metrics.depotLoads>0);
-    assert.deepEqual(team.forces.map(u=>u.type),['GUNNER','SUPPLY','ENGINEER']);
+    assert.deepEqual(team.forces.map(u=>u.type),['GUNNER','SUPPLY','SCOUT','ENGINEER']);
   }
   console.log('both teams >=50, seconds', report.both50Seconds,'events',report.timeline.length);
   await p.click('#replay');await p.click('#zoomIn');

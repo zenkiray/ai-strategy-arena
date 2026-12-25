@@ -126,7 +126,6 @@ const TowerConstruction=(()=>{
   function notice(s,site,action){
     const {id,i,x,y,work,workers}=site;
     s.players[i].inbox.push({kind:'construction',action,tick:s.tick,id,x,y,workers,progress:work/workRequired});
-    if(action==='Rebuilt')s.players[1-i].inbox.push({kind:'construction',action,tick:s.tick,id,x,y,enemy:true});
     s.events.push({kind:action,i,id,type:'FORT',point:{x,y}});
   }
   // Settle after combat, counting only surviving engineers in position this tick.
@@ -157,7 +156,11 @@ const TowerConstruction=(()=>{
       site.work=Math.min(workRequired,site.work+site.workers);
       if(site.work<workRequired)continue;
       site.count++;p.metrics.towersRebuilt++;
-      s.players[1-site.i].stats.enemyRebuiltHP+=site.maxHp;
+      const enemy=s.players[1-site.i];
+      if(enemy.observer.sensors&&enemy.observer.sees(site)){
+        enemy.stats.enemyRebuiltHP+=site.maxHp;
+        enemy.inbox.push({kind:'construction',action:'Rebuilt',tick:s.tick,id:site.id,x:site.x,y:site.y,enemy:true});
+      }
       notice(s,site,'Rebuilt');
       commission(s,site,spec);
       for(const u of s.units)if(u.i===site.i&&u.type==='ENGINEER'){

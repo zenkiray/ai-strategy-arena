@@ -13,13 +13,14 @@ function game(orders,handlers='',other=idle,n=5,seed=729,size=120){
   return {s,p:s.players[0],workers,to,hit};
 }
 const build='buildFactory(ENGINEER,380,405);';
-test('no initial factories, cash is spent once on arrival, public construction pauses and resumes without repair',()=>{
+test('no initial factories, cash is spent once on arrival, observed construction pauses and resumes without repair',()=>{
   const {s,p,workers,to,hit}=game(build+'at("pause",1);at("resume",2);',`
     function onTimerFired(e){
       if(e.name==="pause")holdPosition(ENGINEER);
       else buildFactory(ENGINEER,myFactories[0].x,myFactories[0].y);
     }`,idle.replace('holdPosition(ALL)','holdPosition(ALL);every("watch",1)')+`
     function onTimerFired(){const f=getCommandState().enemyFactories[0];memory.type=byId(f.id).type;memory.progress=f.progress;}`);
+  Object.assign(s.units.at(-1),{x:535,y:405}); // Observe the site without entering tower range.
   const opening=RTS.frame(s);
   assert.equal(s.factories.length,0);
   const before=p.funds;
@@ -162,6 +163,9 @@ test('mirrored site search clears terrain and respects factory and tower footpri
   to(1);
   assert.equal(s.factories.length,1);
   assert.equal(industry.query(s,0,'canBuildTower',[325,405]),false);
+  assert.equal(industry.query(s,1,'canPlaceFactory',[365,405]),true); // Unseen.
+  Object.assign(s.units.at(-1),{x:510,y:405});
+  BattleOps.observe(s);
   assert.equal(industry.query(s,1,'canPlaceFactory',[365,405]),false);
   assert.equal(industry.target(s,1,{name:'demolishFactory',args:['ENGINEER',s.factories[0].id]}),undefined);
 });

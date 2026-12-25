@@ -2,6 +2,18 @@
 
 [AI 弈场 · AI Strategy Arena](README.md)
 
+## v4.0.0 · 2026-12-25
+
+**中文**
+
+- 新增侦察兵。默认每路 1 名或 2 名，独立探索与避战，可由策略接管。沿途保留半径 80、持续 10 秒的共享视野。侦察兵不占领或争夺据点。
+- 策略 API v6 提供分路侦察报告、目标事件和侦察迂回示例。敌方建筑需要侦察，失联后仅保留历史情报。旧策略需检查目标是否可见。
+
+**English**
+
+- Scouts explore independently, evade threats and accept direct orders. One or two per lane by default. Trails grant shared sight within 80 for 10 seconds. Scouts cannot capture or contest posts.
+- API v6 adds lane reports, target events and a Scout and flank example. Enemy structures require sight. Check visibility before using old strategies. Lost contacts retain only the last observation.
+
 ## v3.5.1 · 2026-12-25
 
 **中文**

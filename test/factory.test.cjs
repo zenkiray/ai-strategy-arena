@@ -99,8 +99,8 @@ test('prices, income and normal and accelerated durations constrain sustained re
     assert.equal(s.rule.income,base);
     assert.equal(s.rule.postIncome,bonus);
     const specs=Object.values(BattleOps.book);
-    assert.deepEqual(specs.map(v=>v.cost),[11,16,24]);
-    assert.deepEqual(specs.map(v=>BattleOps.price(s,v)),seed===735?[18,24,36]:[24,36,48]);
+    assert.deepEqual(specs.map(v=>v.cost),[11,16,18,24]);
+    assert.deepEqual(specs.map(v=>BattleOps.price(s,v)),seed===735?[18,24,36,36]:[24,36,48,48]);
     for(const spec of specs){
       const burn=spec.cost*RTS.hz/BattleOps.price(s,spec);
       assert.ok(base<burn&&burn<base+bonus);

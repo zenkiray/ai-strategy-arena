@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
-const definitions=['vendor/acorn','intel','event-catalog','strategic-intel','command','group-support','command-state','event-sources','order-feed','events','timer-check','factory','construction','industry','commander','brain','ops','tactics','handbook','strategy','geometry','rts','games','guide']
+const definitions=['vendor/acorn','intel','event-catalog','strategic-intel','command','group-support','command-state','recon','event-sources','order-feed','events','timer-check','factory','construction','industry','commander','brain','ops','tactics','handbook','strategy','geometry','rts','games','guide']
   .map(name=>read('src/'+name+'.js')).join('\n;\n');
 const {Games,Guide}=vm.runInNewContext(definitions+'\n;({Games,Guide})',{GameVersion:require('../src/releases.json')[0].version,Paint:{},BattleReport:{}});
 
@@ -64,7 +64,7 @@ test('brief includes actual map data, delivery requirements and complete example
     for(const [key,value] of Object.entries(sensors)){
       const row=fields.find(([keys])=>keys.split(', ').includes(key));
       assert.ok(row,key);
-      assert.ok(row[1].toLowerCase().startsWith(typeof value),key);
+      assert.ok(row[1].toLowerCase().startsWith(value===null?'null':typeof value),key);
     }
     for(let i=0;i<game.engine.hz;i++)game.engine.step(state);
   }

@@ -28,11 +28,11 @@ test('intelligence runs in the strategy interpreter and filters unseen opponents
     holdPosition(ALL);
   }`);
   const m=until(s,1);
-  assert.deepEqual(m.counts,[1,0,4]);
+  assert.deepEqual(m.counts,[1,0,0]);
   assert.equal(m.force.allyPower,30);assert.equal(m.force.ratio,null);
   assert.equal(m.mid.gap,null);assert.equal(m.size,3);
   assert.equal(m.pred.visible,true);assert.equal(m.unknown,null);
-  assert(m.danger>0);assert.equal(m.control,-1);assert.equal(m.supply,1);
+  assert.equal(m.danger,0);assert.equal(m.control,0);assert.equal(m.supply,1);
   assert.equal(m.path.at(-1).x,720);
 });
 test('area notifications debounce, distinguish lost sight and confirmed exits, and predict from stale observations',()=>{

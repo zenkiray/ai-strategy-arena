@@ -21,6 +21,7 @@ function onUnitDied(e) {
   if (deployReady) deploy(e.type, MID);
 }
 function onUnitDeployed(e) {
+  if (e.type === SCOUT) return;
   attack(e.id, posts >= 2 ? BASE : MID);
 }`;
   const redeploy=`
@@ -75,6 +76,7 @@ function onTimerFired(e) {
   }
 }
 function onUnitDeployed(e) {
+  if (e.type === SCOUT) return;
   joinGroup(e.lane === TOP ? "North" : e.lane === MID ? "Center" : "South", e.id);
   if (memory.push && e.type === GUNNER) setStance(e.id, ASSAULT);
   if (e.type === ENGINEER) rebuild(e.id, AUTO);
@@ -143,6 +145,7 @@ function onBaseThreatCleared() {
   else defend(ALL, MID, MID);
 }
 function onUnitDeployed(e) {
+  if (e.type === SCOUT) return;
   joinGroup(e.lane === TOP ? "First" : e.lane === MID ? "Second" : "Third", e.id);
   if (memory.push && e.type === GUNNER) setStance(e.id, ASSAULT);
   if (enemyNearBase) defend(e.id, ENEMY);
@@ -163,6 +166,7 @@ function onUnitDied(e) {
   if (deployReady) deploy(e.type, MID);
 }
 function onUnitDeployed(e) {
+  if (e.type === SCOUT) return;
   attack(e.id, BASE);
 }`;
   const groups=`// The vanguard requests supplies above 30% and resets at 10%.
@@ -235,6 +239,7 @@ function onTimerFired(e) {
   }
 }
 function onUnitDeployed(e) {
+  if (e.type === SCOUT) return;
   if (e.type === SUPPLY) joinGroup("Supply team", e.id);
   attack(e.id, TOP);
 }
@@ -314,6 +319,7 @@ function onUnitDied(e) {
   if (deployReady) deploy(e.type, MID);
 }
 function onUnitDeployed(e) {
+  if (e.type === SCOUT) return;
   if (group("Reserve").length < 18) joinGroup("Reserve", e.id);
   attack(e.id, memory.push ? BASE : MID);
 }`+redeploy;
@@ -352,6 +358,7 @@ function onUnitDied(e) {
   if (deployReady) deploy(e.type, MID);
 }
 function onUnitDeployed(e) {
+  if (e.type === SCOUT) return;
   if (memory.push) setStance(e.id, ASSAULT);
   else setCover(e.id, PREFER);
   attack(e.id, memory.push ? BASE : MID);
@@ -447,7 +454,7 @@ function onCommandReview() {
     note("Ammo low, ease pressure");
     setStance(GUNNER, CAUTIOUS);
     memory.push = false;
-  } else if (!releaseGarrison(r) && !memory.push && (posts >= 2 || enemyTowers.length < 4)) {
+  } else if (!releaseGarrison(r) && !memory.push && (posts >= 2 || r.enemyTowerNetDamage > 0)) {
     memory.push = true;
     phase("Siege");
     setStance(GUNNER, ASSAULT);
@@ -495,6 +502,7 @@ function onBaseThreatCleared() {
   if (!enemyNearBase) attack("Mobile reserve", memory.wing ?? BASE);
 }
 function onUnitDeployed(e) {
+  if (e.type === SCOUT) return;
   if (e.type === ENGINEER) rebuild(e.id, AUTO);
   else if (enemyNearBase) defend(e.id, ENEMY);
   else attack(e.id, memory.push ? BASE : (memory.wing ?? MID));
@@ -555,7 +563,7 @@ function train() {
 }
 function onTimerFired() { train(); }
 function onFactoryCompleted(e) {
-  if (e.type !== ENGINEER) attack(e.id, enemyNearBase ? ENEMY : BASE);
+  if (e.type !== ENGINEER && e.type !== SCOUT) attack(e.id, enemyNearBase ? ENEMY : BASE);
   train();
 }
 function onCommandReview() {
@@ -565,6 +573,55 @@ function onCommandReview() {
   else if (posts >= 2 || time >= 35) attack(GUNNER, BASE);
   else attack(GUNNER, MID, MID);
 }`;
-  return {industry,headquarters,engineering,drill,flank,line,siege,groups,aware,cover};
+  const recon=`// Scouts operate independently. Divert only the reserve on fresh evidence.
+function onMatchStarted() {
+  createGroup("Reserve", floor(unitLimit / 6), GUNNER, MID);
+  attack(ALL, MID);
+  memory.next = 0;
+  memory.wing = TOP;
+}
+function divert() {
+  if (time < memory.next || enemyNearBase || posts >= 2) return;
+  let best = null;
+  for (const r of recon) {
+    if (r.lane === MID || r.count === 0 || r.count > 8) continue;
+    let towers = 0;
+    for (const id of r.structureIds) {
+      const t = byId(id);
+      if (t && t.type === FORT) towers++;
+    }
+    if (towers === 0 && (!best || r.count - r.lowAmmo < best.count - best.lowAmmo)) best = r;
+  }
+  if (!best) return;
+  memory.wing = best.lane;
+  memory.next = time + 8;
+  note("Probe " + best.lane + " / seen " + best.count);
+  attack("Reserve", best.lane);
+  attack(SUPPLY, best.lane, TOP);
+}
+function onReconUpdated(e) { divert(); }
+function onReconStructureFound(e) {
+  const t = byId(e.id);
+  if (t && t.type === FACTORY && !enemyNearBase) {
+    note("Factory sighted #" + t.id);
+    attackUnit("Reserve", t.id);
+    memory.next = time + 8;
+  }
+}
+function onCommandReview() {
+  if (enemyNearBase) defend("Reserve", ENEMY);
+  else if (posts >= 2) attack(ALL, BASE);
+  else divert();
+  if (deployReady && scouts < 2 && funds >= 18) produce(SCOUT, memory.wing);
+}
+function onFactoryReady() {
+  if (scouts < 2 && funds >= 18) produce(SCOUT, memory.wing);
+  else if (carriers * 10 < gunners && funds >= 16) produce(SUPPLY, memory.wing);
+  else produce(GUNNER, memory.wing);
+}
+function onUnitDeployed(e) {
+  if (e.type !== SCOUT) attack(e.id, posts >= 2 ? BASE : memory.wing);
+}`;
+  return {recon,industry,headquarters,engineering,drill,flank,line,siege,groups,aware,cover};
 })();
 if(typeof module!=='undefined')module.exports=Tactics;

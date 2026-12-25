@@ -166,7 +166,7 @@ const Units = (() => {
     ctx.save();
     ctx.translate(p.x,p.y);
     stamp(ctx,'BASE',p.i);
-    health(ctx,p,true);
+    if(p.hp!=null)health(ctx,p,true);
     ctx.restore();
   }
   function tower(ctx,p,recoil){
@@ -211,6 +211,12 @@ const Units = (() => {
       const half=Math.acos(2*ratio-1);
       ctx.beginPath();ctx.arc(x,y,r-1.15,-Math.PI/2-half,-Math.PI/2+half);
       ctx.fillStyle='#081929';ctx.fill();
+    }
+    if(p.type==='SCOUT'){
+      // A forward chevron leaves the pistol magazine visible even when empty.
+      ctx.beginPath();ctx.moveTo(x-4,y-6);ctx.lineTo(x,y-9);ctx.lineTo(x+4,y-6);
+      ctx.lineWidth=3.5;ctx.strokeStyle='#041422';ctx.stroke();
+      ctx.lineWidth=1.8;ctx.strokeStyle=p.i?'#ffdf9c':'#9cfff4';ctx.stroke();
     }
     if(p.type==='ENGINEER'){
       // Team rim and a contrasting cross remain visible when the pistol is empty.

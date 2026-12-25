@@ -46,6 +46,7 @@ function onBaseThreatCleared() {
   else defend(ALL, MID, MID);
 }
 function onUnitDeployed(e) {
+  if (e.type === SCOUT) return;
   joinGroup(e.lane === TOP ? "First" : e.lane === MID ? "Second" : "Third", e.id);
   if (memory.push && e.type === GUNNER) setStance(e.id, ASSAULT);
   if (enemyNearBase) defend(e.id, ENEMY);

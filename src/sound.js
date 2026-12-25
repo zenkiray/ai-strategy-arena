@@ -134,7 +134,7 @@ const ArenaSound=(()=>{
   panel.onkeydown=e=>{if(e.key==='Escape')e.target.blur();};
 
   // Consume only ticks crossed by playback. Scrubbing and painting a frame never call this.
-  function advance(frames,from,to,view) {
+  function advance(frames,from,to,view,side=-1) {
     if(!enabled || !ctx || ctx.state!=='running' || unavailable)return;
     const batch=new Map();
     const {x,y,zoom}=view||{x:720,y:405,zoom:1};
@@ -160,6 +160,7 @@ const ArenaSound=(()=>{
         }
       }
       for(const e of f.events) {
+        if(side>=0&&e.i!==side&&!e.spotted)continue;
         const pos=e.point;
         switch(e.kind) {
           case 'deploy':add('deploy',pos,1,0,.82);break;

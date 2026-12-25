@@ -44,7 +44,7 @@ function onCommandReview() {
     note("Ammo low, ease pressure");
     setStance(GUNNER, CAUTIOUS);
     memory.push = false;
-  } else if (!releaseGarrison(r) && !memory.push && (posts >= 2 || enemyTowers.length < 4)) {
+  } else if (!releaseGarrison(r) && !memory.push && (posts >= 2 || r.enemyTowerNetDamage > 0)) {
     memory.push = true;
     phase("Siege");
     setStance(GUNNER, ASSAULT);
@@ -92,6 +92,7 @@ function onBaseThreatCleared() {
   if (!enemyNearBase) attack("Mobile reserve", memory.wing ?? BASE);
 }
 function onUnitDeployed(e) {
+  if (e.type === SCOUT) return;
   if (e.type === ENGINEER) rebuild(e.id, AUTO);
   else if (enemyNearBase) defend(e.id, ENEMY);
   else attack(e.id, memory.push ? BASE : (memory.wing ?? MID));

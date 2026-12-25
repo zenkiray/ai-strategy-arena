@@ -7,7 +7,7 @@ const CommandState=(()=>{
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const fresh=()=>({lastHitAt:null,hitX:null,hitY:null,hits:0,damage:0,losses:0});
   function groupRow(name,history,plan){
-    return {name,...history,size:0,gunners:0,carriers:0,engineers:0,hp:0,maxHp:0,ammo:0,maxAmmo:0,cargo:0,
+    return {name,...history,size:0,gunners:0,carriers:0,engineers:0,scouts:0,hp:0,maxHp:0,ammo:0,maxAmmo:0,cargo:0,
       x:0,y:0,readyIds:[],lowAmmo:0,returning:0,engaged:0,atHome:0,nearbyEnemies:0,
       assistTarget:plan?.target||'',assistUntil:plan?plan.deadline/hz:null,assisting:0,arrived:0};
   }
@@ -19,6 +19,7 @@ const CommandState=(()=>{
       if(u.ammo<=24)row.lowAmmo++;
     }else if(u.type==='SUPPLY')row.carriers++;
     else if(u.type==='ENGINEER')row.engineers++;
+    else if(u.type==='SCOUT')row.scouts++;
     if(u.ready)row.readyIds.push(u.id);
     if(u.returning)row.returning++;
     if(u.targetId)row.engaged++;

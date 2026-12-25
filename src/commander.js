@@ -6,10 +6,10 @@ const Commander=(()=>{
   const checkTimers=typeof timerWarnings==='undefined'?require('./timer-check.js'):timerWarnings;
   const dispatcher=typeof BattleEvents==='undefined'?require('./events.js'):BattleEvents;
   const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
-  const constants='GUNNER SUPPLY ENGINEER FORT FACTORY BASE ALL TOP MID BOTTOM ENEMY AUTO HOLD RETURN_FIRE LINE COLUMN WEDGE SPREAD BALANCED ASSAULT CAUTIOUS MANUAL PREFER OFF'.split(' ');
-  const sensors='time tick side seed funds income economy capacity deployReady baseHP enemyBaseHP units enemyUnits posts enemyPosts gunners enemyGunners carriers enemyCarriers engineers enemyEngineers lowAmmo emptyAmmo cargo returning frontX frontY enemyNearBase memory home enemyBase myTowers enemyTowers myUnits enemies objectives terrain factoryRules myFactories enemyFactories towerRules myTowerSites queue factory contacts unitLimit'.split(' ');
-  const commands={createGroup:[2,3,4],setGroup:2,joinGroup:2,leaveGroup:1,disbandGroup:1,...State.commands,...Industry.commands,setStance:[2,3],deploy:2,produce:2,cancelProduction:1,attack:[2,3],defend:[2,3],retreat:1,advance:3,moveTo:3,attackUnit:2,holdPosition:1,follow:2,retreatUnit:1,setFormation:2,setFireMode:2,setCover:2,resupply:1,returnToBase:1,setTowerLayout:1,rebuild:[1,2,4],phase:1};
-  const queries={...Industry.queries,...dispatcher.field.api,getStrategicReport:[0,1],group:1,getCommandState:0,canPlaceTower:3,findTowerSite:[1,3],findCover:[2,3],distance:2,nearest:2,clearLine:4,nextStep:4,quote:1,random:0,byId:1};
+  const constants='GUNNER SUPPLY ENGINEER SCOUT FORT FACTORY BASE ALL TOP MID BOTTOM ENEMY AUTO HOLD RETURN_FIRE LINE COLUMN WEDGE SPREAD BALANCED ASSAULT CAUTIOUS MANUAL PREFER OFF'.split(' ');
+  const sensors='time tick side seed funds income economy capacity deployReady baseHP enemyBaseHP units enemyUnits posts enemyPosts gunners enemyGunners carriers enemyCarriers engineers enemyEngineers scouts enemyScouts recon structureContacts lowAmmo emptyAmmo cargo returning frontX frontY enemyNearBase memory home enemyBase myTowers enemyTowers myUnits enemies objectives terrain factoryRules myFactories enemyFactories towerRules myTowerSites queue factory contacts unitLimit'.split(' ');
+  const commands={createGroup:[2,3,4],setGroup:2,joinGroup:2,leaveGroup:1,disbandGroup:1,...State.commands,...Industry.commands,autoScout:1,setStance:[2,3],deploy:2,produce:2,cancelProduction:1,attack:[2,3],defend:[2,3],retreat:1,advance:3,moveTo:3,attackUnit:2,holdPosition:1,follow:2,retreatUnit:1,setFormation:2,setFireMode:2,setCover:2,resupply:1,returnToBase:1,setTowerLayout:1,rebuild:[1,2,4],phase:1};
+  const queries={...Industry.queries,...dispatcher.field.api,getStrategicReport:[0,1],group:1,reconAt:2,getCommandState:0,canPlaceTower:3,findTowerSite:[1,3],findCover:[2,3],distance:2,nearest:2,clearLine:4,nextStep:4,quote:1,random:0,byId:1};
   const math='min max abs sqrt sin cos tan atan2 hypot floor ceil round pow sign log exp'.split(' ');
   const valueSet=new Set([...constants,...sensors,'undefined','PI']);
   const arity=(n,w)=>Array.isArray(w)?w.includes(n):n===w;
@@ -45,7 +45,7 @@ const Commander=(()=>{
     if(n.type==='Literal'&&!n.regex&&!n.bigint)return check(n.value,l);
     if(n.type==='Identifier'&&constants.includes(n.name))return n.name;
     if(n.type==='UnaryExpression'&&n.operator==='-'&&n.argument.type==='Literal'&&typeof n.argument.value==='number')return check(-n.argument.value,l);
-    fail(l,'编制与规模只接受 GUNNER、SUPPLY、ENGINEER、路线常量和数字');
+    fail(l,'编制与规模只接受 GUNNER、SUPPLY、ENGINEER、SCOUT、路线常量和数字');
   }
   function checkpoint(mem){
     let size=0;
@@ -108,7 +108,7 @@ const Commander=(()=>{
       }
       const call=n.type==='ExpressionStatement'&&n.expression.type==='CallExpression'?n.expression:null;
       const name=call?.callee.name;
-      if(name==='design')fail(l,'步兵对抗暂不支持自定义兵种，只可使用 GUNNER、SUPPLY 和 ENGINEER');
+      if(name==='design')fail(l,'步兵对抗暂不支持自定义兵种，只可使用 GUNNER、SUPPLY、ENGINEER 和 SCOUT');
       if(name==='muster'){
         if(call.arguments.length!==3)fail(l,name+' 需要 3 个参数');
         const [unit,lane,amount]=call.arguments;

@@ -2,6 +2,7 @@
 // Detectors cannot invoke scripts. They publish only through the dispatcher.
 const EventSources=(()=>{
   const {keys:K,hz}=typeof EventCatalog==='undefined'?require('./event-catalog.js'):EventCatalog;
+  const recon=typeof Recon==='undefined'?require('./recon.js'):Recon;
   const field=typeof FieldIntel==='undefined'?require('./intel.js'):FieldIntel;
   const command=typeof CommandMonitor==='undefined'?require('./command.js'):CommandMonitor;
   class Sources{
@@ -23,6 +24,7 @@ const EventSources=(()=>{
       this.measure(p,env,dead);
       const {towers,critical}=this.buildings(env);
       this.intelligence(visible,lost);
+      if(env.recon)recon.events(this,env);
       this.posts(env);
       this.economy(env);
       this.command.observe(env,p.stats,p.metrics,positions);
@@ -72,6 +74,7 @@ const EventSources=(()=>{
           const h=hits.get(id)||{count:0,damage:0};
           h.count++;h.damage+=x.damage;hits.set(id,h);
         }else if(x.kind==='boom'&&unit){
+          if(unit.type==='SCOUT')fire(K.ReconScoutLost,{id,x:x.x??unit.x,y:x.y??unit.y});
           dead.add(id);this.moves.delete(id);fire(K.UnitDied,info);
         }else if(x.kind==='deploy')fire(K.UnitDeployed,{...info,lane:unit?.lane});
         else if(x.kind==='supply'){
@@ -157,10 +160,10 @@ const EventSources=(()=>{
       const towers=new Map([...env.myTowers,...env.enemyTowers].map(u=>[u.id,u]));
       if(old)for(const [id,u] of old.towers){
         const t=towers.get(id),info={id,ally:old.own.has(id)};
-        if(!t)fire(K.TowerDestroyed,{...info,x:u.x,y:u.y});
+        if(!t){if(info.ally||env.confirmedLost?.has(id))fire(K.TowerDestroyed,{...info,x:u.x,y:u.y});}
         else if(t.reloading!==u.reloading)fire(t.reloading?K.TowerReloadStarted:K.TowerReloaded,info);
       }
-      for(const [j,base] of [env.home,env.enemyBase].entries()){
+      for(const [j,base] of [env.home].entries()){
         if(old?.defended[j]&&!(j?env.enemyTowers:env.myTowers).length)fire(K.BaseExposed,{id:base.id,ally:base===env.home});
       }
       const critical=env.baseHP<=env.home.maxHp*.3;

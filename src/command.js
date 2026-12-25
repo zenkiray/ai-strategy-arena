@@ -13,11 +13,11 @@ const CommandMonitor=(()=>{
   };
   const defaults=Object.fromEntries(Object.entries(limits).map(([key,[value]])=>[key,value]));
   const fail=(line,message)=>{throw Object.assign(Error(message),{line});};
-  const integrity=e=>e.enemyBaseHP+e.enemyTowers.reduce((n,t)=>n+t.hp,0);
+  const integrity=e=>-e.observedDamage;
   function measure(metric,env,lane){
     switch(metric){
       case 'POSTS':return env.posts;
-      case 'TOWERS':return env.enemyTowers.length;
+      case 'TOWERS':return -env.confirmedTowers;
       case 'DAMAGE':return integrity(env);
       case 'ADVANCE':return field.fronts(env).find(f=>f.lane===lane).allyX;
     }

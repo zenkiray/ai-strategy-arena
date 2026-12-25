@@ -1,5 +1,6 @@
 // Production, tactical orders and observation for the RTS programming arena.
 const BattleOps=(()=>{
+  const recon=typeof Recon==='undefined'?require('./recon.js'):Recon;
   const industry=typeof FieldIndustry==='undefined'?require('./industry.js'):FieldIndustry;
   const State=typeof CommandState==='undefined'?require('./command-state.js'):CommandState;
   const construction=typeof TowerConstruction==='undefined'?require('./construction.js'):TowerConstruction;
@@ -11,6 +12,8 @@ const BattleOps=(()=>{
       pace:39,radius:5,reload:.8,burst:6,burstGap:2,velocity:810,traverse:480,muzzle:7,ammo:48,buildTicks:24}),
     SUPPLY:Object.freeze({type:'SUPPLY',model:'SUPPLY',get name(){return '补给兵';},cost:16,hp:130,armor:0,damage:7,range:76,vision:152,
       pace:55,radius:5,reload:1,velocity:720,traverse:420,muzzle:6,ammo:12,cargo:144,buildTicks:36}),
+    SCOUT:Object.freeze({type:'SCOUT',model:'SCOUT',get name(){return '侦察兵';},cost:18,hp:100,armor:0,damage:7,range:76,vision:240,
+      pace:65,radius:5,reload:1,velocity:720,traverse:480,muzzle:6,ammo:12,buildTicks:48}),
     ENGINEER:Object.freeze({type:'ENGINEER',model:'ENGINEER',get name(){return '工兵';},cost:24,hp:140,armor:0,damage:7,range:76,vision:152,
       pace:48,radius:5,reload:1,velocity:720,traverse:420,muzzle:6,ammo:12,buildTicks:48,rebuildRange:construction.range,rebuildCost:construction.cost,rebuildTime:construction.seconds})
   }));
@@ -19,8 +22,9 @@ const BattleOps=(()=>{
   const models=Object.keys(book);
   function opening(large){
     return lanes.flatMap((lane,j)=>[
-      {type:'GUNNER',lane,count:large?60:36},
-      {type:'SUPPLY',lane,count:large?(j===1?6:7):4}
+      {type:'GUNNER',lane,count:large?58:35},
+      {type:'SUPPLY',lane,count:large?(j===1?6:7):4},
+      {type:'SCOUT',lane,count:large?2:1}
     ]);
   }
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -31,7 +35,7 @@ const BattleOps=(()=>{
     const program=Commander.compile(source);
     program.book=book;
     for(const row of program.roster){
-      if(!models.includes(row.type))bad(row.line,'仅支持 GUNNER、SUPPLY 和 ENGINEER');
+      if(!models.includes(row.type))bad(row.line,'仅支持 GUNNER、SUPPLY、ENGINEER 和 SCOUT');
     }
     // Preflight both sizes so an upload remains playable when the limit changes.
     for(const size of [limit,maxLimit])roster(program,rules(0,size));
@@ -119,7 +123,7 @@ const BattleOps=(()=>{
     s.factories=[];s.forts=[];s.intel=[new Set(),new Set()];s.profile=new Map();
     s.players.forEach((p,i)=>{
       Object.assign(p.stats,{damageReceived:0,damageDealt:0,structureDamage:0,enemyRebuiltHP:0});
-      Object.assign(p,{bus:s.programs[i].createBus(),commandState:new State(),serial:0,memory:Object.create(null),queue:[],lastOrderId:0,contacts:new Map(),inbox:[],random:s.map.seed+12481,phase:'',
+      Object.assign(p,{observer:new recon.Observer(),bus:s.programs[i].createBus(),commandState:new State(),serial:0,memory:Object.create(null),queue:[],lastOrderId:0,contacts:new Map(),inbox:[],random:s.map.seed+12481,phase:'',
         factorySerial:0,activeFactories:0,fullIncome:s.rule.income+3*s.rule.postIncome,
         factoryRules:Object.freeze({...industry.rules,hp:s.rule.limit>limit?3000:1800}),
         groups:new Set(),metrics:{factorySpent:0,factoriesBuilt:0,factoriesDestroyed:0,factoriesDemolished:0,coverUses:0,facilities:0,towerLoads:0,deliveries:0,supplyRuns:0,flanks:0,depotLoads:0,gunnerLoads:0,pistolLoads:0,
@@ -140,18 +144,10 @@ const BattleOps=(()=>{
     }
     s.sides=army;
     for(const i of [0,1]){
-      const allies=army[i],seen=s.intel[i];seen.clear();
-      seen.add(s.bases[1-i].id);
-      const sensors=allies.slice().sort((a,b)=>b.spec.vision-a.spec.vision);
-      for(const u of army[1-i]){
-        if(u.type==='BASE')continue;
-        if(u.type==='FORT'||u.type==='FACTORY'){seen.add(u.id);continue;}
-        for(const f of sensors){
-          if(!f.spec.vision)continue;
-          const d=(u.x-f.x)**2+(u.y-f.y)**2;
-          if(d<=f.spec.vision**2 && (f.type==='BASE'||Geo.clear(s.map,f,u))){seen.add(u.id);break;}
-        }
-      }
+      const observer=s.players[i].observer,seen=s.intel[i];
+      seen.clear();
+      observer.sample(s,army[i]);
+      for(const u of army[1-i])if(observer.sees(u))seen.add(u.id);
     }
   }
   function unit(s,u,i){
@@ -180,14 +176,20 @@ const BattleOps=(()=>{
     }
     const objectives=s.posts.map(b=>({x:b.x,y:b.y,lane:b.lane,owner:b.owner===-1?0:b.owner===i?1:-1,
       progress:b.progress,capturer:b.capturer===-1?0:b.capturer===i?1:-1}));
+    const base=s.bases[1-i],visible=seen.has(base.id);
+    const enemyBase=visible?{...unit(s,base,i),visible}:{id:base.id,type:'BASE',x:base.x,y:base.y,maxHp:base.maxHp,protected:false,hp:null,visible};
     const env={...basic,seed:s.map.seed,tick:s.tick,side:i,unitLimit:s.rule.limit,
       ...factory.snapshot(p,s.tick),events:p.inbox,contacts,objectives,
-      terrain:s.terrain,home:unit(s,s.bases[i],i),enemyBase:unit(s,s.bases[1-i],i),
+      terrain:s.terrain,home:unit(s,s.bases[i],i),enemyBase,enemyBaseHP:enemyBase.hp,
       factoryRules:p.factoryRules,myFactories:s.factories.filter(f=>f.i===i).map(industry.snapshot),
-      enemyFactories:s.factories.filter(f=>f.i!==i).map(industry.snapshot),
+      enemyFactories:s.factories.filter(f=>f.i!==i&&seen.has(f.id)).map(industry.snapshot),
       towerRules:construction.rules,myTowerSites:p.sites.map(construction.snapshot),
-      myTowers:s.forts.filter(f=>f.i===i).map(f=>unit(s,f,i)),enemyTowers:s.forts.filter(f=>f.i!==i).map(f=>unit(s,f,i)),
+      myTowers:s.forts.filter(f=>f.i===i).map(f=>unit(s,f,i)),enemyTowers:s.forts.filter(f=>f.i!==i&&seen.has(f.id)).map(f=>unit(s,f,i)),
       myUnits,enemies,memory:p.memory};
+    p.observer.remember(env);
+    env.confirmedLost=p.observer.confirmed;
+    env.observedDamage=p.stats.structureDamage;
+    env.recon=p.observer.reports(env);
     env.economy=economy(s,p,basic,env.queue);
     env.factory.ready=!env.factory.busy&&env.capacity>0&&env.funds>=book.GUNNER.cost;
     p.inbox=[];
@@ -202,6 +204,13 @@ const BattleOps=(()=>{
       if(Object.hasOwn(Commander.field.api,name))return intel(name,a,l,c);
       const [x,y,z,w]=a;
       const pos=v=>{if(!v||!Number.isFinite(v.x)||!Number.isFinite(v.y)||Math.abs(v.x)>100000||Math.abs(v.y)>100000)bad(l,'需要带 x,y 的对象');return v;};
+      if(name==='reconAt'){
+        if(!Number.isFinite(x)||!Number.isFinite(y))bad(l,'坐标必须是有限数值');
+        const observer=s.players[i].observer,q=point(x,y);
+        c.charge(100+observer.sensors.length,l);
+        return {visible:observer.sees(q),scouted:observer.sees(q,observer.scouts),
+          trailSeconds:Math.max(0,observer.expires(q)-s.tick)/hz};
+      }
       if(name==='getCommandState'){
         c.charge(120+e.myUnits.length*2+s.players[i].groups.size*4,l);
         return s.players[i].commandState.read(e,Commander.sensors);
@@ -229,7 +238,7 @@ const BattleOps=(()=>{
       if(name==='random'){
         const p=s.players[i];p.random=(Math.imul(p.random,1664525)+1013904223)>>>0;return p.random/4294967296;
       }
-      if(name==='quote'){if(typeof x!=='string'||!s.programs[i].book[x])bad(l,'仅支持 GUNNER、SUPPLY 和 ENGINEER');return config(s,i,x);}
+      if(name==='quote'){if(typeof x!=='string'||!s.programs[i].book[x])bad(l,'仅支持 GUNNER、SUPPLY、ENGINEER 和 SCOUT');return config(s,i,x);}
       if(name==='group'){
         if(typeof x!=='string'||!x.trim())bad(l,'group 需要组名');
         c.charge(e.myUnits.length,l);
@@ -353,7 +362,7 @@ const BattleOps=(()=>{
         }else{
           const type=args.length>2?c:'ALL',lane=args[3];
           if(!Number.isInteger(b)||b<0||b>maxLimit||type!=='ALL'&&!validModel(type)||args.length>3&&!lanes.includes(lane))error();
-          const match=u=>(type==='ALL'||u.type===type)&&(!lane||u.lane===lane);
+          const match=u=>(type==='ALL'?u.type!=='SCOUT':u.type===type)&&(!lane||u.lane===lane);
           let needed=b;
           for(const u of ownUnits)if(u.group===a){
             if(needed&&match(u))needed--;
@@ -367,10 +376,11 @@ const BattleOps=(()=>{
       let selected;
       if(Number.isInteger(a))selected=[lookup(a)].filter(Boolean);
       else if(name==='setFormation'&&Array.isArray(a))selected=[...new Set(a)].map(lookup).filter(Boolean);
-      else if(a==='ALL')selected=ownUnits;
+      else if(a==='ALL')selected=ownUnits.filter(u=>u.type!=='SCOUT'||name==='autoScout');
       else if(validModel(a))selected=ownUnits.filter(u=>u.type===a);
       else if(p.groups.has(a))selected=ownUnits.filter(u=>u.group===a);
       else error();
+      if(name==='autoScout')selected=selected.filter(u=>u.type==='SCOUT');
       // Logistics temporarily overrides movement without replacing the mission.
       if(name==='resupply'||name==='returnToBase'){
         for(const u of selected){
@@ -469,7 +479,8 @@ const BattleOps=(()=>{
   function assign(s,u){
     const {name,args,at}=u.order,[,b,c]=args,d=u.dest,ally=s.bases[u.i],v=s.identities.get(b);
     u.focus=null;
-    if(u.ai.support){
+    if(name==='autoScout'){d.x=u.x;d.y=u.y;}
+    else if(u.ai.support){
       const {x,y}=u.ai.support;
       d.x=x;d.y=y;
     }else if(Object.hasOwn(industry.commands,name)){

@@ -1,4 +1,4 @@
-// Public, destructible field factories. The base queue is independent of their lifetime.
+// Destructible field factories. The base queue is independent of their lifetime.
 const FieldIndustry=(()=>{
   const {hz,period}=typeof EventCatalog==='undefined'?require('./event-catalog.js'):EventCatalog;
   const production=typeof UnitFactory==='undefined'?require('./factory.js'):UnitFactory;
@@ -12,13 +12,13 @@ const FieldIndustry=(()=>{
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const same=(a,b)=>a.x===b.x&&a.y===b.y;
   const at=(s,i,point)=>s.factories.find(f=>f.i===i&&same(f,point));
-  function valid(s,i,point){
+  function valid(s,i,point,commit=false){
     return Number.isFinite(point.x)&&Number.isFinite(point.y)&&
       s.factories.filter(f=>f.i===i).length<rules.maxFactories&&
       s.bases.every(b=>distance(point,b)>=rules.baseDistance)&&
       s.posts.every(b=>distance(point,b)>=rules.postDistance)&&
-      s.factories.every(f=>distance(f,point)>=rules.minSpacing)&&
-      s.players.every(p=>p.sites.every(t=>distance(t,point)>=rules.minSpacing))&&
+      s.factories.every(f=>!commit&&f.i!==i&&!s.intel[i].has(f.id)||distance(f,point)>=rules.minSpacing)&&
+      s.players.every((p,j)=>p.sites.every(t=>!commit&&i!==j&&!s.intel[i].has(t.id)||distance(t,point)>=rules.minSpacing))&&
       Geo.fitsCircle(s.map,point,rules.radius);
   }
   function query(s,i,name,args){
@@ -75,7 +75,7 @@ const FieldIndustry=(()=>{
   }
   function start(s,i,point){
     const p=s.players[i];
-    if(p.funds<rules.cost||!valid(s,i,point))return null;
+    if(p.funds<rules.cost||!valid(s,i,point,true))return null;
     p.funds-=rules.cost;p.stats.spent+=rules.cost;p.metrics.factorySpent+=rules.cost;
     const maxHp=p.factoryRules.hp;
     // IDs never collide with the positive soldier and tower streams, even after demolition.

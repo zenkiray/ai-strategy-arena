@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front | Game mechanics
 
-Game v3.5.1 · Strategy API v5 · 73 system events plus custom signals.
+Game v4.0.0 · Strategy API v6 · 79 system events plus custom signals.
 
 [Strategy API](STRATEGY.en.md) · [中文](MECHANICS.md)
 
@@ -38,6 +38,8 @@ Game v3.5.1 · Strategy API v5 · 73 system events plus custom signals.
 
 **Supplier · SUPPLY**　Cost 16, training 1.2 s, HP 130, speed 55, sight 152. Pistol range 76, 12 rounds, 7 damage once per second. Carries 144 separate MG rounds. Neither weapon shoots through cover.
 
+**Scout · SCOUT**　Cost 18, base training 1.6 s, HP 100, speed 65, sight 240. Pistol: 12 rounds, range 76, 7 damage per second. Returns to base when empty. A chevron marks a scout. Scouts never capture, contest or interrupt a post.
+
 **Engineer · ENGINEER**　Cost 24, training 1.6 s, HP 140, speed 48, sight 152. Pistol only, range 76, 12 rounds, 7 damage once per second. Crossed dots show pistol ammo. Return to base when empty.
 
 **Continuous production**　Income per second is 9 + 7 per post on standard maps, 11 + 7 per post with boosted income and 12 + 9 per post with rapid training. Without field factories, full production averages 13.33–15 credits/s or 18.33–20 with rapid training. One post sustains base production. With three online factories, sustained training consumes the full income from all three posts. Losing all posts drains reserves. Income arrives once a second. Keep cash for prepaid orders and rebuilding.
@@ -52,9 +54,9 @@ Game v3.5.1 · Strategy API v5 · 73 system events plus custom signals.
 
 **Reloading**　Empty cargo or pistol sends a supplier home. An empty gunner searches within 185, weighing travel direction, stock, cooldown, recent fire and cover. Without a supplier it heads home and keeps looking. After 4 s of pursuit it continues home but can still accept deliveries. A delivery bringing ammo to 24 or more ends the trip. Forced returns and units already loading cannot accept deliveries. Stay within 96 of home for 1.5 s to reload. Returning units do not shoot. Posts do not supply ammo.
 
-**Base**　Base HP 3,150 or 5,250 for large. Vulnerable from the start. attack(GUNNER, BASE) pushes past towers and prioritizes the base in range. attackUnit(id, enemyBase.id) focuses it exclusively. Towers keep firing. Subtract 1 armor, multiply by min(1, 0.58 + 0.2 × owned posts) and round to the nearest integer, minimum 1.
+**Base**　Base HP 3,150 or 5,250 for large. Vulnerable from the start. attack(GUNNER, BASE) pushes past towers and prioritizes the base in range. attackUnit(id, enemyBase.id) needs current sight. Use attack(GUNNER, BASE) to approach unseen coordinates. Towers keep firing. Subtract 1 armor, multiply by min(1, 0.58 + 0.2 × owned posts) and round to the nearest integer, minimum 1.
 
-**MG tower · FORT**　Public and stationary while alive. HP 1,440 in standard matches or 2,400 in large matches, including rebuilt towers. Destroying a full tower takes 360 or 600 gunner hits respectively. Cover blocks shots in both directions. Range 220. Fires 8 rounds every 0.6 s, 2 ticks apart, 8 damage each. A full magazine holds 120 rounds. When empty the tower stops shooting for 4 s to reload automatically. No field supplies required.
+**MG tower · FORT**　Visible only within allied sight and stationary while alive. HP 1,440 in standard matches or 2,400 in large matches, including rebuilt towers. Destroying a full tower takes 360 or 600 gunner hits respectively. Cover blocks shots in both directions. Range 220. Fires 8 rounds every 0.6 s, 2 ticks apart, 8 damage each. A full magazine holds 120 rounds. When empty the tower stops shooting for 4 s to reload automatically. No field supplies required.
 
 **Variation**　Automatic stride varies by up to 2.5%, positioning by 4 per axis, first burst by up to 2 ticks. Target choices can vary. Weapon stats and precise orders stay fixed.
 
@@ -94,7 +96,7 @@ Game v3.5.1 · Strategy API v5 · 73 system events plus custom signals.
 
 **What counts as progress**　A post changes hands, a tower falls or combined building HP drops by another 20 by default. After 30 seconds without progress the next review flags a stalemate. Persistent alerts normally repeat no sooner than 15 seconds later.
 
-**Who decides**　The strategy chooses its objectives and response. Each side sees only its own information, visible enemy troops and public buildings. A failed objective never ends the match. Inspect Command callbacks and their orders in the report.
+**Who decides**　The strategy chooses its objectives and response. Each side sees only its own information, visible enemy troops and visible buildings. Enemy base position is public, HP requires sight. Hidden structures retain only their last observed records. A failed objective never ends the match. Inspect Command callbacks and their orders in the report.
 
 ## 07  Event directory
 
@@ -181,7 +183,7 @@ Shared fields　`kind, domain, time, deliveredAt, chainId, depth`
 |---|---|---|---|---|
 | Base alert | `onBaseThreatDetected` | 0.6 s | First visible enemy within 300 of home. | id, ally |
 | All clear | `onBaseThreatCleared` | 0.6 s | No visible enemies remain within 300 of home. | id, ally |
-| Last tower lost | `onBaseExposed` | 0.6 s | Either side lost its last tower. Bases are always vulnerable. | id, ally |
+| Last tower lost | `onBaseExposed` | 0.6 s | Your side lost its last tower. Bases are always vulnerable. | id, ally |
 | Base hit | `onBaseDamaged` | 0.6 s | Total hits on your base this round. | id, ally, count, damage |
 | Critical base HP | `onBaseHealthLow` | 0.6 s | Your base reached 30% HP or less. | id, ally |
 
@@ -196,7 +198,18 @@ Shared fields　`kind, domain, time, deliveredAt, chainId, depth`
 | Construction started | `onTowerRebuildStarted` | 0.6 s | Your side paid once. workers counts the engineers on site. | id, ally, x, y, workers |
 | Construction paused | `onTowerRebuildPaused` | 0.6 s | No friendly workers remain active. progress is retained (0–1). | id, ally, x, y, progress |
 | Construction resumed | `onTowerRebuildResumed` | 0.6 s | Friendly workers returned to a paid site. | id, ally, x, y, workers, progress |
-| Tower rebuilt | `onTowerRebuilt` | 0.6 s | A tower on either side has returned with its original ID, full HP and a full magazine. x,y mark its new position. | id, ally, x, y |
+| Tower rebuilt | `onTowerRebuilt` | 0.6 s | A friendly or observed enemy tower has returned with its original ID, full HP and a full magazine. x,y mark its new position. | id, ally, x, y |
+
+### Reconnaissance · Recon (6)
+
+| Event | Handler | Delay | Trigger | Fields |
+|---|---|---|---|---|
+| Sector report | `onReconUpdated` | 0.6 s | Scout presence, tracked IDs, low-ammo count or trail coverage changed. At most one report per lane per round. | lane, count, ids, structureIds, ammo, maxAmmo, lowAmmo, scouts, trailUntil, observedAt |
+| Structure sighted | `onReconStructureFound` | 0.6 s | A scout or trail gained sight of a building. | id, x, y, type, hp |
+| Troops concentrated | `onReconClusterFormed` | 0.6 s | At least five troops tracked in one lane, on upward crossing. | lane, count, ids, structureIds, ammo, maxAmmo, lowAmmo, scouts, trailUntil, observedAt |
+| Low ammunition | `onReconAmmoLow` | 0.6 s | A tracked soldier or tower first seen at or below 25% ammunition or crossing that threshold. | id, x, y, type, ammo, maxAmmo |
+| Trail expired | `onReconTrailExpired` | 0.6 s | Last trail sample originating in this lane expired. Other sensors can remain. | lane, count, ids, structureIds, ammo, maxAmmo, lowAmmo, scouts, trailUntil, observedAt |
+| Scout down | `onReconScoutLost` | 0.6 s | A friendly scout was killed. | id, x, y |
 
 ### Contacts · Enemy (4)
 

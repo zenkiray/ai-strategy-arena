@@ -1,4 +1,9 @@
 {
+  "侦察兵": "Scout",
+  "自主侦察": "Patrol",
+  "隐蔽撤离": "Evade",
+  "箭头圆点是侦察兵。": "Chevrons mark scouts. ",
+  "侦察迂回": "Scout and flank",
   "司令部指令": "HQ orders",
   "敌军": "Enemy",
   "推进": "Advance",
