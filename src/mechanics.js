@@ -1,0 +1,80 @@
+// The player manual and the in-game reader use identical sections.
+const Mechanics=(()=>{
+  const en=typeof Locale!=='undefined'&&Locale.en;
+  const {domains,systemCount,version}=EventCatalog;
+  const title=en?'AI Strategy Arena · Command Front | Game mechanics':'AI 弈场 · 指令前线｜游戏机制手册';
+  const summary=en?'Strategy API v'+version+' · '+systemCount+' system events plus custom signals.':'策略 API v'+version+' · '+systemCount+' 种系统事件，另有自定义信号。';
+  const opening=en?[
+    ['01  What wins a match?',[
+      ['Break the defenses','Eliminate all four enemy towers, then destroy the base. A reloading tower still protects it. There is no time limit. Only simultaneous destruction is a draw. An early stop leaves the match unresolved.'],
+      ['How to play','In Match setup, load a template for each side or import two strategy files. Both must use the same force limit. Simulation runs locally in one browser. There is no online matchmaking.'],
+      ['Map and fairness','Both sides share mirrored terrain. Reuse map seed, behavior seed, scripts and side order for comparisons. Seed 0 for behavior disables individual variation. Swap sides to compare starting positions.']
+    ]],
+    ['02  Territory and resources',[
+      ['A, B and C','Hold the top, middle or bottom post uncontested for one second. A contested or empty post resets capture progress. The old owner keeps earning until ownership changes.'],
+      ['Income','Earn 14 per second, or 20 with boosted income, plus 4 per owned post. Posts also increase damage against the base. Points are for review only.'],
+      ['Training','Standard starts with 1,500 credits and 120 slots. Large starts with 2,500 and 200. Opening troops cost money. Up to four reinforcements train in order. Each reserves a slot and costs credits immediately. Fast training uses two thirds of normal time rounded up to the next decision round.']
+    ]],
+    ['03  Weapons and logistics',Handbook.combat],
+    ['04  Who makes the decisions?',[
+      ['Commander','Orders persist until replaced. Per-unit orders normally beat group orders, which beat team orders. Script priority can override this. Movement, stance, fire, cover and formation compete separately.'],
+      ['Soldiers','Gunners can shoot on the move. They choose targets, avoid fire and peek if they can reach cover and a firing position. Cover only blocks intersecting rays. Suppliers prioritize deliveries.'],
+      ['Information','Gunners see 212 units, suppliers 152. Allies share vision. The base radar sees through cover out to 300. A lost contact is retained for 12 seconds, with no live updates.'],
+      ['Spectating','Use Orders and hover or pin a unit to inspect its mission, action and source. Zoom with the wheel or pinch. Read the decision chains in a report to see which callback issued an order.']
+    ]],
+    ['05  When do events arrive?',[
+      ['Detection','Combat runs at 30 ticks per second. Both players receive their own snapshots every 0.2 seconds. Events reflect earlier observations. The delay in the table starts at detection.'],
+      ['Example','At 8.2 s, 4 of 12 gunners are low on ammo. At 8.6 s, their group hears the alert. It can signal the base, which receives the request at 8.8 s at the earliest. Check the current roster before sending supplies.'],
+      ['Thresholds','Default low-ammo warning above 30%, recovery at or below 10%. Loss threshold 50% since the last alert. Rally requires 80% within 90 of the group center. A group can change these thresholds.'],
+      ['Filtering','Only declared handlers run. Disbanded groups, canceled zone watches and invalid recipients suppress stale deliveries. Signals are not recursive calls. A chain allows 12 levels and 64 children.'],
+      ['Review','A chain ID links direct signals and follow-ups. New observations and periodic timer firings start independent chains. Reports list subscribed calls and key actions, not every simulation tick.']
+    ]]
+  ]:[
+    ['01　怎样赢得一局',[
+      ['先拆塔，再打基地','双方各有四座机枪塔，最后一座倒下才可攻击基地。塔在装弹时仍提供保护。摧毁敌方基地即可获胜，双方基地同帧被毁才算平局。没有倒计时，提前停止只生成未决战报。'],
+      ['谁在对战','在对战准备中分别载入模板或上传策略，双方人数上限须一致。两份脚本在同一浏览器里对战。分享网址后，每位访客各自运行游戏，策略库也各自保存。'],
+      ['怎样公平比较','地图左右镜像。复盘时固定地图种子、行为种子、策略和阵营顺序。行为种子设为 0 可关闭个体差异。换边评测让两份策略在相同条件下互换出生侧。']
+    ]],
+    ['02　据点、收入与兵力',[
+      ['A、B、C 有什么用','依次对应上、中、下路据点。只有一方在圈内连续驻留 1 秒才能占领。双方同时在场或全部离开会重置进度。易手前，原占领方仍获得收入。'],
+      ['资金与攻城','基础收入每秒 14，加速补给时为 20。每占一处，每秒多 4 资金，还能提高对基地的伤害。击杀和占点积分仅供复盘。'],
+      ['为什么不能无限出兵','标准局每方 1500 资金、120 个名额，大规模局 2500 资金、200 个名额。开局配兵也扣款。增援排队时立即扣款并占用名额，最多排 4 人，依次训练。快速动员工期乘 2/3，向上取整到 0.2 秒。']
+    ]],
+    ['03　武器、掩体与后勤',Handbook.combat],
+    ['04　谁在做决定',[
+      ['指挥层','指令持续生效。默认单兵指令优先于兵团，兵团优先于全军或兵种。脚本可以调整优先级。移动、姿态、开火、掩体和队形各自判断冲突。'],
+      ['单兵层','机枪兵可边走边打。自主行动时会分配目标，受威胁时寻找能挡住来火且有探身射界的位置。掩体只挡穿过它的射线，侧翼仍可命中。补给兵优先送弹。'],
+      ['情报层','机枪兵视野 212，补给兵 152。友军共享所见，基地 300 范围内的雷达能穿透掩体。失联后保留 12 秒旧情报，期间看不到实时位置。'],
+      ['观战与复盘','打开决策标注，悬停或点击士兵可看任务、当前动作和来源。滚轮或双指缩放。战报里的决策链可追查触发事件与指令行号。']
+    ]],
+    ['05　从观察到下令',[
+      ['何时收到消息','战斗每秒模拟 30 帧。双方每 0.2 秒基于同一时刻各自可见的快照决策。下表的延时从检测到变化的那一轮开始。收到通知时战况可能已变。'],
+      ['一个补给例子','第 8.2 秒，先锋队 12 名机枪兵里有 4 名缺弹。第 8.6 秒，兵团收到缺弹告警。若兵团立即发信号，基地最早第 8.8 秒收到求援。基地再核对剩余兵力、弹药和资金，决定是否增援。'],
+      ['多久再报一次','默认缺弹比例超过 30% 报警，回落至 10% 或更低才恢复。战损按上次告警后阵亡人数除以阵亡加现员计算，达到 50% 报警。集结默认要求 80% 成员在兵团中心 90 范围内。策略可以修改阈值。'],
+      ['哪些消息会取消','只派发脚本声明过的事件。兵团解散、监视区域撤销或收件人失效会取消相关待发通知。信号最早下一轮收到。单条决策链最多延伸 12 层、产生 64 个后续事件。'],
+      ['怎样读战报','同一方的链号可追溯直接转发的信号和后续任务。新观测和周期任务每次触发会另起一条链。战报记录已订阅的响应次数和关键动作，未订阅的事件不会加入统计。']
+    ]]
+  ];
+  const index=domains.map(d=>[d.title+' · '+d.domain+' ('+d.entries.length+')',d.entries.map(e=>[
+    e.label+' · '+e.name,(e.seconds?e.seconds+(en?' s':' 秒'):(en?'Immediate':'立即'))+' · '+e.description])]);
+  const closing=en?['Review checklist','When proposing a new event, record the observer, trigger, recovery threshold, delay, fields, cancellation rules and a reproducible example. Check for overlap with existing events first.']:
+    ['后续补充清单','增加事件前，先查下表是否已有等价通知。记录观察方、触发条件、恢复条件、响应延时、可见字段、失效规则，以及一局可以复现的例子。'];
+  function markdown(){
+    const lines=['# '+title,'',summary,'',en?'[Strategy API](STRATEGY.en.md) · [中文](MECHANICS.md)':'[策略 API](STRATEGY.md) · [English](MECHANICS.en.md)',''];
+    for(const [heading,entries] of opening){
+      lines.push('## '+heading,'');
+      for(const [name,desc] of entries)lines.push('**'+name+'**　'+desc,'');
+    }
+    lines.push(en?'## 06  Event directory':'## 06　事件对照表','',en?'The delay starts at detection. Fields are in addition to the shared event envelope.':'延时从检测轮次起算。表格仅列专属字段，信号的时间为最短延时。','',
+      (en?'Shared fields':'共有字段')+'　`'+Object.keys(EventCatalog.common).join(', ')+'`','');
+    for(const d of domains){
+      lines.push('### '+d.title+' · '+d.domain+' ('+d.entries.length+')','',
+        en?'| Event | Handler | Delay | Trigger | Fields |':'| 事件 | 回调名 | 延时 | 触发条件 | 专属字段 |','|---|---|---|---|---|');
+      for(const e of d.entries)lines.push('| '+e.label+' | `'+e.name+'` | '+(e.seconds?e.seconds+' s':en?'Immediate':'立即')+' | '+e.description+' | '+(Object.keys(e.fields).join(', ')||'—')+' |');
+      lines.push('');
+    }
+    lines.push('## '+closing[0],'',closing[1],'',en?'| Proposed event | Observer | Trigger and reset | Delay | Fields | Cancellation | Test case |':'| 拟增事件 | 观察方 | 触发与恢复条件 | 延时 | 字段 | 取消条件 | 验证场景 |','|---|---|---|---|---|---|---|','|　|　|　|　|　|　|　|','');
+    return lines.join('\n');
+  }
+  return {title,summary,sections:[...opening,...index,closing],markdown};
+})();

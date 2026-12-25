@@ -1,0 +1,174 @@
+# AI Strategy Arena · Command Front | Game mechanics
+
+Strategy API v3 · 48 system events plus custom signals.
+
+[Strategy API](STRATEGY.en.md) · [中文](MECHANICS.md)
+
+## 01  What wins a match?
+
+**Break the defenses**　Eliminate all four enemy towers, then destroy the base. A reloading tower still protects it. There is no time limit. Only simultaneous destruction is a draw. An early stop leaves the match unresolved.
+
+**How to play**　In Match setup, load a template for each side or import two strategy files. Both must use the same force limit. Simulation runs locally in one browser. There is no online matchmaking.
+
+**Map and fairness**　Both sides share mirrored terrain. Reuse map seed, behavior seed, scripts and side order for comparisons. Seed 0 for behavior disables individual variation. Swap sides to compare starting positions.
+
+## 02  Territory and resources
+
+**A, B and C**　Hold the top, middle or bottom post uncontested for one second. A contested or empty post resets capture progress. The old owner keeps earning until ownership changes.
+
+**Income**　Earn 14 per second, or 20 with boosted income, plus 4 per owned post. Posts also increase damage against the base. Points are for review only.
+
+**Training**　Standard starts with 1,500 credits and 120 slots. Large starts with 2,500 and 200. Opening troops cost money. Up to four reinforcements train in order. Each reserves a slot and costs credits immediately. Fast training uses two thirds of normal time rounded up to the next decision round.
+
+## 03  Weapons and logistics
+
+**Gunner · GUNNER**　Cost 10, training 0.8 s, HP 160, speed 39, range 164, sight 212. Carries 48 rounds. Six shots per 0.8 s burst, two ticks apart, 4 damage each. Range and line of sight are checked for every shot.
+
+**Supplier · SUPPLY**　Cost 14, training 1.2 s, HP 130, speed 55, sight 152. Pistol range 76, 12 rounds, 7 damage once per second. Carries 144 separate MG rounds. Neither weapon shoots through cover.
+
+**Read the dots**　Cyan and orange are gunners. Green and yellow are suppliers. Fill shows remaining MG rounds or cargo. A hollow dot is empty. Firing flashes preserve the fill level. Hover for pistol ammo.
+
+**Deliveries**　Suppliers seek gunners at 24 rounds or less. Up to 24 per delivery, within 48, clear line of sight, at least 0.4 s between transfers. Look for green links.
+
+**Reloading**　Empty cargo or pistol sends a supplier home. An empty gunner looks within 185 for a supplier, returning if none is found or after 4 s. Stay within 96 of home for 1.5 s to reload and resume orders. Returning units do not shoot. Posts do not supply ammo.
+
+**Base**　Base HP 2,400 or 4,000 for large. All four towers must fall first. Attack orders redirect to towers until the base is exposed. Subtract 1 armor, multiply by min(1, 0.58 + 0.2 × owned posts) and round to the nearest integer, minimum 1.
+
+**MG tower · FORT**　Fixed, public, HP 300 or 500 for large. Range 202. Six rounds per 0.6 s burst, 6 damage each, 36 per magazine. Automatic reload takes 3 s. No field supplies required.
+
+**Variation**　Automatic stride varies by up to 2.5%, positioning by 4 per axis, first burst by up to 2 ticks. Target choices can vary. Weapon stats and precise orders stay fixed.
+
+## 04  Who makes the decisions?
+
+**Commander**　Orders persist until replaced. Per-unit orders normally beat group orders, which beat team orders. Script priority can override this. Movement, stance, fire, cover and formation compete separately.
+
+**Soldiers**　Gunners can shoot on the move. They choose targets, avoid fire and peek if they can reach cover and a firing position. Cover only blocks intersecting rays. Suppliers prioritize deliveries.
+
+**Information**　Gunners see 212 units, suppliers 152. Allies share vision. The base radar sees through cover out to 300. A lost contact is retained for 12 seconds, with no live updates.
+
+**Spectating**　Use Orders and hover or pin a unit to inspect its mission, action and source. Zoom with the wheel or pinch. Read the decision chains in a report to see which callback issued an order.
+
+## 05  When do events arrive?
+
+**Detection**　Combat runs at 30 ticks per second. Both players receive their own snapshots every 0.2 seconds. Events reflect earlier observations. The delay in the table starts at detection.
+
+**Example**　At 8.2 s, 4 of 12 gunners are low on ammo. At 8.6 s, their group hears the alert. It can signal the base, which receives the request at 8.8 s at the earliest. Check the current roster before sending supplies.
+
+**Thresholds**　Default low-ammo warning above 30%, recovery at or below 10%. Loss threshold 50% since the last alert. Rally requires 80% within 90 of the group center. A group can change these thresholds.
+
+**Filtering**　Only declared handlers run. Disbanded groups, canceled zone watches and invalid recipients suppress stale deliveries. Signals are not recursive calls. A chain allows 12 levels and 64 children.
+
+**Review**　A chain ID links direct signals and follow-ups. New observations and periodic timer firings start independent chains. Reports list subscribed calls and key actions, not every simulation tick.
+
+## 06  Event directory
+
+The delay starts at detection. Fields are in addition to the shared event envelope.
+
+Shared fields　`kind, domain, time, deliveredAt, chainId, depth`
+
+### Match · Match (4)
+
+| Event | Handler | Delay | Trigger | Fields |
+|---|---|---|---|---|
+| Opening | `onMatchStarted` | Immediate | Runs once at time zero. Opening troops are in myUnits and do not produce deployment callbacks. | — |
+| Phase change | `onMatchPhaseChanged` | 0.2 s | Your phase label changed. name is the new phase. | name |
+| Funds available | `onMatchFundsReached` | 0.2 s | First sample at or above the watchFunds threshold, then on upward crossings. | funds |
+| Match over | `onMatchEnded` | Immediate | Base destroyed. result is 1 for a win, 0 for a draw or −1 for a loss. Manual stops do not count. | result |
+
+### Soldiers · Unit (15)
+
+| Event | Handler | Delay | Trigger | Fields |
+|---|---|---|---|---|
+| Reinforcement | `onUnitDeployed` | 0.2 s | A newly trained unit has entered its spawn lane. | id, type, group, lane |
+| Under fire | `onUnitDamaged` | 0.2 s | Hits on one soldier in a decision round are combined into count and total damage. | id, type, group, count, damage |
+| Low HP | `onUnitHealthLow` | 0.2 s | HP fell to 30% or less. | id, type, group |
+| Unit lost | `onUnitDied` | 0.2 s | Last known group before death. byId can already return null. | id, type, group |
+| Low ammo | `onUnitAmmoLow` | 0.2 s | Weapon ammo fell to half, 24 MG or 6 pistol rounds. | id, type, group |
+| Empty weapon | `onUnitAmmoDepleted` | 0.2 s | The weapon ran dry. A supplier carries separate MG cargo. | id, type, group |
+| Ammo received | `onUnitSupplyReceived` | 0.2 s | This gunner received amount rounds from supplier ID from. | id, type, group, from, amount |
+| Delivery complete | `onUnitSupplyDelivered` | 0.2 s | This supplier delivered amount rounds to gunner ID to. | id, type, group, to, amount |
+| Cargo empty | `onUnitCargoDepleted` | 0.2 s | The supplier has no MG ammunition left. | id, type, group |
+| In cover | `onUnitCoverReached` | 0.2 s | Reached a position blocking an incoming line of fire. x and y are observed coordinates. | id, type, group, x, y |
+| Peeking | `onUnitPeekStarted` | 0.2 s | Moving to x and y for a firing angle. A shot is not guaranteed. | id, type, group, x, y |
+| Returning | `onUnitReturnStarted` | 0.2 s | Heading back to base for ammo. | id, type, group |
+| Reloaded | `onUnitRestocked` | 0.2 s | Finished reloading at home. | id, type, group |
+| Arrived | `onUnitArrived` | 0.2 s | Entered a radius of 18 for moveTo or 65 for advance. x and y are order coordinates. | id, type, group, x, y |
+| Stuck | `onUnitMovementBlocked` | 0.2 s | Moved at most 6 over 2 seconds while still far from goal. Returns and deliberate hiding are excluded. | id, type, group, x, y |
+
+### Groups · Group (8)
+
+| Event | Handler | Delay | Trigger | Fields |
+|---|---|---|---|---|
+| Group formed | `onGroupCreated` | 0.4 s | The group was first observed. | group, size, gunners, lowAmmo, ratio |
+| Member joined | `onGroupMemberJoined` | 0.4 s | One notice per new member, including initial members. | group, size, gunners, lowAmmo, ratio, id |
+| Member left | `onGroupMemberLeft` | 0.4 s | dead marks a death. Disbanding does not generate individual departures. | group, size, gunners, lowAmmo, ratio, id, dead |
+| Rallied | `onGroupRallied` | 0.4 s | The required share reached the rally radius around the group center x and y. | group, size, gunners, lowAmmo, ratio, x, y |
+| Heavy losses | `onGroupLossThresholdReached` | 0.4 s | Accumulated deaths reached the configured ratio. lost resets after the alert. | group, size, gunners, lowAmmo, ratio, lost |
+| Group short on ammo | `onGroupAmmoLow` | 0.4 s | The ratio exceeded the low threshold. Recovery rearms this notification. | group, size, gunners, lowAmmo, ratio |
+| Supply restored | `onGroupAmmoRecovered` | 0.4 s | The ratio fell to or below the recovery line with survivors present. | group, size, gunners, lowAmmo, ratio |
+| Group wiped out | `onGroupWipedOut` | 0.4 s | All remaining members died. Transfers or disbanding do not count. | group, size, gunners, lowAmmo, ratio |
+
+### Bases · Base (5)
+
+| Event | Handler | Delay | Trigger | Fields |
+|---|---|---|---|---|
+| Base alert | `onBaseThreatDetected` | 0.6 s | First visible enemy within 300 of home. | id, ally |
+| All clear | `onBaseThreatCleared` | 0.6 s | No visible enemies remain within 300 of home. | id, ally |
+| Base exposed | `onBaseExposed` | 0.6 s | Either side lost its last tower. That base can now take damage. | id, ally |
+| Base hit | `onBaseDamaged` | 0.6 s | Total hits on your base this round. | id, ally, count, damage |
+| Critical base HP | `onBaseHealthLow` | 0.6 s | Your base reached 30% HP or less. | id, ally |
+
+### Towers · Tower (4)
+
+| Event | Handler | Delay | Trigger | Fields |
+|---|---|---|---|---|
+| Tower hit | `onTowerDamaged` | 0.6 s | Hits and damage to one friendly tower in a round. | id, ally, count, damage |
+| Tower reloading | `onTowerReloadStarted` | 0.6 s | Magazine empty. The tower cannot fire while reloading. | id, ally |
+| Tower ready | `onTowerReloaded` | 0.6 s | Reload complete. | id, ally |
+| Tower destroyed | `onTowerDestroyed` | 0.6 s | The tower disappeared from the active roster. | id, ally |
+
+### Contacts · Enemy (4)
+
+| Event | Handler | Delay | Trigger | Fields |
+|---|---|---|---|---|
+| Enemy sighted | `onEnemySpotted` | 0.8 s | First sighting or first sighting after intel expired. | id, x, y, type |
+| Contact lost | `onEnemyLost` | 0.8 s | Last observed position. Loss of vision does not confirm a kill. | id, x, y, type |
+| Contact restored | `onEnemyRediscovered` | 0.8 s | Regained sight before intel expired. | id, x, y, type |
+| Intel expired | `onEnemyIntelExpired` | 0.8 s | Still unseen more than 12 seconds since last sighting. | id, x, y, type |
+
+### Watch zones · Area (4)
+
+| Event | Handler | Delay | Trigger | Fields |
+|---|---|---|---|---|
+| Zone entry | `onAreaEntered` | 0.8 s | ids lists newly visible enemies inside the area. | name, x, y, radius, threshold, count, ids |
+| Zone exit | `onAreaExited` | 0.8 s | ids lists known departures. lost lists contacts no longer visible. | name, x, y, radius, threshold, count, ids, lost |
+| Concentration detected | `onAreaClusterFormed` | 0.8 s | Count reached the threshold. ids lists all visible enemies in the area. | name, x, y, radius, threshold, count, ids |
+| Concentration dispersed | `onAreaClusterDispersed` | 0.8 s | Count fell below the threshold. ids contains remaining visible enemies. | name, x, y, radius, threshold, count, ids |
+
+### Posts · Post (3)
+
+| Event | Handler | Delay | Trigger | Fields |
+|---|---|---|---|---|
+| Capture started | `onPostCaptureStarted` | 0.8 s | capturer identifies the side making progress. | lane, x, y, owner, capturer, progress |
+| Capture interrupted | `onPostCaptureInterrupted` | 0.8 s | capturer identifies the interrupted side. | lane, x, y, owner, capturer, progress |
+| Post captured | `onPostOwnerChanged` | 0.8 s | previous and owner identify the old and new owners. | lane, x, y, owner, capturer, progress, previous |
+
+### Timers · Timer (1)
+
+| Event | Handler | Delay | Trigger | Fields |
+|---|---|---|---|---|
+| Timer | `onTimerFired` | Immediate | Runs when a scheduled task is due. Branch on name. | name |
+
+### Signals · Signal (1)
+
+| Event | Handler | Delay | Trigger | Fields |
+|---|---|---|---|---|
+| Command signal | `onSignalReceived` | 0.2 s | Sent by emit. target identifies the recipient. data defaults to null. A longer delay can be specified. | target, name, data |
+
+## Review checklist
+
+When proposing a new event, record the observer, trigger, recovery threshold, delay, fields, cancellation rules and a reproducible example. Check for overlap with existing events first.
+
+| Proposed event | Observer | Trigger and reset | Delay | Fields | Cancellation | Test case |
+|---|---|---|---|---|---|---|
+|　|　|　|　|　|　|　|

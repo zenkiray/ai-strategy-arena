@@ -1,0 +1,51 @@
+// Build a single offline file and both sets of documentation from the game contract.
+import {readFileSync,readdirSync,writeFileSync} from 'node:fs';
+import {runInNewContext,Script} from 'node:vm';
+import {bilingual,pageLabels} from './src/localize.mjs';
+const read=file=>readFileSync(new URL('src/'+file,import.meta.url),'utf8');
+const write=(file,text)=>writeFileSync(new URL(file,import.meta.url),text);
+const source=name=>read(name+'.js');
+const bundle=names=>names.map(name=>bilingual(source(name))).join('\n;\n');
+const page=read('page.html').replace(/<meta [^>]*data-template-only>\n/,'');
+const locale=source('locale').replace('/* STATIC_LABELS */{}',()=>JSON.stringify(pageLabels(page)));
+const effects=new URL('src/sfx/',import.meta.url);
+const clips=Object.fromEntries(readdirSync(effects).filter(name=>name.endsWith('.mp3')&&!['laser.mp3','reflect.mp3','charge.mp3','shield.mp3'].includes(name))
+  .sort().map(name=>[name.slice(0,-4),readFileSync(new URL(name,effects),'base64')]));
+const core=[source('vendor/acorn'),source('event-catalog'),source('locales/events.en'),
+  bundle(['intel','event-sources','events','commander','brain','ops','geometry','rts'])].join('\n;\n');
+
+const resources=`
+let Games,Guide,Handbook,Mechanics,Tactics,DisplayCatalog;
+function reloadResources(){
+  UnitAI.refreshLanguage();
+  DisplayCatalog=Locale.en?englishCatalog(EventCatalog):EventCatalog;
+  const material=(function(EventCatalog){
+    ${bundle(['tactics'])}
+    const Handbook=Locale.en?(()=>{${source('locales/handbook.en')};return Handbook;})():(()=>{${source('handbook')};return Handbook;})();
+    ${bundle(['games'])}
+    const Guide=Locale.en?(()=>{${source('locales/guide.en')};return Guide;})():(()=>{${source('guide')};return Guide;})();
+    ${source('mechanics')}
+    return {Games,Guide,Handbook,Mechanics,Tactics};
+  })(DisplayCatalog);
+  ({Games,Guide,Handbook,Mechanics,Tactics}=material);
+}
+reloadResources();`;
+const js=['"use strict";','/* '+read('vendor/acorn.LICENSE')+' */','const soundClips='+JSON.stringify(clips),
+  locale,core,bundle(['terrain','units','editor','paint','camera','report','sound','library','map-pool']),resources,bundle(['app'])].join('\n;\n');
+new Script(js,{filename:'index.html'});
+const html=page.replace('/* ARENA_CSS */',()=>read('ui.css')).replace('/* ARENA_JS */',()=>js.replace(/<\/script/gi,'<\\/script'));
+for(const en of [false,true]){
+  const {guide,manual,briefs,examples}=runInNewContext(core+'\n;\n'+resources+`
+    const game=Games.get('rts');
+    for(const {code} of game.presets)game.compile(code);
+    const briefs=[false,true].map(large=>Guide.forAI(game,729,large));
+    const examples=['vector','ember','mass','reserve','siege','commander','groups','awareness','cover'].map((key,i)=>({
+      name:'rts-'+key+(Locale.en?'.en':'')+'.js',text:game.presets[i].code
+    }));
+    ({guide:Guide.markdown(Games.values()),manual:Mechanics.markdown(),briefs,examples})
+  `,{Locale:{en},Paint:{},BattleReport:{}});
+  for(const {name,text} of [...briefs,...examples])write('examples/'+name,text);
+  write(en?'STRATEGY.en.md':'STRATEGY.md',guide);
+  write(en?'MECHANICS.en.md':'MECHANICS.md',manual);
+}
+write('index.html',html);

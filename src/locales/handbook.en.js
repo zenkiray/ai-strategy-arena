@@ -1,0 +1,75 @@
+const Handbook=(()=>{
+  const intro='API v'+EventCatalog.version+'. Use the supported JavaScript subset. Declare league, muster and named functions at the top level. Put orders inside handlers such as onMatchStarted. Each side acts on its own snapshot every 0.2 seconds.';
+  const limits='UTF-8 up to 128 KiB. Per side per round, all callbacks share 120,000 operations, 512 orders and 12,000 temporary storage units.';
+  const syntax=[
+    ['Budget',limits],
+    ['Language',[
+      ['let, const, var','No shadowing. Use finite numbers, strings, booleans, null, arrays and plain objects. No destructuring, classes, optional chaining, arrows, imports, asynchronous operations or host access.'],
+      ['if / else, for, for of, while','break, continue, ternary, arithmetic, comparisons, &&, ||, !, ??, **, assignments, compound assignments, ++ and --. Equality is strict. Guard against division by zero.'],
+      ['function helper(x) { return x * 2; }','Named top-level functions only. Maximum call depth 24, 32 arguments and 256 local slots per function. Syntax tree limits are 36,000 nodes and depth 90.'],
+      ['a.push(v), a.pop(), a.shift(), a.includes(v), a.indexOf(v), a.slice(i,j)','Arrays up to 1,024 entries. Strings up to 512 characters. No map, filter, forEach or sort. Only mutate your own arrays, objects and memory.'],
+      ['memory.n = (memory.n ?? 0) + 1','Persists for your team in this match. Maximum 8,192 storage units including keys and strings, 16 levels, no cycles. Store IDs rather than entire snapshots.'],
+      ['PI, '+Commander.math.join(', '),'Call math functions directly. Angles in radians. random() gives a map-seeded number in [0,1). Soldier variation uses an independent seed.']
+    ]]
+  ];
+  const combat=[
+    ['Gunner · GUNNER','Cost 10, training 0.8 s, HP 160, speed 39, range 164, sight 212. Carries 48 rounds. Six shots per 0.8 s burst, two ticks apart, 4 damage each. Range and line of sight are checked for every shot.'],
+    ['Supplier · SUPPLY','Cost 14, training 1.2 s, HP 130, speed 55, sight 152. Pistol range 76, 12 rounds, 7 damage once per second. Carries 144 separate MG rounds. Neither weapon shoots through cover.'],
+    ['Read the dots','Cyan and orange are gunners. Green and yellow are suppliers. Fill shows remaining MG rounds or cargo. A hollow dot is empty. Firing flashes preserve the fill level. Hover for pistol ammo.'],
+    ['Deliveries','Suppliers seek gunners at 24 rounds or less. Up to 24 per delivery, within 48, clear line of sight, at least 0.4 s between transfers. Look for green links.'],
+    ['Reloading','Empty cargo or pistol sends a supplier home. An empty gunner looks within 185 for a supplier, returning if none is found or after 4 s. Stay within 96 of home for 1.5 s to reload and resume orders. Returning units do not shoot. Posts do not supply ammo.'],
+    ['Base','Base HP 2,400 or 4,000 for large. All four towers must fall first. Attack orders redirect to towers until the base is exposed. Subtract 1 armor, multiply by min(1, 0.58 + 0.2 × owned posts) and round to the nearest integer, minimum 1.'],
+    ['MG tower · FORT','Fixed, public, HP 300 or 500 for large. Range 202. Six rounds per 0.6 s burst, 6 damage each, 36 per magazine. Automatic reload takes 3 s. No field supplies required.'],
+    ['Variation','Automatic stride varies by up to 2.5%, positioning by 4 per axis, first burst by up to 2 ticks. Target choices can vary. Weapon stats and precise orders stay fixed.']
+  ];
+  const signature=fields=>Object.entries(fields).map(([k,v])=>k+': '+v).join(', ');
+  const events=[
+    ['Event API v'+EventCatalog.version+' · '+EventCatalog.systemCount+' system events plus signals',[
+      ['function onMatchStarted() { attack(ALL, MID); }','Declare only the handlers you need, each with zero or one parameter. Names are case sensitive. Do not call handlers yourself. Use helper functions or emit.'],
+      ['Common fields',signature(EventCatalog.common)+'. kind is the handler name. domain is the subject, such as Unit. time is detection time, deliveredAt is current match time, both in seconds. chainId is per side and depth begins at zero. Only additional fields are listed below.'],
+      ['Timing','Due events and signals run in insertion order before timers. All callbacks share this round’s memory. Orders commit after callbacks. Check current snapshots before acting on historical events. Ending a match clears the queue. In onMatchEnded use note only.'],
+      ['Payloads','id is numeric. group is empty for unassigned units. Group size includes suppliers. ratio = lowAmmo / gunners or 0 with no gunners. ally means friendly. For posts, owner, capturer and previous are 1 friendly, 0 none or −1 enemy. progress runs from 0 to 1.']
+    ]],
+    ...EventCatalog.domains.map(d=>[d.title+' · '+d.domain+' ('+d.entries.length+')',d.entries.map(e=>[e.name+'(e)',e.label+' · '+(e.seconds?e.seconds+' s':'Immediate')+'. '+e.description+' Fields · '+(signature(e.fields)||'none')])]),
+    ['Scheduling and coordination',[
+      ['watchGroup("Vanguard",0.3,0.1,0.5,0.8,90)','Name and low-ammo threshold required. Optional recovery, loss, rally share and radius. Defaults shown for unwatched groups. With a custom low line, omitted recovery is half of low. Loss is deaths since last trigger divided by deaths plus survivors. Disbanding cancels group notifications.'],
+      ['watchFunds(140)','Trigger on reaching funds. Drop below to rearm.'],
+      ['watchArea("North",720,182,150,5)','Up to 16 circles. Name 1–32 characters, radius (0,1800], optional visible enemy threshold 1–200, default 5. Cancel with watchArea("North"). Replacing a zone invalidates old events.'],
+      ['emit(BASE,"supply",{team:e.group},0.4)','Target BASE, ALL, a group name or own soldier ID. Name 1–32 characters. Optional data up to 512 units, depth 5. Delay defaults to 0.2 s, also the minimum. Branch on e.name and e.target in onSignalReceived. A dead recipient or disbanded group cancels delivery.'],
+      ['after("check",5), at("push",60), every("scan",2), cancel("scan")','Relative, absolute future time, repeating or cancel. Seconds rounded up to 0.2 s, minimum periodic interval 1 s. Use e.name in onTimerFired. Up to 32 names of 1–32 characters. Reusing a name replaces the timer.'],
+      ['priority(90,3)','Priority 0–100 applies to subsequent orders in this handler. Optional duration in seconds defaults to this round. Defaults for unit, group and team/role are 60, 40 and 20. At equal priority prefer newer triggers then later writes. Task, stance, fire, cover and formation are independent.'],
+      ['phase("Breach"), note("Send reserves")','First phase order per round wins, max 32 characters. Note up to 96 characters. At most 1,800 key decisions logged per side.'],
+      ['Safety','512 event API operations per round. Signals expire after 30 s. Limit 12 levels, 64 children per chain and 2,048 pending events. Same chain, recipient and signal name coalesce within a round.']
+    ]]
+  ];
+  const reference=[...events,['Combat and supply',combat],
+    ['Roster and orders',[
+      ['Constants',Commander.constants.join(', ')+'. Quote custom names only.'],
+      ['league(200);','Large requires this on both sides. Standard omits it. Standard has 1,500 funds and 120 slots, default 108 gunners plus 12 suppliers. Large has 2,500 and 200 slots, default 180 plus 20.'],
+      ['muster(GUNNER,TOP,36);','Optional opening declaration. If used, declare the whole starting roster. GUNNER or SUPPLY, TOP / MID / BOTTOM, positive integer count. Use literals only.'],
+      ['deploy(SUPPLY,MID), quote(GUNNER)','Only first valid order per round is accepted. Pay now, reserve slot, train up to four in sequence. quote returns cost, buildTime, hp, pace, damage, range, vision, ammo, reloadTime and more. Read deployReady and check funds before ordering.'],
+      ['createGroup("Vanguard",12,GUNNER,TOP)','Name, size, optional role (default ALL), optional spawn lane. Keeps eligible members and fills from unassigned soldiers. One group per soldier. Name 1–24 characters, trimmed, no reserved names.'],
+      ['setGroup("Guard",[a.id,b.id]), joinGroup("Guard",id), leaveGroup(id), disbandGroup("Guard")','Replace roster, join, leave or disband. New groups can receive orders immediately. group("Guard") reads the starting snapshot, or an empty array. New reinforcements are unassigned.'],
+      ['attack(ALL,BASE), defend(GUNNER,MID,TOP)','First argument for tactical orders is ALL, role, own ID or group name. Target TOP, MID, BOTTOM, BASE or ENEMY. Optional third argument filters spawn lane. Attack pushes after capture, defense stays. BASE means enemy for attack and home for defense.'],
+      ['advance(ALL,x,y), retreat(ALL), moveTo(id,x,y), holdPosition(id), retreatUnit(id), resupply(id)','Rally, pull back, move precisely, hold, return or refill. Orders persist.'],
+      ['attackUnit(id,targetId), follow(id,allyId), setFormation(ids,LINE)','Focus a visible target, follow a friendly unit or arrange by ordered IDs. Shapes LINE, COLUMN, WEDGE and SPREAD.'],
+      ['setStance(ALL,BALANCED), setFireMode(id,AUTO)','Optional third stance argument filters spawn lane. BALANCED, CAUTIOUS, ASSAULT or MANUAL. Fire modes AUTO, HOLD and RETURN_FIRE (three seconds after a hit).'],
+      ['setCover(ALL,PREFER), findCover(unit,threat,96)','AUTO, PREFER or OFF. Balanced troops seek cover within 58 after damage or multiple threats. Cautious or preferred search up to 96. Assault normally pushes. Precise orders override. Query accepts units or IDs, radius (0,160], returns {x,y,peek} or null. peek is a firing point or null. Cost 3,000 operations.']
+    ]],
+    ['Snapshot and intelligence',[
+      ['Globals',Commander.sensors.join(', ')+'. Read directly. time is seconds. 30 ticks per second. side 0 starts left, 1 right. capacity is free slots, unitLimit is total cap. seed identifies terrain. Enemy unit counts only include visible soldiers.'],
+      ['Coordinates','Map 1440 × 810, origin top left. Movement x 65–1375, y 82–728. terrain is an array of polygons with {x,y} vertices. objectives contains lane,x,y,owner,capturer,progress. queue holds model,lane,remaining.'],
+      ['myUnits, enemies, home, enemyBase, myTowers, enemyTowers','Unit fields id,type,model,lane,x,y,vx,vy,hp,maxHp,speed,armor,damage,vision,range,minRange,reloadTime,cooldown,ammo,maxAmmo,cargo,maxCargo,direction,aim,fireMode,targetId. Angular values in radians. Base protected, tower reloading and reloadLeft are public.'],
+      ['Your units','group, stance, coverMode, coverPoint, mission, missionTarget, missionY, returning, supplyId, action. Actions · '+UnitAI.actions.join(', ')],
+      ['contacts','Last observed id,type,x,y,vx,vy,hp,time for unseen enemies up to 12 s. No confirmed kill. Vision is shared. Base radar reaches 300 through cover.'],
+      ['byId(id), nearest(u,array), distance(a,b)','Use coordinates for distance. Missing lookups return null.'],
+      ['clearLine(x1,y1,x2,y2), nextStep(x1,y1,x2,y2)','Line of sight, or next navigation waypoint for 300 operations.'],
+      ['scanArea(x,y,r), getForceRatio(x,y,r)','Radius (0,1800]. Scan returns allies, enemies, myTowers, enemyTowers arrays. Ratio returns allies and enemies counts, allyPower, enemyPower and ratio, null when enemy power is zero.'],
+      ['getFrontLine(lane), getBattleHistory(seconds)','Omit lane for all fronts. Each has lane,y,allies,enemies,allyX,enemyX,x,gap. Missing coordinates are null. History 0–30 s, default 30, sampled each second. Fields time,units,enemyUnits,lowAmmo,cargo,funds,posts,enemyPosts,baseHP,enemyBaseHP,towers,enemyTowers,fronts.'],
+      ['predictPosition(unit,seconds)','Unit or ID, 0–5 s. Returns x,y,age,visible or null. Stops at obstacles or map edges.'],
+      ['getThreatMap(), getControlMap(), getSupplyMap()','Enemy damage per second, normalized control from −1 to +1, or number of supply sources. Grid fields x0=95,y0=105,step=50,cols=26,rows=13,values[row][col]. Blocked cells are null.'],
+      ['findSafePath(from,to,bias)','Use {x,y} endpoints. Risk 0–10, default 1. Returns waypoints without start, empty if unreachable. Costs 22,000 plus threat grid. Issue movement orders separately. Compute once per group, not per soldier.']
+    ]]
+  ];
+  return {intro,limits,syntax,events,reference,combat};
+})();

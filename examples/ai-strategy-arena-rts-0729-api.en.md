@@ -1,0 +1,261 @@
+# AI Strategy Arena · Command Front · API v3
+
+Write a complete legal strategy for one side in the restricted JavaScript dialect below. It must work on either side. Deliver a downloadable UTF-8 file named `ai-strategy-arena-rts-0729-strategy.js`.
+## Match 0729 · Three lanes · Standard
+
+Capture a post by holding it alone for one second. Each post gives 1 points every 2 seconds. Each kill gives 4 points. Score does not decide the winner.
+Earn 14 credits per second plus 4 per owned post. Training is sequential.
+Destroy the enemy base to win. No time limit. Simultaneous destruction is a draw.
+Standard. Each side has 1,500 credits and 120 slots. Default per lane is 36 gunners and 4 suppliers, leaving 252 credits.
+Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=720 and y=182,405,628 respectively. Radius 80. Contested capture resets progress. The owner earns income until ownership changes. No friendly fire.
+
+## Design and validation
+
+1. Omit league(200); Verify opening costs and slots including suppliers. Never rely on score to win.
+2. Set initial missions in onMatchStarted. Only subscribe to events you use. Prefer group orders, reserve management and staged attacks. Units already handle targeting and supply.
+3. Recheck current visibility before reacting. Use memory for phases and cooldowns. Plan for empty ammo, lost contacts, an exposed base, reinforcements, resuming after defense and breaking stalemates.
+4. Use only the API below. Check event names, arities, argument types, null results, resource costs and per-round budgets. No direct handler calls. Timers and signals use e.name. Do not repeat full-map queries inside per-unit callbacks.
+
+### Event API v3 · 48 system events plus signals
+
+- `function onMatchStarted() { attack(ALL, MID); }` — Declare only the handlers you need, each with zero or one parameter. Names are case sensitive. Do not call handlers yourself. Use helper functions or emit.
+- `Common fields` — kind: string, domain: string, time: number, deliveredAt: number, chainId: number, depth: number. kind is the handler name. domain is the subject, such as Unit. time is detection time, deliveredAt is current match time, both in seconds. chainId is per side and depth begins at zero. Only additional fields are listed below.
+- `Timing` — Due events and signals run in insertion order before timers. All callbacks share this round’s memory. Orders commit after callbacks. Check current snapshots before acting on historical events. Ending a match clears the queue. In onMatchEnded use note only.
+- `Payloads` — id is numeric. group is empty for unassigned units. Group size includes suppliers. ratio = lowAmmo / gunners or 0 with no gunners. ally means friendly. For posts, owner, capturer and previous are 1 friendly, 0 none or −1 enemy. progress runs from 0 to 1.
+
+### Match · Match (4)
+
+- `onMatchStarted(e)` — Opening · Immediate. Runs once at time zero. Opening troops are in myUnits and do not produce deployment callbacks. Fields · none
+- `onMatchPhaseChanged(e)` — Phase change · 0.2 s. Your phase label changed. name is the new phase. Fields · name: string
+- `onMatchFundsReached(e)` — Funds available · 0.2 s. First sample at or above the watchFunds threshold, then on upward crossings. Fields · funds: number
+- `onMatchEnded(e)` — Match over · Immediate. Base destroyed. result is 1 for a win, 0 for a draw or −1 for a loss. Manual stops do not count. Fields · result: number
+
+### Soldiers · Unit (15)
+
+- `onUnitDeployed(e)` — Reinforcement · 0.2 s. A newly trained unit has entered its spawn lane. Fields · id: number, type: string, group: string, lane: string
+- `onUnitDamaged(e)` — Under fire · 0.2 s. Hits on one soldier in a decision round are combined into count and total damage. Fields · id: number, type: string, group: string, count: number, damage: number
+- `onUnitHealthLow(e)` — Low HP · 0.2 s. HP fell to 30% or less. Fields · id: number, type: string, group: string
+- `onUnitDied(e)` — Unit lost · 0.2 s. Last known group before death. byId can already return null. Fields · id: number, type: string, group: string
+- `onUnitAmmoLow(e)` — Low ammo · 0.2 s. Weapon ammo fell to half, 24 MG or 6 pistol rounds. Fields · id: number, type: string, group: string
+- `onUnitAmmoDepleted(e)` — Empty weapon · 0.2 s. The weapon ran dry. A supplier carries separate MG cargo. Fields · id: number, type: string, group: string
+- `onUnitSupplyReceived(e)` — Ammo received · 0.2 s. This gunner received amount rounds from supplier ID from. Fields · id: number, type: string, group: string, from: number, amount: number
+- `onUnitSupplyDelivered(e)` — Delivery complete · 0.2 s. This supplier delivered amount rounds to gunner ID to. Fields · id: number, type: string, group: string, to: number, amount: number
+- `onUnitCargoDepleted(e)` — Cargo empty · 0.2 s. The supplier has no MG ammunition left. Fields · id: number, type: string, group: string
+- `onUnitCoverReached(e)` — In cover · 0.2 s. Reached a position blocking an incoming line of fire. x and y are observed coordinates. Fields · id: number, type: string, group: string, x: number, y: number
+- `onUnitPeekStarted(e)` — Peeking · 0.2 s. Moving to x and y for a firing angle. A shot is not guaranteed. Fields · id: number, type: string, group: string, x: number, y: number
+- `onUnitReturnStarted(e)` — Returning · 0.2 s. Heading back to base for ammo. Fields · id: number, type: string, group: string
+- `onUnitRestocked(e)` — Reloaded · 0.2 s. Finished reloading at home. Fields · id: number, type: string, group: string
+- `onUnitArrived(e)` — Arrived · 0.2 s. Entered a radius of 18 for moveTo or 65 for advance. x and y are order coordinates. Fields · id: number, type: string, group: string, x: number, y: number
+- `onUnitMovementBlocked(e)` — Stuck · 0.2 s. Moved at most 6 over 2 seconds while still far from goal. Returns and deliberate hiding are excluded. Fields · id: number, type: string, group: string, x: number, y: number
+
+### Groups · Group (8)
+
+- `onGroupCreated(e)` — Group formed · 0.4 s. The group was first observed. Fields · group: string, size: number, gunners: number, lowAmmo: number, ratio: number
+- `onGroupMemberJoined(e)` — Member joined · 0.4 s. One notice per new member, including initial members. Fields · group: string, size: number, gunners: number, lowAmmo: number, ratio: number, id: number
+- `onGroupMemberLeft(e)` — Member left · 0.4 s. dead marks a death. Disbanding does not generate individual departures. Fields · group: string, size: number, gunners: number, lowAmmo: number, ratio: number, id: number, dead: boolean
+- `onGroupRallied(e)` — Rallied · 0.4 s. The required share reached the rally radius around the group center x and y. Fields · group: string, size: number, gunners: number, lowAmmo: number, ratio: number, x: number, y: number
+- `onGroupLossThresholdReached(e)` — Heavy losses · 0.4 s. Accumulated deaths reached the configured ratio. lost resets after the alert. Fields · group: string, size: number, gunners: number, lowAmmo: number, ratio: number, lost: number
+- `onGroupAmmoLow(e)` — Group short on ammo · 0.4 s. The ratio exceeded the low threshold. Recovery rearms this notification. Fields · group: string, size: number, gunners: number, lowAmmo: number, ratio: number
+- `onGroupAmmoRecovered(e)` — Supply restored · 0.4 s. The ratio fell to or below the recovery line with survivors present. Fields · group: string, size: number, gunners: number, lowAmmo: number, ratio: number
+- `onGroupWipedOut(e)` — Group wiped out · 0.4 s. All remaining members died. Transfers or disbanding do not count. Fields · group: string, size: number, gunners: number, lowAmmo: number, ratio: number
+
+### Bases · Base (5)
+
+- `onBaseThreatDetected(e)` — Base alert · 0.6 s. First visible enemy within 300 of home. Fields · id: number, ally: boolean
+- `onBaseThreatCleared(e)` — All clear · 0.6 s. No visible enemies remain within 300 of home. Fields · id: number, ally: boolean
+- `onBaseExposed(e)` — Base exposed · 0.6 s. Either side lost its last tower. That base can now take damage. Fields · id: number, ally: boolean
+- `onBaseDamaged(e)` — Base hit · 0.6 s. Total hits on your base this round. Fields · id: number, ally: boolean, count: number, damage: number
+- `onBaseHealthLow(e)` — Critical base HP · 0.6 s. Your base reached 30% HP or less. Fields · id: number, ally: boolean
+
+### Towers · Tower (4)
+
+- `onTowerDamaged(e)` — Tower hit · 0.6 s. Hits and damage to one friendly tower in a round. Fields · id: number, ally: boolean, count: number, damage: number
+- `onTowerReloadStarted(e)` — Tower reloading · 0.6 s. Magazine empty. The tower cannot fire while reloading. Fields · id: number, ally: boolean
+- `onTowerReloaded(e)` — Tower ready · 0.6 s. Reload complete. Fields · id: number, ally: boolean
+- `onTowerDestroyed(e)` — Tower destroyed · 0.6 s. The tower disappeared from the active roster. Fields · id: number, ally: boolean
+
+### Contacts · Enemy (4)
+
+- `onEnemySpotted(e)` — Enemy sighted · 0.8 s. First sighting or first sighting after intel expired. Fields · id: number, x: number, y: number, type: string
+- `onEnemyLost(e)` — Contact lost · 0.8 s. Last observed position. Loss of vision does not confirm a kill. Fields · id: number, x: number, y: number, type: string
+- `onEnemyRediscovered(e)` — Contact restored · 0.8 s. Regained sight before intel expired. Fields · id: number, x: number, y: number, type: string
+- `onEnemyIntelExpired(e)` — Intel expired · 0.8 s. Still unseen more than 12 seconds since last sighting. Fields · id: number, x: number, y: number, type: string
+
+### Watch zones · Area (4)
+
+- `onAreaEntered(e)` — Zone entry · 0.8 s. ids lists newly visible enemies inside the area. Fields · name: string, x: number, y: number, radius: number, threshold: number, count: number, ids: number[]
+- `onAreaExited(e)` — Zone exit · 0.8 s. ids lists known departures. lost lists contacts no longer visible. Fields · name: string, x: number, y: number, radius: number, threshold: number, count: number, ids: number[], lost: number[]
+- `onAreaClusterFormed(e)` — Concentration detected · 0.8 s. Count reached the threshold. ids lists all visible enemies in the area. Fields · name: string, x: number, y: number, radius: number, threshold: number, count: number, ids: number[]
+- `onAreaClusterDispersed(e)` — Concentration dispersed · 0.8 s. Count fell below the threshold. ids contains remaining visible enemies. Fields · name: string, x: number, y: number, radius: number, threshold: number, count: number, ids: number[]
+
+### Posts · Post (3)
+
+- `onPostCaptureStarted(e)` — Capture started · 0.8 s. capturer identifies the side making progress. Fields · lane: string, x: number, y: number, owner: number, capturer: number, progress: number
+- `onPostCaptureInterrupted(e)` — Capture interrupted · 0.8 s. capturer identifies the interrupted side. Fields · lane: string, x: number, y: number, owner: number, capturer: number, progress: number
+- `onPostOwnerChanged(e)` — Post captured · 0.8 s. previous and owner identify the old and new owners. Fields · lane: string, x: number, y: number, owner: number, capturer: number, progress: number, previous: number
+
+### Timers · Timer (1)
+
+- `onTimerFired(e)` — Timer · Immediate. Runs when a scheduled task is due. Branch on name. Fields · name: string
+
+### Signals · Signal (1)
+
+- `onSignalReceived(e)` — Command signal · 0.2 s. Sent by emit. target identifies the recipient. data defaults to null. A longer delay can be specified. Fields · target: string|number, name: string, data: data
+
+### Scheduling and coordination
+
+- `watchGroup("Vanguard",0.3,0.1,0.5,0.8,90)` — Name and low-ammo threshold required. Optional recovery, loss, rally share and radius. Defaults shown for unwatched groups. With a custom low line, omitted recovery is half of low. Loss is deaths since last trigger divided by deaths plus survivors. Disbanding cancels group notifications.
+- `watchFunds(140)` — Trigger on reaching funds. Drop below to rearm.
+- `watchArea("North",720,182,150,5)` — Up to 16 circles. Name 1–32 characters, radius (0,1800], optional visible enemy threshold 1–200, default 5. Cancel with watchArea("North"). Replacing a zone invalidates old events.
+- `emit(BASE,"supply",{team:e.group},0.4)` — Target BASE, ALL, a group name or own soldier ID. Name 1–32 characters. Optional data up to 512 units, depth 5. Delay defaults to 0.2 s, also the minimum. Branch on e.name and e.target in onSignalReceived. A dead recipient or disbanded group cancels delivery.
+- `after("check",5), at("push",60), every("scan",2), cancel("scan")` — Relative, absolute future time, repeating or cancel. Seconds rounded up to 0.2 s, minimum periodic interval 1 s. Use e.name in onTimerFired. Up to 32 names of 1–32 characters. Reusing a name replaces the timer.
+- `priority(90,3)` — Priority 0–100 applies to subsequent orders in this handler. Optional duration in seconds defaults to this round. Defaults for unit, group and team/role are 60, 40 and 20. At equal priority prefer newer triggers then later writes. Task, stance, fire, cover and formation are independent.
+- `phase("Breach"), note("Send reserves")` — First phase order per round wins, max 32 characters. Note up to 96 characters. At most 1,800 key decisions logged per side.
+- `Safety` — 512 event API operations per round. Signals expire after 30 s. Limit 12 levels, 64 children per chain and 2,048 pending events. Same chain, recipient and signal name coalesce within a round.
+
+### Combat and supply
+
+- `Gunner · GUNNER` — Cost 10, training 0.8 s, HP 160, speed 39, range 164, sight 212. Carries 48 rounds. Six shots per 0.8 s burst, two ticks apart, 4 damage each. Range and line of sight are checked for every shot.
+- `Supplier · SUPPLY` — Cost 14, training 1.2 s, HP 130, speed 55, sight 152. Pistol range 76, 12 rounds, 7 damage once per second. Carries 144 separate MG rounds. Neither weapon shoots through cover.
+- `Read the dots` — Cyan and orange are gunners. Green and yellow are suppliers. Fill shows remaining MG rounds or cargo. A hollow dot is empty. Firing flashes preserve the fill level. Hover for pistol ammo.
+- `Deliveries` — Suppliers seek gunners at 24 rounds or less. Up to 24 per delivery, within 48, clear line of sight, at least 0.4 s between transfers. Look for green links.
+- `Reloading` — Empty cargo or pistol sends a supplier home. An empty gunner looks within 185 for a supplier, returning if none is found or after 4 s. Stay within 96 of home for 1.5 s to reload and resume orders. Returning units do not shoot. Posts do not supply ammo.
+- `Base` — Base HP 2,400 or 4,000 for large. All four towers must fall first. Attack orders redirect to towers until the base is exposed. Subtract 1 armor, multiply by min(1, 0.58 + 0.2 × owned posts) and round to the nearest integer, minimum 1.
+- `MG tower · FORT` — Fixed, public, HP 300 or 500 for large. Range 202. Six rounds per 0.6 s burst, 6 damage each, 36 per magazine. Automatic reload takes 3 s. No field supplies required.
+- `Variation` — Automatic stride varies by up to 2.5%, positioning by 4 per axis, first burst by up to 2 ticks. Target choices can vary. Weapon stats and precise orders stay fixed.
+
+### Roster and orders
+
+- `Constants` — GUNNER, SUPPLY, FORT, BASE, ALL, TOP, MID, BOTTOM, ENEMY, AUTO, HOLD, RETURN_FIRE, LINE, COLUMN, WEDGE, SPREAD, BALANCED, ASSAULT, CAUTIOUS, MANUAL, PREFER, OFF. Quote custom names only.
+- `league(200);` — Large requires this on both sides. Standard omits it. Standard has 1,500 funds and 120 slots, default 108 gunners plus 12 suppliers. Large has 2,500 and 200 slots, default 180 plus 20.
+- `muster(GUNNER,TOP,36);` — Optional opening declaration. If used, declare the whole starting roster. GUNNER or SUPPLY, TOP / MID / BOTTOM, positive integer count. Use literals only.
+- `deploy(SUPPLY,MID), quote(GUNNER)` — Only first valid order per round is accepted. Pay now, reserve slot, train up to four in sequence. quote returns cost, buildTime, hp, pace, damage, range, vision, ammo, reloadTime and more. Read deployReady and check funds before ordering.
+- `createGroup("Vanguard",12,GUNNER,TOP)` — Name, size, optional role (default ALL), optional spawn lane. Keeps eligible members and fills from unassigned soldiers. One group per soldier. Name 1–24 characters, trimmed, no reserved names.
+- `setGroup("Guard",[a.id,b.id]), joinGroup("Guard",id), leaveGroup(id), disbandGroup("Guard")` — Replace roster, join, leave or disband. New groups can receive orders immediately. group("Guard") reads the starting snapshot, or an empty array. New reinforcements are unassigned.
+- `attack(ALL,BASE), defend(GUNNER,MID,TOP)` — First argument for tactical orders is ALL, role, own ID or group name. Target TOP, MID, BOTTOM, BASE or ENEMY. Optional third argument filters spawn lane. Attack pushes after capture, defense stays. BASE means enemy for attack and home for defense.
+- `advance(ALL,x,y), retreat(ALL), moveTo(id,x,y), holdPosition(id), retreatUnit(id), resupply(id)` — Rally, pull back, move precisely, hold, return or refill. Orders persist.
+- `attackUnit(id,targetId), follow(id,allyId), setFormation(ids,LINE)` — Focus a visible target, follow a friendly unit or arrange by ordered IDs. Shapes LINE, COLUMN, WEDGE and SPREAD.
+- `setStance(ALL,BALANCED), setFireMode(id,AUTO)` — Optional third stance argument filters spawn lane. BALANCED, CAUTIOUS, ASSAULT or MANUAL. Fire modes AUTO, HOLD and RETURN_FIRE (three seconds after a hit).
+- `setCover(ALL,PREFER), findCover(unit,threat,96)` — AUTO, PREFER or OFF. Balanced troops seek cover within 58 after damage or multiple threats. Cautious or preferred search up to 96. Assault normally pushes. Precise orders override. Query accepts units or IDs, radius (0,160], returns {x,y,peek} or null. peek is a firing point or null. Cost 3,000 operations.
+
+### Snapshot and intelligence
+
+- `Globals` — time, tick, side, seed, funds, income, capacity, deployReady, baseHP, enemyBaseHP, units, enemyUnits, posts, enemyPosts, gunners, enemyGunners, carriers, enemyCarriers, lowAmmo, emptyAmmo, cargo, returning, frontX, frontY, enemyNearBase, memory, home, enemyBase, myTowers, enemyTowers, myUnits, enemies, objectives, terrain, queue, contacts, unitLimit. Read directly. time is seconds. 30 ticks per second. side 0 starts left, 1 right. capacity is free slots, unitLimit is total cap. seed identifies terrain. Enemy unit counts only include visible soldiers.
+- `Coordinates` — Map 1440 × 810, origin top left. Movement x 65–1375, y 82–728. terrain is an array of polygons with {x,y} vertices. objectives contains lane,x,y,owner,capturer,progress. queue holds model,lane,remaining.
+- `myUnits, enemies, home, enemyBase, myTowers, enemyTowers` — Unit fields id,type,model,lane,x,y,vx,vy,hp,maxHp,speed,armor,damage,vision,range,minRange,reloadTime,cooldown,ammo,maxAmmo,cargo,maxCargo,direction,aim,fireMode,targetId. Angular values in radians. Base protected, tower reloading and reloadLeft are public.
+- `Your units` — group, stance, coverMode, coverPoint, mission, missionTarget, missionY, returning, supplyId, action. Actions · MARCH, CAPTURE, GUARD, ENGAGE, COVER, HIDDEN, PEEK, FLANK, SIEGE, BREACH, DIRECT, AMBUSH, ESCORT, DELIVER, REFILL, RETURN, LOAD, PISTOL
+- `contacts` — Last observed id,type,x,y,vx,vy,hp,time for unseen enemies up to 12 s. No confirmed kill. Vision is shared. Base radar reaches 300 through cover.
+- `byId(id), nearest(u,array), distance(a,b)` — Use coordinates for distance. Missing lookups return null.
+- `clearLine(x1,y1,x2,y2), nextStep(x1,y1,x2,y2)` — Line of sight, or next navigation waypoint for 300 operations.
+- `scanArea(x,y,r), getForceRatio(x,y,r)` — Radius (0,1800]. Scan returns allies, enemies, myTowers, enemyTowers arrays. Ratio returns allies and enemies counts, allyPower, enemyPower and ratio, null when enemy power is zero.
+- `getFrontLine(lane), getBattleHistory(seconds)` — Omit lane for all fronts. Each has lane,y,allies,enemies,allyX,enemyX,x,gap. Missing coordinates are null. History 0–30 s, default 30, sampled each second. Fields time,units,enemyUnits,lowAmmo,cargo,funds,posts,enemyPosts,baseHP,enemyBaseHP,towers,enemyTowers,fronts.
+- `predictPosition(unit,seconds)` — Unit or ID, 0–5 s. Returns x,y,age,visible or null. Stops at obstacles or map edges.
+- `getThreatMap(), getControlMap(), getSupplyMap()` — Enemy damage per second, normalized control from −1 to +1, or number of supply sources. Grid fields x0=95,y0=105,step=50,cols=26,rows=13,values[row][col]. Blocked cells are null.
+- `findSafePath(from,to,bias)` — Use {x,y} endpoints. Risk 0–10, default 1. Returns waypoints without start, empty if unreachable. Costs 22,000 plus threat grid. Issue movement orders separately. Compute once per group, not per soldier.
+
+### Budget
+
+UTF-8 up to 128 KiB. Per side per round, all callbacks share 120,000 operations, 512 orders and 12,000 temporary storage units.
+
+### Language
+
+- `let, const, var` — No shadowing. Use finite numbers, strings, booleans, null, arrays and plain objects. No destructuring, classes, optional chaining, arrows, imports, asynchronous operations or host access.
+- `if / else, for, for of, while` — break, continue, ternary, arithmetic, comparisons, &&, ||, !, ??, **, assignments, compound assignments, ++ and --. Equality is strict. Guard against division by zero.
+- `function helper(x) { return x * 2; }` — Named top-level functions only. Maximum call depth 24, 32 arguments and 256 local slots per function. Syntax tree limits are 36,000 nodes and depth 90.
+- `a.push(v), a.pop(), a.shift(), a.includes(v), a.indexOf(v), a.slice(i,j)` — Arrays up to 1,024 entries. Strings up to 512 characters. No map, filter, forEach or sort. Only mutate your own arrays, objects and memory.
+- `memory.n = (memory.n ?? 0) + 1` — Persists for your team in this match. Maximum 8,192 storage units including keys and strings, 16 levels, no cycles. Store IDs rather than entire snapshots.
+- `PI, min, max, abs, sqrt, sin, cos, tan, atan2, hypot, floor, ceil, round, pow, sign, log, exp` — Call math functions directly. Angles in radians. random() gives a map-seeded number in [0,1). Soldier variation uses an independent seed.
+
+## Terrain
+Rounded polygon vertices in order. Use terrain at runtime for precise positions.
+- Obstacle 1  (386,345) (321,314) (313,295) (325,269) (340,259) (418,297) (420,313) (411,332)
+- Obstacle 2  (1029,332) (1020,313) (1022,297) (1100,259) (1115,269) (1127,295) (1119,314) (1054,345)
+- Obstacle 3  (538,288) (606,255) (626,257) (641,287) (641,308) (559,346) (544,335) (535,314)
+- Obstacle 4  (905,314) (896,335) (881,346) (799,308) (799,287) (814,257) (834,255) (902,288)
+- Obstacle 5  (377,564) (333,528) (333,498) (349,478) (368,466) (430,516) (425,534) (403,562)
+- Obstacle 6  (1037,562) (1015,534) (1010,516) (1072,466) (1091,478) (1107,498) (1107,528) (1063,564)
+- Obstacle 7  (621,542) (564,553) (547,545) (541,515) (546,501) (623,486) (633,498) (638,523)
+- Obstacle 8  (802,523) (807,498) (817,486) (894,501) (899,515) (893,545) (876,553) (819,542)
+
+## Independent examples
+Do not concatenate these files.
+```js
+// Split lanes, then push when posts change hands.
+function onMatchStarted() {
+  attack(ALL, TOP, TOP);
+  defend(ALL, MID, MID);
+  attack(ALL, BOTTOM, BOTTOM);
+  at("Push", 38);
+}
+function onPostOwnerChanged(e) {
+  if (posts >= 2) attack(ALL, BASE);
+}
+function onBaseThreatDetected() {
+  priority(90, 4);
+  defend(GUNNER, ENEMY, MID);
+}
+function onTimerFired(e) {
+  if (!enemyNearBase) attack(ALL, BASE);
+}
+function onUnitDied(e) {
+  if (deployReady) deploy(e.type, MID);
+}
+function onUnitDeployed(e) {
+  attack(e.id, posts >= 2 ? BASE : MID);
+}
+```
+
+```js
+// Vanguard requests supplies above  30%  and resets at  10% .
+function onMatchStarted() {
+  createGroup("Vanguard", 24, GUNNER, TOP);
+  createGroup("Supply team", 3, SUPPLY, TOP);
+  createGroup("Reserve", 16, GUNNER, MID);
+  watchGroup("Vanguard", 0.3, 0.1);
+  defend(ALL, MID);
+  attack(ALL, BOTTOM, BOTTOM);
+  attack("Vanguard", TOP);
+  setStance("Vanguard", ASSAULT);
+  at("Sortie", 32);
+}
+function onGroupAmmoLow(e) {
+  if (e.group === "Vanguard") emit(BASE, "Need supplies", {team: e.group});
+}
+function onSignalReceived(e) {
+  if (e.target !== BASE || e.name !== "Need supplies") return;
+  const squad = group(e.data.team);
+  let dry = 0;
+  for (const u of squad) if (u.ammo <= 24) dry++;
+  if (dry <= squad.length * 0.3) return;
+  phase("Deliver ammo");
+  follow("Supply team", squad[0].id);
+  if (deployReady) deploy(SUPPLY, TOP);
+  after("Check", 5);
+}
+function onGroupAmmoRecovered(e) {
+  if (e.group !== "Vanguard") return;
+  cancel("Check");
+  phase("Resume");
+  attack("Vanguard", BASE);
+}
+function onGroupLossThresholdReached(e) {
+  if (e.group === "Vanguard") attack("Reserve", TOP);
+}
+function onTimerFired(e) {
+  if (e.name === "Sortie") attack(ALL, BASE);
+  if (e.name === "Check") {
+    for (const u of group("Vanguard")) if (!u.ammo) resupply(u.id);
+  }
+}
+function onUnitDeployed(e) {
+  if (e.type === SUPPLY) joinGroup("Supply team", e.id);
+  attack(e.id, TOP);
+}
+function onBaseThreatDetected() {
+  priority(90, 4);
+  defend("Reserve", ENEMY);
+}
+```
+
+## Output
+Verify every branch. UTF-8 up to 128 KiB. Per side per round, all callbacks share 120,000 operations, 512 orders and 12,000 temporary storage units. Provide only executable strategy code and optional // comments in the file. No Markdown fences, pseudocode or explanation. If attachments are unavailable, return raw source only. Do not invent a link.

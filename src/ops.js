@@ -1,0 +1,360 @@
+// Production, tactical orders and observation for the RTS programming arena.
+const BattleOps=(()=>{
+  const lanes=['TOP','MID','BOTTOM'],hz=30,period=6;
+  const limit=120,budget=1500;
+  const book=Object.freeze(Object.assign(Object.create(null),{
+    GUNNER:Object.freeze({type:'GUNNER',model:'GUNNER',get name(){return '机枪兵';},cost:10,hp:160,armor:0,damage:4,range:164,vision:212,
+      pace:39,radius:5,reload:.8,burst:6,burstGap:2,velocity:810,traverse:480,muzzle:7,ammo:48,buildTicks:24}),
+    SUPPLY:Object.freeze({type:'SUPPLY',model:'SUPPLY',get name(){return '补给兵';},cost:14,hp:130,armor:0,damage:7,range:76,vision:152,
+      pace:55,radius:5,reload:1,velocity:720,traverse:420,muzzle:6,ammo:12,cargo:144,buildTicks:36})
+  }));
+  const tower=Object.freeze({type:'FORT',get name(){return '机枪塔';},hp:300,armor:0,damage:6,range:202,vision:235,
+    radius:15,reload:.6,burst:6,burstGap:2,velocity:810,traverse:360,muzzle:19,ammo:36,reloadTicks:90});
+  function nearestTower(s,u){
+    let best=null,d=Infinity;
+    for(const f of s.forts)if(f.i!==u.i&&f.hp>0){
+      const r=(u.x-f.x)**2+(u.y-f.y)**2;
+      if(r<d){d=r;best=f;}
+    }
+    return best;
+  }
+  const models=Object.keys(book);
+  function opening(large){
+    return lanes.flatMap((lane,j)=>[
+      {type:'GUNNER',lane,count:large?60:36},
+      {type:'SUPPLY',lane,count:large?(j===1?6:7):4}
+    ]);
+  }
+  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const point=(x,y)=>({x,y});
+  const bad=(line,msg)=>{throw Object.assign(Error(msg),{line});};
+  const bounded=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function compile(source){
+    const program=Commander.compile(source);
+    program.book=book;
+    for(const row of program.roster){
+      if(!models.includes(row.type))bad(row.line,'仅可使用机枪兵 GUNNER 和补给兵 SUPPLY');
+    }
+    program.plan=RTS.roster(program);
+    return program;
+  }
+  function rules(seed,large=false){
+    const rule=RTS.rules(seed);
+    rule.postIncome=4;
+    rule.limit=large?200:limit;rule.budget=large?2500:budget;
+    rule.effect='每秒收入 '+rule.income+'，每个据点额外提供 4 资金/秒。据点不补弹。增援依次训练'+(rule.mod===2?'，快速动员工期乘 2/3':'')+'。';
+    return rule;
+  }
+  function price(s,spec){return period*Math.ceil(spec.buildTicks*(s.rule.mod===2?2/3:1)/period);}
+  function config(s,i,name){
+    const t=s.programs[i].book[name];
+    if(!t)return null;
+    return {...t,name:t.type,buildTime:price(s,t)/hz,reloadTime:t.reload};
+  }
+  // Separate ID streams prevent inferring hidden production from allied IDs.
+  function allocateId(s,i){
+    const serial=s.players[i].serial++;
+    // Later waves get fresh IDs outside the fixed building range.
+    return serial<4096?3+i+2*((serial*547+s.map.seed)%4096):20000+(serial-4096)*2+i;
+  }
+  function init(s){
+    s.forts=[];s.intel=[new Set(),new Set()];s.profile=new Map();
+    s.players.forEach((p,i)=>{
+      Object.assign(p,{bus:s.programs[i].createBus(),serial:0,memory:Object.create(null),queue:[],contacts:new Map(),inbox:[],random:s.map.seed+12481,phase:'',
+        groups:new Set(),metrics:{coverUses:0,facilities:0,towerLoads:0,deliveries:0,supplyRuns:0,flanks:0,depotLoads:0,gunnerLoads:0,pistolLoads:0,
+          steps:0,maxSteps:0,decisions:0,orders:0,supplies:0,production:0}});
+      const b=s.bases[i],scale=s.rule.limit>limit?5/3:1;
+      b.hp=b.maxHp=Math.round(RTS.baseStats.hp*scale);
+      b.spec={type:'BASE',name:'基地',hp:b.hp,radius:48,armor:1,vision:300,damage:0,range:0,reload:0};
+      b.protected=true;
+      for(const [j,[x,y]] of [[70,-78],[70,78],[-70,-78],[-70,78]].entries()){
+        const hp=Math.round(tower.hp*scale),facing=i?Math.PI:0;
+        s.forts.push({id:10001+2*j+i,type:'FORT',i,x:b.x+(i?-x:x),y:b.y+y,hp,maxHp:hp,
+          spec:tower,ready:0,ammo:tower.ammo,reloadAt:0,angle:facing,aim:facing,slot:j});
+      }
+    });
+  }
+  // Visibility is shared by ALL scripts including legacy orders and automatic
+  // target selection. Observe at the same instant for both sides.
+  function observe(s){
+    s.identities=new Map();
+    const army=[[],[]];
+    for(const u of [...s.units,...s.forts,...s.bases]){
+      army[u.i].push(u);s.identities.set(u.id,u);
+    }
+    s.sides=army;
+    for(const i of [0,1]){
+      const allies=army[i],seen=s.intel[i];seen.clear();
+      seen.add(s.bases[1-i].id);
+      const sensors=allies.slice().sort((a,b)=>b.spec.vision-a.spec.vision);
+      for(const u of army[1-i]){
+        if(u.type==='BASE')continue;
+        if(u.type==='FORT'){seen.add(u.id);continue;}
+        for(const f of sensors){
+          const d=(u.x-f.x)**2+(u.y-f.y)**2;
+          if(d<=f.spec.vision**2 && (f.type==='BASE'||Geo.clear(s.map,f,u))){seen.add(u.id);break;}
+        }
+      }
+    }
+  }
+  function unit(s,u,i){
+    const a=u.spec;
+    return {id:u.id,type:u.type,model:u.model||u.type,x:u.x,y:u.y,vx:(u.dx||0)*hz,vy:(u.dy||0)*hz,
+      ...(u.type==='BASE'?{protected:u.protected}:{}),
+      ...(u.type==='FORT'?{reloadLeft:Math.max(0,(u.reloadAt-s.tick)/hz),reloading:!!u.reloadAt}:{}),
+      ...(u.i===i&&u.lane?{group:u.group||'',stance:u.stance,coverMode:u.coverMode||'AUTO',coverPoint:u.ai.hide?point(u.dest.x,u.dest.y):null,action:u.action,mission:u.order.name,missionTarget:u.order.args[1]??null,missionY:u.order.args[2]??null,returning:!!u.ai.home,supplyId:u.ai.client||0}:{}),
+      lane:u.lane||'MID',hp:u.hp,maxHp:u.maxHp,speed:a.pace||0,armor:a.armor,damage:a.damage,
+      vision:a.vision,range:a.range,minRange:a.minRange||0,reloadTime:a.reload,cooldown:Math.max(0,(u.ready-s.tick)/hz),
+      ammo:u.ammo??-1,maxAmmo:a.ammo??-1,cargo:u.cargo||0,maxCargo:a.cargo||0,direction:u.angle,aim:u.aim,fireMode:u.fireMode||'AUTO',
+      targetId:u.lock&&u.lock.hp>0&&(u.lock.i===i||s.intel[i].has(u.lock.id))?u.lock.id:0};
+  }
+  function snapshot(s,i,basic){
+    const p=s.players[i],allies=s.sides[i],seen=s.intel[i];
+    const myUnits=[],enemies=[];
+    for(const u of allies)if(u.lane)myUnits.push(unit(s,u,i));
+    for(const u of s.sides[1-i])if(u.lane&&seen.has(u.id)){
+      const a=unit(s,u,i);enemies.push(a);
+      p.contacts.set(u.id,{id:u.id,type:u.type,x:u.x,y:u.y,vx:a.vx,vy:a.vy,hp:u.hp,time:basic.time});
+    }
+    const contacts=[];
+    for(const [id,v] of p.contacts){
+      if(basic.time-v.time>12)p.contacts.delete(id);
+      else if(!seen.has(id))contacts.push({...v});
+    }
+    const objectives=s.posts.map(b=>({x:b.x,y:b.y,lane:b.lane,owner:b.owner===-1?0:b.owner===i?1:-1,
+      progress:b.progress,capturer:b.capturer===-1?0:b.capturer===i?1:-1}));
+    const queue=p.queue.map((q,j)=>({model:q.model,lane:q.lane,remaining:(j?q.ticks:Math.max(0,q.at-s.tick))/hz}));
+    const env={...basic,seed:s.map.seed,tick:s.tick,side:i,unitLimit:s.rule.limit,
+      queue,events:p.inbox,contacts,objectives,
+      terrain:s.terrain,home:unit(s,s.bases[i],i),enemyBase:unit(s,s.bases[1-i],i),
+      myTowers:s.forts.filter(f=>f.i===i).map(f=>unit(s,f,i)),enemyTowers:s.forts.filter(f=>f.i!==i).map(f=>unit(s,f,i)),
+      myUnits,enemies,memory:p.memory};
+    p.inbox=[];
+    return env;
+  }
+  function query(s,i,e){
+    const list=[...e.myUnits,...e.enemies,...e.myTowers,...e.enemyTowers,e.home,e.enemyBase];
+    const ids=new Map(list.map(v=>[v.id,v]));
+    const intel=Commander.field.reader(s.map,e,s.players[i].bus.history);
+    return (name,a,l,c)=>{
+      if(Object.hasOwn(Commander.field.api,name))return intel(name,a,l,c);
+      const [x,y,z,w]=a;
+      const pos=v=>{if(!v||!Number.isFinite(v.x)||!Number.isFinite(v.y)||Math.abs(v.x)>100000||Math.abs(v.y)>100000)bad(l,'需要带 x,y 的对象');return v;};
+      if(name==='findCover'){
+        const id=v=>v&&typeof v==='object'?v.id:v;
+        const from=ids.get(id(x)),threat=ids.get(id(y)),radius=z===undefined?96:z;
+        if(!Number.isFinite(radius)||radius<=0||radius>160)bad(l,'掩体搜索距离应大于 0 且不超过 160');
+        c.charge(3000,l);
+        if(!e.myUnits.includes(from)||!e.enemies.includes(threat)&&!e.enemyTowers.includes(threat))return null;
+        return UnitAI.findCover(s.map,from,threat,radius,i);
+      }
+      if(name==='random'){
+        const p=s.players[i];p.random=(Math.imul(p.random,1664525)+1013904223)>>>0;return p.random/4294967296;
+      }
+      if(name==='quote'){if(typeof x!=='string'||!s.programs[i].book[x])bad(l,'仅支持 GUNNER 和 SUPPLY');return config(s,i,x);}
+      if(name==='group'){
+        if(typeof x!=='string'||!x.trim())bad(l,'group 需要组名');
+        c.charge(e.myUnits.length,l);
+        return e.myUnits.filter(u=>u.group===x);
+      }
+      if(name==='byId')return ids.get(x)||null;
+      if(name==='distance')return dist(pos(x),pos(y));
+      if(name==='nearest'){
+        if(!Array.isArray(y))bad(l,'nearest 第二项必须是数组');
+        c.charge(y.length*2,l);let best=null,d=Infinity;
+        for(const obj of y){const r=dist(pos(x),pos(obj));if(r<d){best=obj;d=r;}}
+        return best;
+      }
+      if(!a.every(v=>Number.isFinite(v)&&Math.abs(v)<100000))bad(l,'坐标必须是有限数值');
+      c.charge(name==='nextStep'?300:12,l);
+      if(name==='clearLine')return Geo.clear(s.map,point(x,y),point(z,w));
+      if(!i)return {...Geo.next(s.map,point(x,y),point(z,w))};
+      const q=Geo.next(s.map,point(1440-x,y),point(1440-z,w));
+      return point(1440-q.x,q.y);
+    };
+  }
+  function plan(s,i,base,endResult){
+    const e=snapshot(s,i,base),p=s.players[i];
+    p.bus.prepare(p,e,endResult);
+    const result=s.programs[i](e,query(s,i,e),p.bus);
+    p.memory=result.memory;
+    const m=p.metrics;m.steps+=result.ops;m.maxSteps=Math.max(m.maxSteps,result.ops);m.decisions++;m.orders+=result.orders.length;
+    return result.orders;
+  }
+  function production(s,reinforce){
+    for(const [i,p] of s.players.entries()){
+      const q=p.queue[0];
+      if(!q||s.tick<q.at)continue;
+      const u=reinforce(s,i,q.model,q.lane,q.line);if(!u)continue;
+      p.queue.shift();if(p.queue.length)p.queue[0].at=s.tick+p.queue[0].ticks;
+      p.stats.built++;p.stats.peak=Math.max(p.stats.peak,s.units.filter(v=>v.i===i).length);
+      p.inbox.push({kind:'deploy',id:u.id,type:u.type,time:s.tick/hz});
+      s.events.push({kind:'deploy',i,type:u.type,model:u.model,lane:u.lane,point:point(u.x,u.y),line:q.line,id:u.id});
+    }
+  }
+  function orders(s,i,commands){
+    const p=s.players[i],ownUnits=s.sides[i].filter(u=>u.lane),book=s.programs[i].book;
+    const lookup=id=>{const u=s.identities.get(id);return u?.i===i&&u.lane?u:null;};
+    const validModel=t=>typeof t==='string'&&book[t];
+    // Each channel competes separately. Priority normally lasts one decision.
+    // A lease can protect a mission longer, or let a temporary order expire.
+    const winners=new Map();
+    function accept(u,channel,o){
+      const ranks=u.ranks??=Object.create(null);
+      const prior=ranks[channel],a=o.args[0],stamp=o.source.origin;
+      const level=o.rank??(typeof a==='number'?60:p.groups.has(a)?40:20);
+      const key=u.id+'-'+channel;
+      if(prior&&(prior.until>s.tick&&level<prior.level||stamp<prior.stamp&&level<=prior.level))return false;
+      ranks[channel]={level,stamp,until:s.tick+(o.lease||period)};
+      if(channel==='task'){
+        const source=o.source,info=source.data;
+        // Snapshot only the winning order, not the full event or player data.
+        u.decision=o.decision??={line:o.line,at:s.tick/hz,rank:level,kind:info.kind,chain:source.chain.id,
+          subject:info.name||info.group||info.lane||'',note:source.note||'',
+          target:typeof a==='number'?'单兵':p.groups.has(a)?a:a==='ALL'?'全军':book[a]?.name||'编队'};
+      }
+      winners.set(key,o);
+      return true;
+    }
+    const counts=new Map();
+    let build=false,tagged=false;
+    for(const order of commands){
+      const {name,args,line}=order,[a,b,c]=args;
+      const error=()=>bad(line,'检查 '+name+' 的单位、兵种或参数');
+      if(name==='phase'){
+        if(typeof a!=='string'||a.length>32)error();
+        if(tagged)continue;tagged=true;
+        if(p.phase!==a){p.bus.phaseChanged(order.source,a);p.phase=a;s.events.push({kind:'phase',i,label:a,line});}continue;
+      }
+      if(name==='deploy'){
+        if(!validModel(a)||!lanes.includes(b))error();
+        const spec=book[a];
+        if(build||p.queue.length>=4||ownUnits.length+p.queue.length>=s.rule.limit||p.funds<spec.cost)continue;
+        const ticks=price(s,spec);
+        p.funds-=spec.cost;p.stats.spent+=spec.cost;p.metrics.production+=spec.cost;
+        p.queue.push({model:a,lane:b,line,ticks,at:s.tick+ticks});
+        p.line=line;counts.set(order,1);build=true;continue;
+      }
+      // Membership is per player and applied in source order. A soldier has
+      // at most one group. A member's standing mission survives regrouping.
+      if(['createGroup','setGroup','joinGroup','disbandGroup','leaveGroup'].includes(name)){
+        const move=(u,value)=>{if(u&&u.group!==value){u.group=value;u.formation=null;}};
+        if(name==='leaveGroup'){
+          if(!Number.isInteger(a))error();
+          move(lookup(a),'');continue;
+        }
+        if(typeof a!=='string'||!a.trim()||a!==a.trim()||a.length>24||Commander.constants.includes(a))
+          bad(line,'组名须为 1–24 个字符，不能有首尾空格或使用常量名');
+        if(name==='disbandGroup'){
+          for(const u of ownUnits)if(u.group===a)move(u,'');
+          p.groups.delete(a);p.bus.disband(a);continue;
+        }
+        if(!p.groups.has(a)&&p.groups.size>=s.rule.limit)bad(line,'分组数量不能超过人数上限');
+        p.groups.add(a);
+        if(name==='joinGroup'){
+          if(!Number.isInteger(b))error();
+          move(lookup(b),a);
+        }else if(name==='setGroup'){
+          const ids=new Set(b);
+          for(const u of ownUnits){
+            if(ids.has(u.id))move(u,a);
+            else if(u.group===a)move(u,'');
+          }
+        }else{
+          const type=args.length>2?c:'ALL',lane=args[3];
+          if(!Number.isInteger(b)||b<0||b>s.rule.limit||type!=='ALL'&&!validModel(type)||args.length>3&&!lanes.includes(lane))error();
+          const match=u=>(type==='ALL'||u.type===type)&&(!lane||u.lane===lane);
+          let needed=b;
+          for(const u of ownUnits)if(u.group===a){
+            if(needed&&match(u))needed--;
+            else move(u,'');
+          }
+          for(const u of ownUnits)if(needed&&!u.group&&match(u)){move(u,a);needed--;}
+        }
+        continue;
+      }
+      p.line=line;
+      let selected;
+      if(Number.isInteger(a))selected=[lookup(a)].filter(Boolean);
+      else if(name==='setFormation'&&Array.isArray(a))selected=[...new Set(a)].map(lookup).filter(Boolean);
+      else if(a==='ALL')selected=ownUnits;
+      else if(validModel(a))selected=ownUnits.filter(u=>u.type===a);
+      else if(p.groups.has(a))selected=ownUnits.filter(u=>u.group===a);
+      else error();
+      if(name==='setFormation'){
+        if(!['LINE','COLUMN','WEDGE','SPREAD'].includes(b))error();
+        selected.forEach((u,j)=>{if(accept(u,'formation',order))u.formation={shape:b,j,n:selected.length};});
+        continue;
+      }
+      if(name==='setStance'||name==='attack'||name==='defend'){
+        if(args.length===3&&!lanes.includes(c))error();
+        if(c)selected=selected.filter(u=>u.lane===c);
+        if(name==='setStance'){
+          if(!UnitAI.stances.includes(b))error();
+          for(const u of selected)if(accept(u,'stance',order))u.stance=b;
+          continue;
+        }
+        if(![...lanes,'BASE','ENEMY'].includes(b))error();
+      }
+      if(name==='setCover'){
+        if(!['AUTO','PREFER','OFF'].includes(b))error();
+        for(const u of selected)if(accept(u,'cover',order)&&u.coverMode!==b){
+          u.coverMode=b;u.ai.hide=null;u.ai.retry=0;u.waypoint=null;
+        }
+        continue;
+      }
+      if(name==='setFireMode'){
+        if(!['HOLD','AUTO','RETURN_FIRE'].includes(b))error();
+        for(const u of selected)if(accept(u,'fire',order))u.fireMode=b;
+        continue;
+      }
+      let v;
+      if(name==='attackUnit'||name==='follow'){
+        if(!Number.isInteger(b))error();
+        v=s.identities.get(b);
+        if(!v||(name==='attackUnit'?v.i===i||!s.intel[i].has(b):v.i!==i))continue;
+      }
+      if(name==='moveTo'||name==='advance'){
+        if(![b,c].every(Number.isFinite))error();
+        order.args=[a,bounded(b,65,1375),bounded(c,82,728)];
+      }
+      for(const u of selected)if(v!==u&&accept(u,'task',order)){
+        u.order=name==='holdPosition'?{...order,at:point(u.x,u.y)}:order;
+      }
+    }
+    for(const o of winners.values())counts.set(o,(counts.get(o)||0)+1);
+    for(const [o,count] of counts)p.bus.trace(o.source,o.name+'('+o.args.map(a=>Array.isArray(a)?'名单':a).join(', ')+') × '+count,o.line);
+  }
+  function assign(s,u){
+    const {name,args,at}=u.order,[,b,c]=args,d=u.dest,ally=s.bases[u.i],v=s.identities.get(b);
+    u.focus=null;
+    if(name==='moveTo'){
+      d.x=b;d.y=c;
+    }else if(name==='holdPosition')Object.assign(d,at);
+    else if(name==='resupply'||name==='retreatUnit'){
+      d.x=ally.x+(u.i?-1:1)*65;d.y=ally.y+(u.slot%5-2)*19;
+    }else if(['attackUnit','follow'].includes(name)){
+      if(!v||name==='attackUnit'&&!s.intel[u.i].has(b)){
+        u.decision={...u.decision,reason:name==='follow'?'跟随目标失效':'攻击目标失联'};
+        u.order={name:'holdPosition',args:[u.id],at:point(u.x,u.y),line:u.order.line};
+        Object.assign(d,u.order.at);
+      }else{
+        const target=name==='attackUnit'&&v.protected?nearestTower(s,u):v;
+        d.x=target.x;d.y=target.y;
+        if(name==='attackUnit'){u.focus=target;u.holdFirePosition=true;}
+        else if(dist(u,v)<35)Object.assign(d,point(u.x,u.y));
+      }
+    }else return false;
+    return true;
+  }
+  function formation(u){
+    const f=u.formation;if(!f||!['moveTo','follow','advance','defend','attack'].includes(u.order.name))return;
+    const j=f.j,side=u.i?-1:1;
+    const col=f.shape==='COLUMN'?0:f.shape==='WEDGE'?Math.ceil(j/2)*(j%2?1:-1):j%9-Math.min(8,f.n-1)/2;
+    const row=f.shape==='COLUMN'?j:f.shape==='WEDGE'?Math.ceil(j/2):Math.floor(j/9);
+    const gap=f.shape==='SPREAD'?31:15;
+    u.dest.x=bounded(u.dest.x-side*row*gap,65,1375);u.dest.y=bounded(u.dest.y+col*gap,82,728);
+  }
+  return {tower,nearestTower,allocateId,price,compile,rules,init,observe,plan,orders,production,assign,formation,period,models,book,opening,limit,budget};
+})();
+if(typeof module!=='undefined')module.exports=BattleOps;

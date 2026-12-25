@@ -1,0 +1,293 @@
+// Independent event strategies. Orders persist between notifications.
+const Tactics=(()=>{
+  const drill=`// 开局分路，据点易手时决定是否总攻。
+function onMatchStarted() {
+  attack(ALL, TOP, TOP);
+  defend(ALL, MID, MID);
+  attack(ALL, BOTTOM, BOTTOM);
+  at("总攻", 38);
+}
+function onPostOwnerChanged(e) {
+  if (posts >= 2) attack(ALL, BASE);
+}
+function onBaseThreatDetected() {
+  priority(90, 4);
+  defend(GUNNER, ENEMY, MID);
+}
+function onTimerFired(e) {
+  if (!enemyNearBase) attack(ALL, BASE);
+}
+function onUnitDied(e) {
+  if (deployReady) deploy(e.type, MID);
+}
+function onUnitDeployed(e) {
+  attack(e.id, posts >= 2 ? BASE : MID);
+}`;
+  const flank=`// 先夺两翼。基地告急时只调中路，警戒解除后恢复推进。
+function onMatchStarted() {
+  createGroup("北翼", unitLimit, ALL, TOP);
+  createGroup("中军", unitLimit, ALL, MID);
+  createGroup("南翼", unitLimit, ALL, BOTTOM);
+  phase("两翼压制");
+  attack(ALL, TOP, TOP);
+  defend(ALL, MID, MID);
+  attack(ALL, BOTTOM, BOTTOM);
+  at("破阵", 32);
+  every("增援", 1);
+}
+function push() {
+  if (memory.push) return;
+  memory.push = true;
+  phase("攻城");
+  setStance(GUNNER, ASSAULT);
+  attack(ALL, BASE);
+  cancel("破阵");
+}
+function onPostOwnerChanged(e) {
+  if (posts >= 2 && lowAmmo < gunners / 3) push();
+}
+function onTimerFired(e) {
+  if (e.name === "破阵") push();
+  if (e.name === "增援" && deployReady) {
+    const wing = objectives[0].owner === 1 ? TOP : BOTTOM;
+    deploy(carriers < unitLimit / 10 || cargo < 144 ? SUPPLY : GUNNER, enemyNearBase ? MID : wing);
+  }
+}
+function onUnitDeployed(e) {
+  joinGroup(e.lane === TOP ? "北翼" : e.lane === MID ? "中军" : "南翼", e.id);
+  if (memory.push && e.type === GUNNER) setStance(e.id, ASSAULT);
+  if (enemyNearBase) defend(e.id, ENEMY);
+  else attack(e.id, memory.push ? BASE : e.lane);
+}
+function onBaseThreatDetected() {
+  if (!enemyNearBase) return;
+  phase("回防");
+  priority(90, 2);
+  defend(ALL, ENEMY, MID);
+}
+function onBaseThreatCleared() {
+  if (!enemyNearBase) {
+    priority(90);
+    phase(memory.push ? "攻城" : "两翼压制");
+    if (memory.push) attack(ALL, BASE);
+    else attack(ALL, MID, MID);
+  }
+}`;
+  const line=`// 三线布防。据点稳定后出击，敌人突入时留下中路拦截。
+function onMatchStarted() {
+  createGroup("一团", unitLimit, ALL, TOP);
+  createGroup("二团", unitLimit, ALL, MID);
+  createGroup("三团", unitLimit, ALL, BOTTOM);
+  phase("三线布防");
+  defend(ALL, TOP, TOP);
+  defend(ALL, MID, MID);
+  defend(ALL, BOTTOM, BOTTOM);
+  at("出击", 26);
+  at("总攻", 42);
+  every("补员", 1.4);
+}
+function strike() {
+  if (enemyNearBase || memory.push) return;
+  phase("中路反击");
+  memory.push = true;
+  attack(ALL, BASE, MID);
+  attack(ALL, BASE, TOP);
+}
+function onTimerFired(e) {
+  if (e.name === "出击") strike();
+  if (e.name === "补员" && deployReady) {
+    deploy(carriers < unitLimit / 12 || emptyAmmo > 4 ? SUPPLY : GUNNER, enemyNearBase ? MID : TOP);
+  }
+  if (e.name === "总攻") {
+    phase("全线推进");
+    memory.push = true;
+    setStance(GUNNER, ASSAULT);
+    attack(ALL, BASE);
+  }
+}
+function onPostOwnerChanged(e) {
+  if (posts >= 2) strike();
+}
+function onBaseThreatDetected() {
+  if (enemyNearBase) {
+    priority(90, 3);
+    phase("拦截");
+    defend(ALL, ENEMY, MID);
+  }
+}
+function onBaseThreatCleared() {
+  priority(90);
+  if (memory.push) attack(ALL, BASE);
+  else defend(ALL, MID, MID);
+}
+function onUnitDeployed(e) {
+  joinGroup(e.lane === TOP ? "一团" : e.lane === MID ? "二团" : "三团", e.id);
+  if (memory.push && e.type === GUNNER) setStance(e.id, ASSAULT);
+  if (enemyNearBase) defend(e.id, ENEMY);
+  else if (memory.push) attack(e.id, BASE);
+  else defend(e.id, e.lane);
+}`;
+  const siege=`function onMatchStarted() {
+  attack(ALL, MID);
+  phase("争夺中路");
+  at("突击", 14);
+}
+function onTimerFired(e) {
+  phase("突破防线");
+  setStance(GUNNER, ASSAULT);
+  attack(ALL, BASE);
+}
+function onUnitDied(e) {
+  if (deployReady) deploy(e.type, MID);
+}
+function onUnitDeployed(e) {
+  attack(e.id, BASE);
+}`;
+  const groups=`// 先锋团缺弹超过 30% 时请求补给，恢复到 10% 后解除。
+function onMatchStarted() {
+  createGroup("先锋", 24, GUNNER, TOP);
+  createGroup("弹药队", 3, SUPPLY, TOP);
+  createGroup("预备队", 16, GUNNER, MID);
+  watchGroup("先锋", 0.3, 0.1);
+  defend(ALL, MID);
+  attack(ALL, BOTTOM, BOTTOM);
+  attack("先锋", TOP);
+  setStance("先锋", ASSAULT);
+  at("出击", 32);
+}
+function onGroupAmmoLow(e) {
+  if (e.group === "先锋") emit(BASE, "前线求援", {team: e.group});
+}
+function onSignalReceived(e) {
+  if (e.target !== BASE || e.name !== "前线求援") return;
+  const squad = group(e.data.team);
+  let dry = 0;
+  for (const u of squad) if (u.ammo <= 24) dry++;
+  if (dry <= squad.length * 0.3) return;
+  phase("前送补给");
+  follow("弹药队", squad[0].id);
+  if (deployReady) deploy(SUPPLY, TOP);
+  after("复查", 5);
+}
+function onGroupAmmoRecovered(e) {
+  if (e.group !== "先锋") return;
+  cancel("复查");
+  phase("恢复推进");
+  attack("先锋", BASE);
+}
+function onGroupLossThresholdReached(e) {
+  if (e.group === "先锋") attack("预备队", TOP);
+}
+function onTimerFired(e) {
+  if (e.name === "出击") attack(ALL, BASE);
+  if (e.name === "复查") {
+    for (const u of group("先锋")) if (!u.ammo) resupply(u.id);
+  }
+}
+function onUnitDeployed(e) {
+  if (e.type === SUPPLY) joinGroup("弹药队", e.id);
+  attack(e.id, TOP);
+}
+function onBaseThreatDetected() {
+  priority(90, 4);
+  defend("预备队", ENEMY);
+}`;
+  const aware=`// 发现敌军集结时，复核局部战力，再决定是否调动预备队。
+function onMatchStarted() {
+  createGroup("北翼", unitLimit, ALL, TOP);
+  createGroup("预备队", 18, GUNNER, MID);
+  createGroup("南翼", unitLimit, ALL, BOTTOM);
+  watchArea("北路", 720, 182, 165, 12);
+  watchArea("南路", 720, 628, 165, 12);
+  attack(ALL, TOP, TOP);
+  attack(ALL, BOTTOM, BOTTOM);
+  defend(ALL, MID, MID);
+  at("推进", 35);
+}
+function onAreaClusterFormed(e) {
+  if (enemyNearBase || memory.push) return;
+  const route = e.name === "北路" ? TOP : BOTTOM;
+  const front = getFrontLine(route);
+  const local = getForceRatio(e.x, e.y, e.radius);
+  if (local.enemies < e.threshold || front.gap === null) return;
+  if (local.enemyPower >= local.allyPower * 0.85 && front.gap < 200) {
+    if (memory.reinforcing) return;
+    memory.reinforcing = true;
+    note(e.name + "敌军集结，增援前线");
+    attack("预备队", route);
+    after("复核", 6);
+  }
+}
+function advanceBase() {
+  memory.push = true;
+  phase("集中攻城");
+  note("集中兵力，先拆塔再攻城");
+  attack(ALL, BASE);
+}
+function onTimerFired(e) {
+  if (e.name === "复核") memory.reinforcing = false;
+  if (enemyNearBase || memory.push) return;
+  const history = getBattleHistory(6);
+  if (e.name === "推进" || (posts >= 2 && history.length && units >= history[0].units * 0.8)) advanceBase();
+  else {
+    note("侧翼消耗过大，预备队回防中路");
+    defend("预备队", MID);
+  }
+}
+function onBaseThreatDetected() {
+  note("基地遇袭，回防");
+  priority(90, 3);
+  defend("预备队", ENEMY);
+}
+function onBaseThreatCleared() {
+  if (!enemyNearBase) after("推进", 3);
+}
+function onUnitDied(e) {
+  if (deployReady) deploy(e.type, MID);
+}
+function onUnitDeployed(e) {
+  joinGroup("预备队", e.id);
+  attack(e.id, memory.push ? BASE : MID);
+}`;
+  const cover=`// 分路推进，机枪兵利用墙角交替避火与探身。总攻时优先向前。
+function onMatchStarted() {
+  createGroup("先锋", unitLimit, GUNNER);
+  setCover("先锋", PREFER);
+  setCover(SUPPLY, PREFER);
+  phase("借掩体推进");
+  attack(ALL, TOP, TOP);
+  attack(ALL, MID, MID);
+  attack(ALL, BOTTOM, BOTTOM);
+  at("总攻", 30);
+}
+function onUnitCoverReached(e) {
+  if (e.type === GUNNER && !memory.first) {
+    memory.first = e.id;
+    note("先锋已进入掩体");
+  }
+}
+function onUnitPeekStarted(e) {
+  if (e.id === memory.first && !memory.peek) {
+    memory.peek = true;
+    note("先锋开始探身寻找射界");
+  }
+}
+function onTimerFired(e) {
+  if (e.name !== "总攻") return;
+  memory.push = true;
+  phase("集中拆塔");
+  setCover(GUNNER, AUTO);
+  setStance(GUNNER, ASSAULT);
+  attack(ALL, BASE);
+}
+function onUnitDied(e) {
+  if (deployReady) deploy(e.type, MID);
+}
+function onUnitDeployed(e) {
+  if (memory.push) setStance(e.id, ASSAULT);
+  else setCover(e.id, PREFER);
+  attack(e.id, memory.push ? BASE : MID);
+}`;
+  return {drill,flank,line,siege,groups,aware,cover,mass:'league(200);\n'+flank,reserve:'league(200);\n'+line};
+})();
+if(typeof module!=='undefined')module.exports=Tactics;

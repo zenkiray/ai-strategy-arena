@@ -1,0 +1,673 @@
+<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>AI 弈场 · AI Strategy Arena · 对战报告 · 729</title><style>
+  .teams,.metrics,.legend,.period,.files{overflow-wrap:anywhere}
+  :root{--bg:#07121e;--panel:#0c1c2c;--fg:#e5f2ff;--muted:#97aec2;--line:#21384c;--c0:#3de4e6;--c1:#ffa458}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+  details{overflow:auto}summary{cursor:pointer;padding:10px 0}details td{overflow-wrap:anywhere}main{max-width:980px;margin:auto;padding:36px 24px}header,.row,.teams{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  header{border-bottom:1px solid var(--line);padding-bottom:14px}header b{letter-spacing:2px}small,p,th,.muted{color:var(--muted)}
+  small{font-size:12px}p{margin:6px 0 0}h1,h2,h3{margin:0;font-weight:650;line-height:1.35}h1{font-size:22px}h2{font-size:17px}h3{font-size:14px;letter-spacing:1px}
+  .a0{color:var(--c0)}.a1{color:var(--c1)}.teams{display:grid;grid-template-columns:1fr auto 1fr;text-align:center;gap:8px;margin:26px 0}
+  .score{font:700 clamp(34px,6vw,64px)/1.15 Menlo,monospace}.box,section{margin-top:18px}.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+  svg{display:block;width:100%;font:12px Menlo,monospace;fill:var(--muted);margin-top:12px}svg path{fill:none}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}article{min-width:0;overflow-wrap:anywhere}
+  table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}tr{break-inside:avoid}th,td{text-align:left;border-top:1px solid var(--line);padding:7px 4px;white-space:nowrap}
+  th{font-size:12px;font-weight:500}td.detail{white-space:normal;min-width:120px}.metrics th,.metrics td{text-align:center}
+  .metrics{table-layout:fixed}.metrics td:first-child{font-weight:650;color:var(--c0)}.metrics td:last-child{font-weight:650;color:var(--c1)}
+  .metrics tr>:nth-child(2){width:42%}.pair .box{min-width:0}.mass{padding-top:12px;border-top:1px solid var(--line)}.mass b{color:var(--c0);font-size:24px}
+  .files{display:block;font:12px/1.6 Menlo,monospace;margin:6px 0 14px}.times{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .times span{border:1px solid var(--line);padding:2px 7px;border-radius:4px;font-size:12px}ul{padding-left:1.3em;margin:12px 0 0}li+li{margin-top:8px}
+  .scroll{overflow:auto}.log td:first-child{font-family:Menlo,monospace;color:var(--muted)}.log td:last-child{text-align:right}.log th:last-child{text-align:right}
+  details{border-top:1px solid var(--line);margin-top:7px}summary{cursor:pointer;padding:10px 0 4px;font-size:13px}summary:hover,details[open] summary{color:var(--c0)}
+  .period{display:inline-grid;grid-template-columns:1.4fr .65fr 1.25fr 1.25fr auto;gap:8px;width:calc(100% - 22px);vertical-align:middle;align-items:center}
+  @media screen and (max-width:720px){.period{grid-template-columns:repeat(4,1fr);gap:4px;font-size:12px}.period span{grid-row:2;grid-column:span 2}.period b:last-child{grid-area:1/4;text-align:right}.period small{grid-area:1/3}.period b:first-child{grid-area:1/1/2/3}}
+  .legend{display:flex;gap:14px;font:12px Menlo,monospace}.legend span:before{content:"";display:inline-block;border-top:2px solid;width:22px;margin-right:6px;vertical-align:middle}.legend span+span:before{border-top-style:dashed}
+  @media(max-width:640px){main{padding:16px 12px}.pair{grid-template-columns:1fr;gap:0}.box{padding:14px 12px}h1{font-size:16px}.teams small{font-size:11px}.plot{overflow:auto}svg{min-width:500px}h3{font-size:12px}.teams{gap:2px}.log table{font-size:12px}.log td{padding:6px 3px}}
+  @media print{ :root{--bg:white;--panel:white;--fg:#122437;--muted:#43566a;--line:#cdd8df;--c0:#05767c;--c1:#ac490f}main{padding:0}body{font-size:10pt}
+    .pair{grid-template-columns:1fr 1fr;gap:12pt}.box{padding:9pt;margin-top:9pt;break-inside:avoid}.log{break-inside:auto}.scroll{overflow:visible}
+    summary{font-size:8pt;padding:4pt 0;break-after:avoid}
+    .teams{margin:10pt 0}.score{font-size:30pt}.plot{overflow:visible}svg{min-width:0}thead{display:table-header-group}th,td,.log td{padding:2pt 3pt;font-size:9pt}h2{break-after:avoid}}
+  </style></head><body><main>
+      <header><b>AI <span class="a0">弈场</span> · AI Strategy Arena　对战报告</b><small>指令前线 · RTS 步兵战场　 /　地图种子 0729　 /　行为种子 0</small></header>
+      <div class="teams"><div class="a0"><h3>VECTOR · 基地耐久</h3><div class="score">2400</div></div><div><h1>VECTOR 获胜</h1><small>EMBER 基地被摧毁 · 01:08.07</small></div><div class="a1"><h3>EMBER · 基地耐久</h3><div class="score">0</div></div></div>
+      <div class="row"><h2>三线争夺 · 标准补给</h2><small>摧毁敌方基地　 /　不限时</small></div>
+      <p>摧毁敌方基地是唯一胜利条件。对战不限时，计时从零开始。只有双方基地同帧被摧毁才判平局。单独驻留 1 秒占领据点，每座每 2 秒得 1 分。击毁敌军得 4 分。积分只供复盘，不决定胜负。每秒收入 14，每个据点额外提供 4 资金/秒。据点不补弹。增援依次训练。</p>
+      <section class="box"><div class="row"><h2>基地耐久变化</h2><div class="legend"><span class="a0">VECTOR</span><span class="a1">EMBER</span></div></div>
+      <div class="plot"><svg viewBox="0 0 820 190" role="img" aria-label="双方基地耐久随时间的变化"><path d="M40 156.0h748 M40.0 16v140" stroke="var(--line)"/>
+        <text x="30" y="160" text-anchor="end">0</text>
+        <text x="40.0" y="180" text-anchor="middle">0s</text><path d="M40 121.0h748 M227.0 16v140" stroke="var(--line)"/>
+        <text x="30" y="125" text-anchor="end">600</text>
+        <text x="227.0" y="180" text-anchor="middle">17s</text><path d="M40 86.0h748 M414.0 16v140" stroke="var(--line)"/>
+        <text x="30" y="90" text-anchor="end">1200</text>
+        <text x="414.0" y="180" text-anchor="middle">34s</text><path d="M40 51.0h748 M601.0 16v140" stroke="var(--line)"/>
+        <text x="30" y="55" text-anchor="end">1800</text>
+        <text x="601.0" y="180" text-anchor="middle">51.1s</text><path d="M40 16.0h748 M788.0 16v140" stroke="var(--line)"/>
+        <text x="30" y="20" text-anchor="end">2400</text>
+        <text x="788.0" y="180" text-anchor="middle">68.1s</text><path d="M40 16.0H788" stroke="var(--c0)" stroke-width="2.6" fill="none" /><path d="M40 16.0H720.2V16.2H720.6V16.7H721.0V17.4H721.3V18.3H721.7V19.2H722.1V20.0H722.4V21.1H722.8V21.9H723.2V23.0H723.5V24.1H723.9V25.3H724.3V26.5H724.6V27.9H725.0V28.6H725.4V29.5H725.7V29.8H726.1V30.5H726.5V30.9H726.8V31.4H727.2V31.9H727.6V32.6H727.9V33.0H728.3V33.7H728.7V33.8H729.0V34.4H729.4V35.1H729.8V36.1H730.1V37.2H730.5V38.6H730.9V39.5H731.2V41.0H731.6V41.7H732.0V43.0H732.3V43.8H732.7V45.0H733.1V46.1H733.4V47.5H733.8V48.2H734.2V49.1H734.5V49.4H734.9V50.1H735.3V50.5H735.6V51.0H736.0V51.5H736.4V52.4H736.7V52.8H737.1V53.8H737.4V54.0H737.8V54.8H738.2V55.4H738.5V56.8H738.9V57.7H739.3V59.4H739.6V60.3H740.0V62.2H740.4V62.9H740.7V64.5H741.1V65.5H741.5V66.9H741.8V68.2H742.2V69.7H742.6V70.6H742.9V71.7H743.3V72.2H743.7V72.7H744.0V73.2H744.4V73.6H744.8V74.3H745.1V75.0H745.5V75.3H745.9V76.2H746.2V76.4H746.6V77.1H747.0V77.6H747.3V78.7H747.7V79.5H748.1V80.9H748.4V81.8H748.8V83.2H749.2V83.9H749.5V85.1H749.9V86.2H750.3V87.2H750.6V88.5H751.0V89.7H751.4V90.5H751.7V91.6H752.1V92.1H752.5V92.8H752.8V93.3H753.2V93.9H753.6V94.6H753.9V95.3H754.3V95.6H754.7V96.5H755.0V96.7H755.4V97.2H755.8V97.5H756.1V98.3H756.5V98.8H756.9V99.8H757.2V100.3H757.6V101.6H758.0V101.9H758.3V103.2H758.7V103.8H759.1V104.9H759.4V105.8H759.8V107.0H760.2V107.9H760.5V108.9H760.9V109.3H761.3V110.0H761.6V110.5H762.0V111.0H762.4V111.7H762.7V112.3H763.1V112.8H763.5V113.5H763.8V113.8H764.2V114.3H764.6V114.7H764.9V115.4H765.3V116.1H765.7V117.2H766.0V117.7H766.4V118.9H766.8V119.3H767.1V120.3H767.5V120.8H767.9V121.7H768.2V122.4H768.6V123.5H769.0V124.2H769.3V125.0H769.7V125.4H770.1V126.1H770.4V126.6H770.8V127.1H771.1V127.8H771.5V128.3H771.9V128.9H772.2V129.6H772.6V129.9H773.0V130.6H773.3V131.0H773.7V131.8H774.1V132.6H774.4V133.6H774.8V134.1H775.2V135.3H775.5V135.7H775.9V136.8H776.3V137.4H776.6V138.2H777.0V139.0H777.4V139.7H777.7V140.6H778.1V141.1H778.5V141.7H778.8V142.2H779.2V142.9H779.6V143.2H779.9V144.1H780.3V144.6H780.7V145.2H781.0V146.0H781.4V146.4H781.8V147.3H782.1V147.4H782.5V148.3H782.9V148.8H783.2V149.7H783.6V150.1H784.0V151.1H784.3V151.3H784.7V152.2H785.1V152.5H785.4V153.0H785.8V153.6H786.2V154.1H786.5V154.6H786.9V155.1H787.3V155.5H787.6V155.8H788.0V156.0H788" stroke="var(--c1)" stroke-width="2.6" fill="none" stroke-dasharray="7 4"/></svg></div></section>
+      <div class="pair"><section class="box"><h2>对战统计</h2><table class="metrics">
+        <thead><tr><th class="a0">VECTOR</th><th>指标</th><th class="a1">EMBER</th></tr></thead>
+        <tbody><tr><td>120</td><td>开局兵力</td><td>120</td></tr><tr><td>120</td><td>峰值兵力</td><td>120</td></tr><tr><td>52</td><td>剩余兵力</td><td>0</td></tr><tr><td>0</td><td>机枪塔发射</td><td>240</td></tr><tr><td>0</td><td>机枪塔命中</td><td>220</td></tr><tr><td>0</td><td>机枪塔伤害</td><td>1320</td></tr><tr><td>0</td><td>自动装弹次数</td><td>3</td></tr><tr><td>4</td><td>摧毁敌塔</td><td>0</td></tr><tr><td>69</td><td>据点得分</td><td>2</td></tr><tr><td>484</td><td>击毁得分</td><td>472</td></tr><tr><td>121</td><td>击毁敌军</td><td>118</td></tr><tr><td>50</td><td>部署增援</td><td>1</td></tr><tr><td>118</td><td>损失单位</td><td>121</td></tr><tr><td>7240</td><td>开火次数（含基地）</td><td>6144</td></tr><tr><td>2400</td><td>基地剩余耐久</td><td>0</td></tr><tr><td>342</td><td>决策轮数</td><td>342</td></tr><tr><td>1709</td><td>单轮最高运算步数</td><td>181</td></tr><tr><td>176</td><td>指令数</td><td>23</td></tr><tr><td>83</td><td>送弹次数</td><td>69</td></tr><tr><td>1992</td><td>送达机枪弹</td><td>1656</td></tr><tr><td>5</td><td>补给兵装填次数</td><td>8</td></tr><tr><td>30</td><td>机枪兵装填次数</td><td>33</td></tr><tr><td>69</td><td>回基地取弹次数</td><td>56</td></tr><tr><td>4</td><td>掩体隐蔽次数</td><td>3</td></tr><tr><td>39</td><td>寻找射界次数</td><td>0</td></tr><tr><td>0</td><td>未完工订单</td><td>0</td></tr></tbody></table></section><section class="box"><h2>资金收支</h2><table class="metrics">
+        <thead><tr><th class="a0">VECTOR</th><th>指标</th><th class="a1">EMBER</th></tr></thead>
+        <tbody><tr><td>1500</td><td>开局预算</td><td>1500</td></tr><tr><td>1492</td><td>新增收入</td><td>972</td></tr><tr><td>1248</td><td>开局配兵开销</td><td>1248</td></tr><tr><td>516</td><td>增援开销</td><td>14</td></tr><tr><td>1764</td><td>总支出</td><td>1262</td></tr><tr><td>1228</td><td>剩余资金</td><td>1210</td></tr></tbody></table><p><small>新增收入不含开局预算。增援在下单时扣款，未完工订单也计入支出。</small></p>
+      <section class="mass"><b>13.37 秒</b><div>双方均有至少 50 个单位在场的累计时间</div></section></section></div>
+      <div class="pair"><article class="box"><h2 class="a0">VECTOR</h2>
+        <small class="files">态势增援 · rts-awareness.js · ADEA7DEF</small><div class="scroll"><table><thead><tr><th>兵种</th><th>造价</th><th>工期 / 秒</th><th>单发伤害</th><th>射击周期 / 秒</th><th>射程</th><th>自用弹药</th><th>携行机枪弹</th></tr></thead><tbody><tr><td>GUNNER</td><td>10</td><td>0.8</td><td>4</td><td>0.8</td><td>164</td><td>48</td><td>0</td></tr><tr><td>SUPPLY</td><td>14</td><td>1.2</td><td>7</td><td>1</td><td>76</td><td>12</td><td>144</td></tr></tbody></table></div><div class="scroll"><table><thead><tr><th>兵种</th><th>开局</th><th>增援</th><th>损失</th><th>存活</th></tr></thead><tbody><tr><td>机枪兵</td><td>108</td><td>46</td><td>106</td><td>48</td></tr><tr><td>补给兵</td><td>12</td><td>4</td><td>12</td><td>4</td></tr></tbody></table></div><div class="scroll"><table><thead><tr><th>兵种</th><th>命中 / 发射</th><th>直击伤害</th></tr></thead><tbody><tr><td>机枪兵</td><td>5970 / 7222</td><td>23078</td></tr><tr><td>补给兵</td><td>16 / 18</td><td>112</td></tr></tbody></table></div>
+        <section><strong>可尝试的调整</strong><ul><li>机枪兵自行回基地装填 30 次。可根据 lowAmmo 和 emptyAmmo 增派补给兵，减少前线空缺。</li><li>终局余下 1228 资金且部队未满编。可检查部署条件是否过严，尝试提前投入一批增援。</li><li>本方共损失 118 个单位，其中机枪兵占 106 个。回看阵亡前的指令，试着调整增援路线，再比较损失和得分。</li></ul></section>
+        <section><strong>策略行活跃时长</strong><div class="times"><span>第 56 行　46.07 秒</span><span>第 52 行　16.2 秒</span><span>第 10 行　4.6 秒</span><span>第 23 行　0.6 秒</span><span>第 31 行　0.4 秒</span><span>第 40 行　0.2 秒</span></div></section></article><article class="box"><h2 class="a1">EMBER</h2>
+        <small class="files">分组作战 · rts-groups.js · 73DA4BCF</small><div class="scroll"><table><thead><tr><th>兵种</th><th>造价</th><th>工期 / 秒</th><th>单发伤害</th><th>射击周期 / 秒</th><th>射程</th><th>自用弹药</th><th>携行机枪弹</th></tr></thead><tbody><tr><td>GUNNER</td><td>10</td><td>0.8</td><td>4</td><td>0.8</td><td>164</td><td>48</td><td>0</td></tr><tr><td>SUPPLY</td><td>14</td><td>1.2</td><td>7</td><td>1</td><td>76</td><td>12</td><td>144</td></tr></tbody></table></div><div class="scroll"><table><thead><tr><th>兵种</th><th>开局</th><th>增援</th><th>损失</th><th>存活</th></tr></thead><tbody><tr><td>机枪兵</td><td>108</td><td>0</td><td>108</td><td>0</td></tr><tr><td>补给兵</td><td>12</td><td>1</td><td>13</td><td>0</td></tr></tbody></table></div><div class="scroll"><table><thead><tr><th>兵种</th><th>命中 / 发射</th><th>直击伤害</th></tr></thead><tbody><tr><td>机枪兵</td><td>4653 / 5886</td><td>18612</td></tr><tr><td>补给兵</td><td>17 / 18</td><td>119</td></tr></tbody></table></div>
+        <section><strong>可尝试的调整</strong><ul><li>机枪兵自行回基地装填 33 次。可根据 lowAmmo 和 emptyAmmo 增派补给兵，减少前线空缺。</li><li>本局未伤到敌方基地。可在弹药充足时用 attack(ALL, BASE) 带队先拆塔再进攻基地。</li><li>基地损失 2400 点耐久，首次受击在 01:01.90。可以试着在 enemyNearBase 成立时抽调部队回防，比较首次受击时间。</li></ul></section>
+        <section><strong>策略行活跃时长</strong><div class="times"><span>第 48 行　41.27 秒</span><span>第 34 行　12.4 秒</span><span>第 10 行　8.6 秒</span><span>第 37 行　4.6 秒</span><span>第 24 行　1 秒</span><span>第 44 行　0.2 秒</span></div></section></article></div><section class="box log"><h2>事件决策链</h2><p>同一方相同链号表示同一次触发及后续响应。数量是该指令在本轮生效的单位数。</p><details><summary class="a0">VECTOR　·　109 条记录　·　队列峰值 6　·　中止 0</summary>
+          <p>onMatchStarted × 1　onAreaClusterFormed × 2　onUnitDied × 118　onUnitDeployed × 50　onTimerFired × 2</p>
+          <table><thead><tr><th>秒</th><th>链号</th><th>事件 / 对象</th><th>执行结果</th><th>行</th></tr></thead><tbody><tr><td>0.0</td><td>#1</td><td>onMatchStarted </td><td>attack(ALL, TOP, TOP) × 40</td><td>8</td></tr><tr><td>0.0</td><td>#1</td><td>onMatchStarted </td><td>attack(ALL, BOTTOM, BOTTOM) × 40</td><td>9</td></tr><tr><td>0.0</td><td>#1</td><td>onMatchStarted </td><td>defend(ALL, MID, MID) × 40</td><td>10</td></tr><tr><td>4.6</td><td>#2</td><td>onAreaClusterFormed 北路</td><td>北路敌军集结，增援前线</td><td>22</td></tr><tr><td>4.6</td><td>#2</td><td>onAreaClusterFormed 北路</td><td>attack(预备队, TOP) × 18</td><td>23</td></tr><tr><td>5.2</td><td>#4</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>5.6</td><td>#7</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>5.8</td><td>#9</td><td>onUnitDied 北翼</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>6.0</td><td>#11</td><td>onUnitDied 北翼</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>6.2</td><td>#14</td><td>onUnitDied 南翼</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>6.2</td><td>#15</td><td>onUnitDeployed 1669</td><td>attack(1669, MID) × 1</td><td>56</td></tr><tr><td>6.8</td><td>#20</td><td>onUnitDied 北翼</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>7.0</td><td>#23</td><td>onUnitDeployed 2763</td><td>attack(2763, MID) × 1</td><td>56</td></tr><tr><td>7.6</td><td>#28</td><td>onUnitDied 1565</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>7.8</td><td>#31</td><td>onUnitDeployed 3857</td><td>attack(3857, MID) × 1</td><td>56</td></tr><tr><td>8.4</td><td>#35</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>8.6</td><td>#39</td><td>onUnitDeployed 4951</td><td>attack(4951, MID) × 1</td><td>56</td></tr><tr><td>9.4</td><td>#45</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>9.4</td><td>#47</td><td>onUnitDeployed 6045</td><td>attack(6045, MID) × 1</td><td>56</td></tr><tr><td>10.0</td><td>#50</td><td>onUnitDied 北翼</td><td>deploy(SUPPLY, MID) × 1</td><td>52</td></tr><tr><td>10.2</td><td>#53</td><td>onUnitDeployed 7139</td><td>attack(7139, MID) × 1</td><td>56</td></tr><tr><td>10.6</td><td>#2</td><td>onTimerFired 复核</td><td>侧翼消耗过大，预备队回防中路</td><td>39</td></tr><tr><td>10.6</td><td>#2</td><td>onTimerFired 复核</td><td>defend(预备队, MID) × 14</td><td>40</td></tr><tr><td>10.8</td><td>#59</td><td>onUnitDied 497</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>11.0</td><td>#61</td><td>onUnitDeployed 41</td><td>attack(41, MID) × 1</td><td>56</td></tr><tr><td>11.6</td><td>#64</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>11.8</td><td>#66</td><td>onUnitDeployed 1135</td><td>attack(1135, MID) × 1</td><td>56</td></tr><tr><td>12.6</td><td>#69</td><td>onUnitDied 8129</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>12.6</td><td>#72</td><td>onUnitDeployed 2229</td><td>attack(2229, MID) × 1</td><td>56</td></tr><tr><td>13.6</td><td>#78</td><td>onUnitDied 3219</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>13.8</td><td>#81</td><td>onUnitDeployed 3323</td><td>attack(3323, MID) × 1</td><td>56</td></tr><tr><td>14.4</td><td>#82</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>14.6</td><td>#84</td><td>onUnitDeployed 4417</td><td>attack(4417, MID) × 1</td><td>56</td></tr><tr><td>15.2</td><td>#87</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>15.4</td><td>#89</td><td>onUnitDeployed 5511</td><td>attack(5511, MID) × 1</td><td>56</td></tr><tr><td>16.0</td><td>#90</td><td>onUnitDied 5407</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>16.2</td><td>#92</td><td>onUnitDeployed 6605</td><td>attack(6605, MID) × 1</td><td>56</td></tr><tr><td>16.8</td><td>#94</td><td>onUnitDied 南翼</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>17.0</td><td>#96</td><td>onUnitDeployed 7699</td><td>attack(7699, MID) × 1</td><td>56</td></tr><tr><td>17.8</td><td>#98</td><td>onUnitDeployed 601</td><td>attack(601, MID) × 1</td><td>56</td></tr><tr><td>18.0</td><td>#99</td><td>onUnitDied 北翼</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>18.4</td><td>#100</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>18.6</td><td>#101</td><td>onUnitDeployed 1695</td><td>attack(1695, MID) × 1</td><td>56</td></tr><tr><td>19.4</td><td>#102</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>19.4</td><td>#103</td><td>onUnitDeployed 2789</td><td>attack(2789, MID) × 1</td><td>56</td></tr><tr><td>20.2</td><td>#104</td><td>onUnitDeployed 3883</td><td>attack(3883, MID) × 1</td><td>56</td></tr><tr><td>21.0</td><td>#105</td><td>onUnitDeployed 4977</td><td>attack(4977, MID) × 1</td><td>56</td></tr><tr><td>21.8</td><td>#106</td><td>onUnitDeployed 6071</td><td>attack(6071, MID) × 1</td><td>56</td></tr><tr><td>22.6</td><td>#107</td><td>onUnitDeployed 7165</td><td>attack(7165, MID) × 1</td><td>56</td></tr><tr><td>29.2</td><td>#108</td><td>onUnitDied 北翼</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>29.6</td><td>#109</td><td>onUnitDied 北翼</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>30.2</td><td>#110</td><td>onUnitDeployed 67</td><td>attack(67, MID) × 1</td><td>56</td></tr><tr><td>30.8</td><td>#111</td><td>onUnitDied 北翼</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>31.0</td><td>#112</td><td>onUnitDeployed 1161</td><td>attack(1161, MID) × 1</td><td>56</td></tr><tr><td>31.6</td><td>#113</td><td>onUnitDied 北翼</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>31.8</td><td>#114</td><td>onUnitDeployed 2255</td><td>attack(2255, MID) × 1</td><td>56</td></tr><tr><td>32.0</td><td>#115</td><td>onUnitDied 北翼</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>32.6</td><td>#117</td><td>onUnitDeployed 3349</td><td>attack(3349, MID) × 1</td><td>56</td></tr><tr><td>33.0</td><td>#118</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>33.4</td><td>#119</td><td>onUnitDeployed 4443</td><td>attack(4443, MID) × 1</td><td>56</td></tr><tr><td>33.6</td><td>#120</td><td>onUnitDied 北翼</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>33.8</td><td>#121</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>34.2</td><td>#122</td><td>onUnitDeployed 5537</td><td>attack(5537, MID) × 1</td><td>56</td></tr><tr><td>34.6</td><td>#123</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>35.0</td><td>#1</td><td>onTimerFired 推进</td><td>集中兵力，先拆塔再攻城</td><td>30</td></tr><tr><td>35.0</td><td>#124</td><td>onUnitDeployed 6631</td><td>attack(6631, MID) × 1</td><td>56</td></tr><tr><td>35.0</td><td>#1</td><td>onTimerFired 推进</td><td>attack(ALL, BASE) × 54</td><td>31</td></tr><tr><td>35.4</td><td>#125</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>35.8</td><td>#126</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>35.8</td><td>#127</td><td>onUnitDeployed 7725</td><td>attack(7725, BASE) × 1</td><td>56</td></tr><tr><td>36.2</td><td>#128</td><td>onUnitDied 北翼</td><td>deploy(SUPPLY, MID) × 1</td><td>52</td></tr><tr><td>36.6</td><td>#129</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>36.6</td><td>#130</td><td>onUnitDeployed 627</td><td>attack(627, BASE) × 1</td><td>56</td></tr><tr><td>37.2</td><td>#131</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>37.4</td><td>#132</td><td>onUnitDeployed 1721</td><td>attack(1721, BASE) × 1</td><td>56</td></tr><tr><td>38.0</td><td>#134</td><td>onUnitDied 北翼</td><td>deploy(SUPPLY, MID) × 1</td><td>52</td></tr><tr><td>38.2</td><td>#135</td><td>onUnitDeployed 2815</td><td>attack(2815, BASE) × 1</td><td>56</td></tr><tr><td>39.4</td><td>#138</td><td>onUnitDeployed 3909</td><td>attack(3909, BASE) × 1</td><td>56</td></tr><tr><td>39.6</td><td>#139</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>40.0</td><td>#140</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>40.2</td><td>#141</td><td>onUnitDeployed 5003</td><td>attack(5003, BASE) × 1</td><td>56</td></tr><tr><td>41.0</td><td>#143</td><td>onUnitDied 南翼</td><td>deploy(SUPPLY, MID) × 1</td><td>52</td></tr><tr><td>41.0</td><td>#144</td><td>onUnitDeployed 6097</td><td>attack(6097, BASE) × 1</td><td>56</td></tr><tr><td>42.2</td><td>#146</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>42.2</td><td>#147</td><td>onUnitDeployed 7191</td><td>attack(7191, BASE) × 1</td><td>56</td></tr><tr><td>43.0</td><td>#148</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>43.0</td><td>#149</td><td>onUnitDeployed 93</td><td>attack(93, BASE) × 1</td><td>56</td></tr><tr><td>43.8</td><td>#150</td><td>onUnitDeployed 1187</td><td>attack(1187, BASE) × 1</td><td>56</td></tr><tr><td>44.8</td><td>#151</td><td>onUnitDied 1031</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>45.0</td><td>#152</td><td>onUnitDeployed 2281</td><td>attack(2281, BASE) × 1</td><td>56</td></tr><tr><td>45.8</td><td>#153</td><td>onUnitDeployed 3375</td><td>attack(3375, BASE) × 1</td><td>56</td></tr><tr><td>46.6</td><td>#154</td><td>onUnitDeployed 4469</td><td>attack(4469, BASE) × 1</td><td>56</td></tr><tr><td>47.4</td><td>#155</td><td>onUnitDeployed 5563</td><td>attack(5563, BASE) × 1</td><td>56</td></tr><tr><td>47.6</td><td>#156</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>48.4</td><td>#157</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>48.6</td><td>#158</td><td>onUnitDeployed 6657</td><td>attack(6657, BASE) × 1</td><td>56</td></tr><tr><td>49.4</td><td>#159</td><td>onUnitDeployed 7751</td><td>attack(7751, BASE) × 1</td><td>56</td></tr><tr><td>50.2</td><td>#160</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>51.2</td><td>#161</td><td>onUnitDeployed 653</td><td>attack(653, BASE) × 1</td><td>56</td></tr><tr><td>52.0</td><td>#162</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>53.0</td><td>#163</td><td>onUnitDeployed 1747</td><td>attack(1747, BASE) × 1</td><td>56</td></tr><tr><td>53.8</td><td>#164</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>54.8</td><td>#165</td><td>onUnitDeployed 2841</td><td>attack(2841, BASE) × 1</td><td>56</td></tr><tr><td>56.0</td><td>#166</td><td>onUnitDied 预备队</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>57.0</td><td>#167</td><td>onUnitDeployed 3935</td><td>attack(3935, BASE) × 1</td><td>56</td></tr><tr><td>59.0</td><td>#168</td><td>onUnitDied 北翼</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>60.0</td><td>#169</td><td>onUnitDeployed 5029</td><td>attack(5029, BASE) × 1</td><td>56</td></tr><tr><td>60.2</td><td>#170</td><td>onUnitDied 南翼</td><td>deploy(GUNNER, MID) × 1</td><td>52</td></tr><tr><td>61.2</td><td>#171</td><td>onUnitDeployed 6123</td><td>attack(6123, BASE) × 1</td><td>56</td></tr></tbody></table></details><details><summary class="a1">EMBER　·　14 条记录　·　队列峰值 4　·　中止 0</summary>
+          <p>onMatchStarted × 1　onGroupLossThresholdReached × 13　onGroupAmmoLow × 2　onSignalReceived × 1　onUnitDeployed × 1　onGroupAmmoRecovered × 1　onTimerFired × 2　onBaseThreatDetected × 5</p>
+          <table><thead><tr><th>秒</th><th>链号</th><th>事件 / 对象</th><th>执行结果</th><th>行</th></tr></thead><tbody><tr><td>0.0</td><td>#1</td><td>onMatchStarted </td><td>attack(先锋, TOP) × 24</td><td>9</td></tr><tr><td>0.0</td><td>#1</td><td>onMatchStarted </td><td>defend(ALL, MID) × 56</td><td>7</td></tr><tr><td>0.0</td><td>#1</td><td>onMatchStarted </td><td>attack(ALL, BOTTOM, BOTTOM) × 40</td><td>8</td></tr><tr><td>0.0</td><td>#1</td><td>onMatchStarted </td><td>setStance(先锋, ASSAULT) × 24</td><td>10</td></tr><tr><td>8.6</td><td>#3</td><td>onGroupLossThresholdReached 先锋</td><td>attack(预备队, TOP) × 6</td><td>34</td></tr><tr><td>9.2</td><td>#5</td><td>onGroupAmmoLow 先锋</td><td>发送 前线求援 → BASE</td><td>14</td></tr><tr><td>9.4</td><td>#5</td><td>onSignalReceived 前线求援</td><td>deploy(SUPPLY, TOP) × 1</td><td>24</td></tr><tr><td>9.4</td><td>#5</td><td>onSignalReceived 前线求援</td><td>follow(弹药队, 394) × 3</td><td>23</td></tr><tr><td>10.4</td><td>#6</td><td>onGroupLossThresholdReached 先锋</td><td>attack(预备队, TOP) × 4</td><td>34</td></tr><tr><td>10.8</td><td>#8</td><td>onUnitDeployed 1670</td><td>attack(1670, TOP) × 1</td><td>44</td></tr><tr><td>11.0</td><td>#9</td><td>onGroupLossThresholdReached 先锋</td><td>attack(预备队, TOP) × 4</td><td>34</td></tr><tr><td>11.8</td><td>#11</td><td>onGroupLossThresholdReached 先锋</td><td>attack(预备队, TOP) × 3</td><td>34</td></tr><tr><td>12.0</td><td>#12</td><td>onGroupLossThresholdReached 先锋</td><td>attack(预备队, TOP) × 3</td><td>34</td></tr><tr><td>32.0</td><td>#1</td><td>onTimerFired 出击</td><td>attack(ALL, BASE) × 27</td><td>37</td></tr></tbody></table></details></section>
+      <section><p><small>baseCurve 记录双方基地剩余耐久。scores 和 score 为复盘积分，不用于判胜。数组依次为蓝方、橙方。</small></p><p><small>活跃时长统计画面高亮该行的帧数，含指令延续显示，不能据此推算执行次数。版本标识仅供比对，战报未收录策略源码。</small></p><p><small>机枪逐发计数，士兵火力不含机枪塔。送达机枪弹只统计补给兵在前线实际交付的弹药。</small></p><p><small>损失事件标注阵亡单位的最后指令行。基地耐久按帧结算，普通射击计入统计，不逐发列出。</small></p></section>
+      <section class="box log"><div class="row"><h2>事件时间线</h2><small>593 条记录</small></div>
+      <p><small>每段列出双方增援、损失和段末复盘积分。展开时段可查看并打印该段明细。</small></p><details><summary><span class="period"><b>00:00 – 00:10</b><small>99 条</small>
+          <span class="a0">VECTOR +5 / −44</span><span class="a1">EMBER +0 / −49</span><b>196 ∶ 176</b></span></summary><div class="scroll"><table><thead><tr><th>时间</th><th>队伍</th><th>事件</th><th>详情</th><th>行号</th><th>复盘积分</th></tr></thead>
+        <tbody><tr><td>00:04.93</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #3246 阵亡，VECTOR +4</td><td>8</td><td>4 ∶ 8</td></tr><tr><td>00:04.93</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #445 阵亡，EMBER +4</td><td>23</td><td>4 ∶ 8</td></tr><tr><td>00:04.93</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #3245 阵亡，EMBER +4</td><td>9</td><td>4 ∶ 8</td></tr><tr><td>00:04.97</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #5837 阵亡，EMBER +4</td><td>8</td><td>4 ∶ 12</td></tr><tr><td>00:05.00</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #8026 阵亡，VECTOR +4</td><td>9</td><td>8 ∶ 12</td></tr><tr><td>00:05.13</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #7544 阵亡，VECTOR +4</td><td>7</td><td>12 ∶ 12</td></tr><tr><td>00:05.27</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #5916 阵亡，VECTOR +4</td><td>7</td><td>16 ∶ 12</td></tr><tr><td>00:05.30</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #3727 阵亡，EMBER +4</td><td>23</td><td>16 ∶ 16</td></tr><tr><td>00:05.33</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #6528 阵亡，VECTOR +4</td><td>8</td><td>20 ∶ 20</td></tr><tr><td>00:05.33</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #6527 阵亡，EMBER +4</td><td>9</td><td>20 ∶ 20</td></tr><tr><td>00:05.37</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #928 阵亡，VECTOR +4</td><td>9</td><td>24 ∶ 20</td></tr><tr><td>00:05.40</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #5838 阵亡，VECTOR +4</td><td>9</td><td>28 ∶ 20</td></tr><tr><td>00:05.50</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #3728 阵亡，VECTOR +4</td><td>7</td><td>32 ∶ 24</td></tr><tr><td>00:05.50</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #927 阵亡，EMBER +4</td><td>8</td><td>32 ∶ 24</td></tr><tr><td>00:05.57</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #524 阵亡，VECTOR +4</td><td>8</td><td>36 ∶ 28</td></tr><tr><td>00:05.57</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #523 阵亡，EMBER +4</td><td>9</td><td>36 ∶ 28</td></tr><tr><td>00:05.63</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #3115 阵亡，EMBER +4</td><td>8</td><td>36 ∶ 32</td></tr><tr><td>00:05.67</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #6449 阵亡，EMBER +4</td><td>23</td><td>36 ∶ 36</td></tr><tr><td>00:05.70</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #3116 阵亡，VECTOR +4</td><td>9</td><td>40 ∶ 36</td></tr><tr><td>00:05.73</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #5915 阵亡，EMBER +4</td><td>23</td><td>40 ∶ 40</td></tr><tr><td>00:05.83</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #5434 阵亡，VECTOR +4</td><td>8</td><td>44 ∶ 44</td></tr><tr><td>00:05.83</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #5433 阵亡，EMBER +4</td><td>9</td><td>44 ∶ 44</td></tr><tr><td>00:05.93</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #5356 阵亡，VECTOR +4</td><td>7</td><td>52 ∶ 44</td></tr><tr><td>00:05.93</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #8104 阵亡，VECTOR +4</td><td>7</td><td>52 ∶ 44</td></tr><tr><td>00:06.03</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #1669</td><td>52</td><td>56 ∶ 48</td></tr><tr><td>00:06.03</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #8025 阵亡，EMBER +4</td><td>8</td><td>56 ∶ 48</td></tr><tr><td>00:06.03</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #3650 阵亡，VECTOR +4</td><td>9</td><td>56 ∶ 48</td></tr><tr><td>00:06.10</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #1058 阵亡，VECTOR +4</td><td>8</td><td>60 ∶ 52</td></tr><tr><td>00:06.10</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #1057 阵亡，EMBER +4</td><td>9</td><td>60 ∶ 52</td></tr><tr><td>00:06.23</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #8103 阵亡，EMBER +4</td><td>23</td><td>60 ∶ 56</td></tr><tr><td>00:06.33</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #6932 阵亡，VECTOR +4</td><td>9</td><td>64 ∶ 56</td></tr><tr><td>00:06.37</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #7622 阵亡，VECTOR +4</td><td>8</td><td>68 ∶ 60</td></tr><tr><td>00:06.37</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #7621 阵亡，EMBER +4</td><td>9</td><td>68 ∶ 60</td></tr><tr><td>00:06.43</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #5303 阵亡，EMBER +4</td><td>8</td><td>68 ∶ 64</td></tr><tr><td>00:06.60</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #1540 阵亡，VECTOR +4</td><td>7</td><td>72 ∶ 64</td></tr><tr><td>00:06.63</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #2633 阵亡，EMBER +4</td><td>23</td><td>72 ∶ 68</td></tr><tr><td>00:06.67</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #2634 阵亡，VECTOR +4</td><td>7</td><td>76 ∶ 68</td></tr><tr><td>00:06.70</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #2556 阵亡，VECTOR +4</td><td>9</td><td>80 ∶ 68</td></tr><tr><td>00:06.77</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #1005 阵亡，EMBER +4</td><td>23</td><td>80 ∶ 72</td></tr><tr><td>00:06.83</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #2763</td><td>52</td><td>84 ∶ 72</td></tr><tr><td>00:06.83</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #4822 阵亡，VECTOR +4</td><td>7</td><td>84 ∶ 72</td></tr><tr><td>00:06.90</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #2712 阵亡，VECTOR +4</td><td>8</td><td>92 ∶ 76</td></tr><tr><td>00:06.90</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #2711 阵亡，EMBER +4</td><td>9</td><td>92 ∶ 76</td></tr><tr><td>00:06.90</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #5304 阵亡，VECTOR +4</td><td>9</td><td>92 ∶ 76</td></tr><tr><td>00:07.00</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #6397 阵亡，EMBER +4</td><td>8</td><td>92 ∶ 84</td></tr><tr><td>00:07.00</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #7035 阵亡，EMBER +4</td><td>10</td><td>92 ∶ 84</td></tr><tr><td>00:07.07</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #8156 阵亡，VECTOR +4</td><td>8</td><td>96 ∶ 88</td></tr><tr><td>00:07.07</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #8155 阵亡，EMBER +4</td><td>9</td><td>96 ∶ 88</td></tr><tr><td>00:07.20</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #1462 阵亡，VECTOR +4</td><td>9</td><td>100 ∶ 88</td></tr><tr><td>00:07.37</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #1565 阵亡，EMBER +4</td><td>10</td><td>100 ∶ 96</td></tr><tr><td>00:07.37</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #3649 阵亡，EMBER +4</td><td>8</td><td>100 ∶ 96</td></tr><tr><td>00:07.50</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #5890 阵亡，VECTOR +4</td><td>7</td><td>104 ∶ 96</td></tr><tr><td>00:07.57</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #4262 阵亡，VECTOR +4</td><td>7</td><td>112 ∶ 96</td></tr><tr><td>00:07.57</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #4744 阵亡，VECTOR +4</td><td>9</td><td>112 ∶ 96</td></tr><tr><td>00:07.60</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #2152 阵亡，VECTOR +4</td><td>8</td><td>116 ∶ 100</td></tr><tr><td>00:07.60</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #2151 阵亡，EMBER +4</td><td>9</td><td>116 ∶ 100</td></tr><tr><td>00:07.63</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #3857</td><td>52</td><td>116 ∶ 100</td></tr><tr><td>00:07.80</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #4847 阵亡，EMBER +4</td><td>10</td><td>116 ∶ 104</td></tr><tr><td>00:07.87</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #3676 阵亡，VECTOR +4</td><td>9</td><td>120 ∶ 108</td></tr><tr><td>00:07.87</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #2021 阵亡，EMBER +4</td><td>8</td><td>120 ∶ 108</td></tr><tr><td>00:07.97</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #4821 阵亡，EMBER +4</td><td>23</td><td>120 ∶ 112</td></tr><tr><td>00:08.03</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #5355 阵亡，EMBER +4</td><td>23</td><td>120 ∶ 116</td></tr><tr><td>00:08.13</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #3806 阵亡，VECTOR +4</td><td>8</td><td>124 ∶ 120</td></tr><tr><td>00:08.13</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #3805 阵亡，EMBER +4</td><td>9</td><td>124 ∶ 120</td></tr><tr><td>00:08.17</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #4210 阵亡，VECTOR +4</td><td>9</td><td>128 ∶ 120</td></tr><tr><td>00:08.20</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #4340 阵亡，VECTOR +4</td><td>8</td><td>132 ∶ 124</td></tr><tr><td>00:08.20</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #4339 阵亡，EMBER +4</td><td>9</td><td>132 ∶ 124</td></tr><tr><td>00:08.23</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #7010 阵亡，VECTOR +4</td><td>7</td><td>136 ∶ 124</td></tr><tr><td>00:08.27</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #471 阵亡，EMBER +4</td><td>10</td><td>136 ∶ 128</td></tr><tr><td>00:08.30</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #2022 阵亡，VECTOR +4</td><td>9</td><td>140 ∶ 128</td></tr><tr><td>00:08.37</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #3702 阵亡，VECTOR +4</td><td>7</td><td>144 ∶ 128</td></tr><tr><td>00:08.43</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #4951</td><td>52</td><td>144 ∶ 128</td></tr><tr><td>00:08.63</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #3753 阵亡，EMBER +4</td><td>10</td><td>148 ∶ 140</td></tr><tr><td>00:08.63</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #1618 阵亡，VECTOR +4</td><td>8</td><td>148 ∶ 140</td></tr><tr><td>00:08.63</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #1617 阵亡，EMBER +4</td><td>9</td><td>148 ∶ 140</td></tr><tr><td>00:08.63</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #2555 阵亡，EMBER +4</td><td>8</td><td>148 ∶ 140</td></tr><tr><td>00:08.77</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #2125 阵亡，EMBER +4</td><td>10</td><td>156 ∶ 144</td></tr><tr><td>00:08.77</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #1514 阵亡，VECTOR +4</td><td>7</td><td>156 ∶ 144</td></tr><tr><td>00:08.77</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #6398 阵亡，VECTOR +4</td><td>9</td><td>156 ∶ 144</td></tr><tr><td>00:08.80</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #7062 阵亡，VECTOR +4</td><td>8</td><td>160 ∶ 148</td></tr><tr><td>00:08.80</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #7061 阵亡，EMBER +4</td><td>9</td><td>160 ∶ 148</td></tr><tr><td>00:09.00</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #7492 阵亡，VECTOR +4</td><td>9</td><td>164 ∶ 148</td></tr><tr><td>00:09.10</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #7009 阵亡，EMBER +4</td><td>23</td><td>164 ∶ 152</td></tr><tr><td>00:09.20</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #2659 阵亡，EMBER +4</td><td>10</td><td>168 ∶ 156</td></tr><tr><td>00:09.20</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">补给兵 #3168 阵亡，VECTOR +4</td><td>7</td><td>168 ∶ 156</td></tr><tr><td>00:09.23</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #6045</td><td>52</td><td>168 ∶ 156</td></tr><tr><td>00:09.27</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #5864 阵亡，VECTOR +4</td><td>9</td><td>172 ∶ 156</td></tr><tr><td>00:09.30</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #4366 阵亡，VECTOR +4</td><td>8</td><td>176 ∶ 160</td></tr><tr><td>00:09.30</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #4365 阵亡，EMBER +4</td><td>9</td><td>176 ∶ 160</td></tr><tr><td>00:09.43</td><td class="a1">EMBER</td>
+        <td>策略切换</td><td class="detail">前送补给</td><td>22</td><td>176 ∶ 160</td></tr><tr><td>00:09.50</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">补给兵 #2685 阵亡，EMBER +4</td><td>10</td><td>176 ∶ 164</td></tr><tr><td>00:09.53</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #6450 阵亡，VECTOR +4</td><td>34</td><td>180 ∶ 164</td></tr><tr><td>00:09.73</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">补给兵 #8077 阵亡，EMBER +4</td><td>8</td><td>184 ∶ 168</td></tr><tr><td>00:09.73</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #6958 阵亡，VECTOR +4</td><td>9</td><td>184 ∶ 168</td></tr><tr><td>00:09.87</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">补给兵 #3779 阵亡，EMBER +4</td><td>10</td><td>188 ∶ 176</td></tr><tr><td>00:09.87</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #7088 阵亡，VECTOR +4</td><td>8</td><td>188 ∶ 176</td></tr><tr><td>00:09.87</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #7087 阵亡，EMBER +4</td><td>9</td><td>188 ∶ 176</td></tr><tr><td>00:09.90</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #472 阵亡，VECTOR +4</td><td>7</td><td>192 ∶ 176</td></tr><tr><td>00:09.97</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #394 阵亡，VECTOR +4</td><td>9</td><td>196 ∶ 176</td></tr></tbody></table></div></details><details><summary><span class="period"><b>00:10 – 00:20</b><small>96 条</small>
+          <span class="a0">VECTOR +12 / −39</span><span class="a1">EMBER +1 / −36</span><b>344 ∶ 332</b></span></summary><div class="scroll"><table><thead><tr><th>时间</th><th>队伍</th><th>事件</th><th>详情</th><th>行号</th><th>复盘积分</th></tr></thead>
+        <tbody><tr><td>00:10.03</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #7139</td><td>52</td><td>196 ∶ 176</td></tr><tr><td>00:10.10</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">补给兵 #4873 阵亡，EMBER +4</td><td>10</td><td>196 ∶ 180</td></tr><tr><td>00:10.13</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #7648 阵亡，VECTOR +4</td><td>8</td><td>204 ∶ 184</td></tr><tr><td>00:10.13</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #7647 阵亡，EMBER +4</td><td>9</td><td>204 ∶ 184</td></tr><tr><td>00:10.13</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #2048 阵亡，VECTOR +4</td><td>9</td><td>204 ∶ 184</td></tr><tr><td>00:10.27</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #5460 阵亡，VECTOR +4</td><td>8</td><td>208 ∶ 188</td></tr><tr><td>00:10.27</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #5459 阵亡，EMBER +4</td><td>9</td><td>208 ∶ 188</td></tr><tr><td>00:10.30</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #1006 阵亡，VECTOR +4</td><td>34</td><td>212 ∶ 188</td></tr><tr><td>00:10.40</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #5941 阵亡，EMBER +4</td><td>10</td><td>212 ∶ 196</td></tr><tr><td>00:10.40</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">补给兵 #979 阵亡，EMBER +4</td><td>8</td><td>212 ∶ 196</td></tr><tr><td>00:10.43</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #4770 阵亡，VECTOR +4</td><td>9</td><td>216 ∶ 196</td></tr><tr><td>00:10.57</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #497 阵亡，EMBER +4</td><td>10</td><td>216 ∶ 200</td></tr><tr><td>00:10.60</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #954 阵亡，VECTOR +4</td><td>9</td><td>220 ∶ 200</td></tr><tr><td>00:10.63</td><td class="a1">EMBER</td>
+        <td>部署</td><td class="detail">上路 · 补给兵 #1670</td><td>24</td><td>220 ∶ 200</td></tr><tr><td>00:10.77</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">补给兵 #5967 阵亡，EMBER +4</td><td>10</td><td>220 ∶ 204</td></tr><tr><td>00:10.80</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #5382 阵亡，VECTOR +4</td><td>7</td><td>228 ∶ 204</td></tr><tr><td>00:10.80</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #1488 阵亡，VECTOR +4</td><td>9</td><td>228 ∶ 204</td></tr><tr><td>00:10.83</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #41</td><td>52</td><td>228 ∶ 204</td></tr><tr><td>00:11.00</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">补给兵 #5486 阵亡，VECTOR +4</td><td>8</td><td>232 ∶ 208</td></tr><tr><td>00:11.00</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #4899 阵亡，EMBER +4</td><td>9</td><td>232 ∶ 208</td></tr><tr><td>00:11.20</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #7569 阵亡，EMBER +4</td><td>10</td><td>236 ∶ 212</td></tr><tr><td>00:11.20</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #4900 阵亡，VECTOR +4</td><td>8</td><td>236 ∶ 212</td></tr><tr><td>00:11.33</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #2582 阵亡，VECTOR +4</td><td>9</td><td>240 ∶ 212</td></tr><tr><td>00:11.40</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #7543 阵亡，EMBER +4</td><td>40</td><td>240 ∶ 216</td></tr><tr><td>00:11.43</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #8052 阵亡，VECTOR +4</td><td>9</td><td>244 ∶ 216</td></tr><tr><td>00:11.57</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #3194 阵亡，VECTOR +4</td><td>34</td><td>248 ∶ 216</td></tr><tr><td>00:11.60</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #1591 阵亡，EMBER +4</td><td>10</td><td>248 ∶ 220</td></tr><tr><td>00:11.63</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #1135</td><td>52</td><td>248 ∶ 220</td></tr><tr><td>00:11.73</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">补给兵 #2686 阵亡，VECTOR +4</td><td>7</td><td>256 ∶ 220</td></tr><tr><td>00:11.73</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #1084 阵亡，VECTOR +4</td><td>8</td><td>256 ∶ 220</td></tr><tr><td>00:11.80</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">补给兵 #6579 阵亡，EMBER +4</td><td>9</td><td>256 ∶ 224</td></tr><tr><td>00:12.00</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #7595 阵亡，EMBER +4</td><td>10</td><td>256 ∶ 228</td></tr><tr><td>00:12.07</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #2100 阵亡，VECTOR +4</td><td>34</td><td>260 ∶ 228</td></tr><tr><td>00:12.27</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #8129 阵亡，EMBER +4</td><td>10</td><td>260 ∶ 236</td></tr><tr><td>00:12.27</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #1539 阵亡，EMBER +4</td><td>40</td><td>260 ∶ 236</td></tr><tr><td>00:12.33</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">补给兵 #5968 阵亡，VECTOR +4</td><td>7</td><td>264 ∶ 236</td></tr><tr><td>00:12.40</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #1083 阵亡，EMBER +4</td><td>9</td><td>264 ∶ 240</td></tr><tr><td>00:12.43</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #2229</td><td>52</td><td>268 ∶ 240</td></tr><tr><td>00:12.43</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #446 阵亡，VECTOR +4</td><td>34</td><td>268 ∶ 240</td></tr><tr><td>00:12.53</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #3271 阵亡，EMBER +4</td><td>9</td><td>268 ∶ 244</td></tr><tr><td>00:12.60</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #3272 阵亡，VECTOR +4</td><td>8</td><td>272 ∶ 244</td></tr><tr><td>00:12.63</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #1643 阵亡，EMBER +4</td><td>9</td><td>272 ∶ 248</td></tr><tr><td>00:12.83</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #6553 阵亡，EMBER +4</td><td>9</td><td>272 ∶ 252</td></tr><tr><td>00:12.87</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #1644 阵亡，VECTOR +4</td><td>8</td><td>276 ∶ 256</td></tr><tr><td>00:12.87</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #5381 阵亡，EMBER +4</td><td>40</td><td>276 ∶ 256</td></tr><tr><td>00:13.03</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #7518 阵亡，VECTOR +4</td><td>7</td><td>280 ∶ 260</td></tr><tr><td>00:13.03</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">补给兵 #7673 阵亡，EMBER +4</td><td>9</td><td>280 ∶ 260</td></tr><tr><td>00:13.03</td><td class="a0">VECTOR</td>
+        <td>占领</td><td class="detail">上路据点 · 中立 → VECTOR</td><td>—</td><td>280 ∶ 260</td></tr><tr><td>00:13.10</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #4288 阵亡，VECTOR +4</td><td>34</td><td>284 ∶ 260</td></tr><tr><td>00:13.33</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #3219 阵亡，EMBER +4</td><td>10</td><td>284 ∶ 264</td></tr><tr><td>00:13.40</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #2738 阵亡，VECTOR +4</td><td>8</td><td>288 ∶ 264</td></tr><tr><td>00:13.47</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #2737 阵亡，EMBER +4</td><td>9</td><td>288 ∶ 268</td></tr><tr><td>00:13.60</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #6475 阵亡，EMBER +4</td><td>40</td><td>288 ∶ 272</td></tr><tr><td>00:13.63</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 补给兵 #3323</td><td>52</td><td>288 ∶ 272</td></tr><tr><td>00:13.83</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #5330 阵亡，VECTOR +4</td><td>7</td><td>292 ∶ 272</td></tr><tr><td>00:14.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路 +1</td><td>—</td><td>293 ∶ 272</td></tr><tr><td>00:14.03</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #3193 阵亡，EMBER +4</td><td>40</td><td>293 ∶ 276</td></tr><tr><td>00:14.07</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #4391 阵亡，EMBER +4</td><td>9</td><td>293 ∶ 280</td></tr><tr><td>00:14.27</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #8182 阵亡，VECTOR +4</td><td>8</td><td>297 ∶ 280</td></tr><tr><td>00:14.33</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #6424 阵亡，VECTOR +4</td><td>7</td><td>301 ∶ 280</td></tr><tr><td>00:14.43</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #4417</td><td>52</td><td>301 ∶ 284</td></tr><tr><td>00:14.43</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #2177 阵亡，EMBER +4</td><td>9</td><td>301 ∶ 284</td></tr><tr><td>00:14.57</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #4261 阵亡，EMBER +4</td><td>40</td><td>301 ∶ 288</td></tr><tr><td>00:14.90</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #6554 阵亡，VECTOR +4</td><td>8</td><td>305 ∶ 292</td></tr><tr><td>00:14.90</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #2099 阵亡，EMBER +4</td><td>40</td><td>305 ∶ 292</td></tr><tr><td>00:15.00</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #420 阵亡，VECTOR +4</td><td>7</td><td>309 ∶ 292</td></tr><tr><td>00:15.13</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #4313 阵亡，EMBER +4</td><td>10</td><td>309 ∶ 296</td></tr><tr><td>00:15.23</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #5511</td><td>52</td><td>309 ∶ 296</td></tr><tr><td>00:15.27</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #4392 阵亡，VECTOR +4</td><td>8</td><td>313 ∶ 296</td></tr><tr><td>00:15.60</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #2660 阵亡，VECTOR +4</td><td>7</td><td>317 ∶ 296</td></tr><tr><td>00:15.63</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #5407 阵亡，EMBER +4</td><td>10</td><td>317 ∶ 300</td></tr><tr><td>00:15.80</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #8181 阵亡，EMBER +4</td><td>9</td><td>317 ∶ 304</td></tr><tr><td>00:16.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路 +1</td><td>—</td><td>318 ∶ 304</td></tr><tr><td>00:16.03</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #6605</td><td>52</td><td>318 ∶ 304</td></tr><tr><td>00:16.07</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #6501 阵亡，EMBER +4</td><td>10</td><td>318 ∶ 308</td></tr><tr><td>00:16.13</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #1032 阵亡，VECTOR +4</td><td>7</td><td>322 ∶ 308</td></tr><tr><td>00:16.50</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #549 阵亡，EMBER +4</td><td>9</td><td>322 ∶ 312</td></tr><tr><td>00:16.60</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #5993 阵亡，EMBER +4</td><td>9</td><td>322 ∶ 316</td></tr><tr><td>00:16.73</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #5994 阵亡，VECTOR +4</td><td>8</td><td>326 ∶ 316</td></tr><tr><td>00:16.83</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #7699</td><td>52</td><td>326 ∶ 316</td></tr><tr><td>00:16.90</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">补给兵 #1670 阵亡，VECTOR +4</td><td>44</td><td>330 ∶ 316</td></tr><tr><td>00:17.13</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #1669 阵亡，EMBER +4</td><td>40</td><td>330 ∶ 320</td></tr><tr><td>00:17.60</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #2178 阵亡，VECTOR +4</td><td>8</td><td>334 ∶ 320</td></tr><tr><td>00:17.63</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #601</td><td>52</td><td>334 ∶ 320</td></tr><tr><td>00:17.70</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #4235 阵亡，EMBER +4</td><td>8</td><td>334 ∶ 324</td></tr><tr><td>00:17.97</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #7570 阵亡，VECTOR +4</td><td>7</td><td>338 ∶ 324</td></tr><tr><td>00:18.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路 +1</td><td>—</td><td>339 ∶ 324</td></tr><tr><td>00:18.03</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #2763 阵亡，EMBER +4</td><td>40</td><td>339 ∶ 328</td></tr><tr><td>00:18.43</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #1695</td><td>52</td><td>339 ∶ 328</td></tr><tr><td>00:18.80</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #6476 阵亡，VECTOR +4</td><td>7</td><td>343 ∶ 328</td></tr><tr><td>00:19.10</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #3857 阵亡，EMBER +4</td><td>40</td><td>343 ∶ 332</td></tr><tr><td>00:19.23</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #2789</td><td>52</td><td>343 ∶ 332</td></tr><tr><td>00:19.77</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">补给兵 #3780 补满弹药</td><td>—</td><td>343 ∶ 332</td></tr><tr><td>00:19.80</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">补给兵 #5485 补满弹药</td><td>—</td><td>343 ∶ 332</td></tr><tr><td>00:19.83</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">补给兵 #3167 补满弹药</td><td>—</td><td>343 ∶ 332</td></tr><tr><td>00:20.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路 +1</td><td>—</td><td>344 ∶ 332</td></tr></tbody></table></div></details><details><summary><span class="period"><b>00:20 – 00:30</b><small>42 条</small>
+          <span class="a0">VECTOR +4 / −2</span><span class="a1">EMBER +0 / −8</span><b>386 ∶ 340</b></span></summary><div class="scroll"><table><thead><tr><th>时间</th><th>队伍</th><th>事件</th><th>详情</th><th>行号</th><th>复盘积分</th></tr></thead>
+        <tbody><tr><td>00:20.03</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #3883</td><td>52</td><td>344 ∶ 332</td></tr><tr><td>00:20.13</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">补给兵 #2073 补满弹药</td><td>—</td><td>344 ∶ 332</td></tr><tr><td>00:20.23</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">补给兵 #6580 补满弹药</td><td>—</td><td>344 ∶ 332</td></tr><tr><td>00:20.70</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">补给兵 #576 补满弹药</td><td>—</td><td>344 ∶ 332</td></tr><tr><td>00:20.83</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #4977</td><td>52</td><td>344 ∶ 332</td></tr><tr><td>00:20.93</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">补给兵 #2074 补满弹药</td><td>—</td><td>344 ∶ 332</td></tr><tr><td>00:21.07</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">补给兵 #4874 补满弹药</td><td>—</td><td>344 ∶ 332</td></tr><tr><td>00:21.13</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">补给兵 #575 补满弹药</td><td>—</td><td>344 ∶ 332</td></tr><tr><td>00:21.30</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">补给兵 #7674 补满弹药</td><td>—</td><td>344 ∶ 332</td></tr><tr><td>00:21.63</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #6071</td><td>52</td><td>344 ∶ 332</td></tr><tr><td>00:21.77</td><td class="a0">VECTOR</td>
+        <td>占领</td><td class="detail">中路据点 · 中立 → VECTOR</td><td>—</td><td>344 ∶ 332</td></tr><tr><td>00:21.90</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">补给兵 #8078 补满弹药</td><td>—</td><td>344 ∶ 332</td></tr><tr><td>00:22.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路、中路 +2</td><td>—</td><td>346 ∶ 332</td></tr><tr><td>00:22.43</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #7165</td><td>52</td><td>346 ∶ 332</td></tr><tr><td>00:22.90</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">补给兵 #980 补满弹药</td><td>—</td><td>346 ∶ 332</td></tr><tr><td>00:24.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路、中路 +2</td><td>—</td><td>348 ∶ 332</td></tr><tr><td>00:24.90</td><td class="a1">EMBER</td>
+        <td>机枪塔被摧毁</td><td class="detail">机枪塔 #10002</td><td>—</td><td>348 ∶ 332</td></tr><tr><td>00:26.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路、中路 +2</td><td>—</td><td>350 ∶ 332</td></tr><tr><td>00:26.90</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #4287 补满弹药</td><td>—</td><td>350 ∶ 332</td></tr><tr><td>00:27.03</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #7596 补满弹药</td><td>—</td><td>350 ∶ 332</td></tr><tr><td>00:27.10</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">补给兵 #3780 阵亡，VECTOR +4</td><td>7</td><td>354 ∶ 332</td></tr><tr><td>00:27.17</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #5408 阵亡，VECTOR +4</td><td>7</td><td>358 ∶ 332</td></tr><tr><td>00:27.40</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #498 补满弹药</td><td>—</td><td>358 ∶ 332</td></tr><tr><td>00:27.57</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #1031 补满弹药</td><td>—</td><td>358 ∶ 332</td></tr><tr><td>00:27.83</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #5942 补满弹药</td><td>—</td><td>358 ∶ 332</td></tr><tr><td>00:27.87</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #4848 阵亡，VECTOR +4</td><td>7</td><td>362 ∶ 332</td></tr><tr><td>00:27.90</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">补给兵 #2074 阵亡，VECTOR +4</td><td>23</td><td>366 ∶ 332</td></tr><tr><td>00:28.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路、中路 +2</td><td>—</td><td>368 ∶ 332</td></tr><tr><td>00:28.47</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #5942 阵亡，VECTOR +4</td><td>7</td><td>372 ∶ 332</td></tr><tr><td>00:28.60</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #1592 补满弹药</td><td>—</td><td>372 ∶ 332</td></tr><tr><td>00:28.67</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">补给兵 #8078 阵亡，VECTOR +4</td><td>23</td><td>376 ∶ 332</td></tr><tr><td>00:28.77</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #3297 补满弹药</td><td>—</td><td>376 ∶ 332</td></tr><tr><td>00:28.83</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #5329 阵亡，EMBER +4</td><td>8</td><td>376 ∶ 336</td></tr><tr><td>00:28.87</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #7036 补满弹药</td><td>—</td><td>376 ∶ 336</td></tr><tr><td>00:29.30</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #7491 阵亡，EMBER +4</td><td>8</td><td>376 ∶ 340</td></tr><tr><td>00:29.33</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #6984 阵亡，VECTOR +4</td><td>7</td><td>384 ∶ 340</td></tr><tr><td>00:29.33</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">补给兵 #980 阵亡，VECTOR +4</td><td>23</td><td>384 ∶ 340</td></tr><tr><td>00:29.57</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #1109 补满弹药</td><td>—</td><td>384 ∶ 340</td></tr><tr><td>00:29.57</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #1110 补满弹药</td><td>—</td><td>384 ∶ 340</td></tr><tr><td>00:29.70</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #2204 补满弹药</td><td>—</td><td>384 ∶ 340</td></tr><tr><td>00:29.90</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #2203 补满弹药</td><td>—</td><td>384 ∶ 340</td></tr><tr><td>00:30.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路、中路 +2</td><td>—</td><td>386 ∶ 340</td></tr></tbody></table></div></details><details><summary><span class="period"><b>00:30 – 00:40</b><small>83 条</small>
+          <span class="a0">VECTOR +12 / −19</span><span class="a1">EMBER +0 / −11</span><b>443 ∶ 418</b></span></summary><div class="scroll"><table><thead><tr><th>时间</th><th>队伍</th><th>事件</th><th>详情</th><th>行号</th><th>复盘积分</th></tr></thead>
+        <tbody><tr><td>00:30.03</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #67</td><td>52</td><td>386 ∶ 340</td></tr><tr><td>00:30.10</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #3142 补满弹药</td><td>—</td><td>386 ∶ 340</td></tr><tr><td>00:30.20</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #6983 补满弹药</td><td>—</td><td>386 ∶ 340</td></tr><tr><td>00:30.20</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #16 补满弹药</td><td>—</td><td>386 ∶ 340</td></tr><tr><td>00:30.37</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #7114 补满弹药</td><td>—</td><td>386 ∶ 340</td></tr><tr><td>00:30.43</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #2581 阵亡，EMBER +4</td><td>8</td><td>386 ∶ 344</td></tr><tr><td>00:30.83</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #1161</td><td>52</td><td>386 ∶ 344</td></tr><tr><td>00:30.87</td><td class="a1">EMBER</td>
+        <td>占领</td><td class="detail">下路据点 · 中立 → EMBER</td><td>—</td><td>386 ∶ 344</td></tr><tr><td>00:30.90</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #6020 补满弹药</td><td>—</td><td>386 ∶ 344</td></tr><tr><td>00:30.93</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #3754 补满弹药</td><td>—</td><td>386 ∶ 344</td></tr><tr><td>00:30.97</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">补给兵 #4874 阵亡，VECTOR +4</td><td>7</td><td>390 ∶ 344</td></tr><tr><td>00:31.03</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #2047 补满弹药</td><td>—</td><td>390 ∶ 344</td></tr><tr><td>00:31.23</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #5863 阵亡，EMBER +4</td><td>8</td><td>390 ∶ 348</td></tr><tr><td>00:31.37</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #6019 补满弹药</td><td>—</td><td>390 ∶ 348</td></tr><tr><td>00:31.47</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #2608 补满弹药</td><td>—</td><td>390 ∶ 348</td></tr><tr><td>00:31.63</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #2255</td><td>52</td><td>390 ∶ 348</td></tr><tr><td>00:31.63</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #15 补满弹药</td><td>—</td><td>390 ∶ 348</td></tr><tr><td>00:31.67</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #2126 补满弹药</td><td>—</td><td>390 ∶ 348</td></tr><tr><td>00:31.70</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #4925 补满弹药</td><td>—</td><td>390 ∶ 348</td></tr><tr><td>00:31.73</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #3701 阵亡，EMBER +4</td><td>8</td><td>390 ∶ 352</td></tr><tr><td>00:31.80</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #41 阵亡，EMBER +4</td><td>56</td><td>390 ∶ 356</td></tr><tr><td>00:31.90</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #7113 补满弹药</td><td>—</td><td>390 ∶ 356</td></tr><tr><td>00:32.00</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #2607 补满弹药</td><td>—</td><td>392 ∶ 357</td></tr><tr><td>00:32.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路、中路 +2</td><td>—</td><td>392 ∶ 357</td></tr><tr><td>00:32.00</td><td class="a1">EMBER</td>
+        <td>据点得分</td><td class="detail">下路 +1</td><td>—</td><td>392 ∶ 357</td></tr><tr><td>00:32.13</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #3298 补满弹药</td><td>—</td><td>392 ∶ 357</td></tr><tr><td>00:32.37</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #4926 补满弹药</td><td>—</td><td>392 ∶ 357</td></tr><tr><td>00:32.43</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #3349</td><td>52</td><td>392 ∶ 357</td></tr><tr><td>00:32.67</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #1135 阵亡，EMBER +4</td><td>56</td><td>392 ∶ 361</td></tr><tr><td>00:32.70</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #8130 补满弹药</td><td>—</td><td>392 ∶ 361</td></tr><tr><td>00:32.70</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #4314 补满弹药</td><td>—</td><td>392 ∶ 361</td></tr><tr><td>00:32.93</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #3220 补满弹药</td><td>—</td><td>392 ∶ 361</td></tr><tr><td>00:33.23</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #4443</td><td>52</td><td>392 ∶ 361</td></tr><tr><td>00:33.33</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">补给兵 #7674 阵亡，VECTOR +4</td><td>37</td><td>396 ∶ 361</td></tr><tr><td>00:33.37</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #6423 阵亡，EMBER +4</td><td>8</td><td>396 ∶ 365</td></tr><tr><td>00:33.50</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #2229 阵亡，EMBER +4</td><td>56</td><td>396 ∶ 369</td></tr><tr><td>00:33.50</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #419 补满弹药</td><td>—</td><td>396 ∶ 369</td></tr><tr><td>00:33.90</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #3831 补满弹药</td><td>—</td><td>396 ∶ 369</td></tr><tr><td>00:33.90</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #6502 补满弹药</td><td>—</td><td>396 ∶ 369</td></tr><tr><td>00:34.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路、中路 +2</td><td>—</td><td>398 ∶ 370</td></tr><tr><td>00:34.00</td><td class="a1">EMBER</td>
+        <td>据点得分</td><td class="detail">下路 +1</td><td>—</td><td>398 ∶ 370</td></tr><tr><td>00:34.03</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #5537</td><td>52</td><td>398 ∶ 370</td></tr><tr><td>00:34.10</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #498 阵亡，VECTOR +4</td><td>37</td><td>402 ∶ 370</td></tr><tr><td>00:34.13</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #4796 补满弹药</td><td>—</td><td>402 ∶ 370</td></tr><tr><td>00:34.23</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #4417 阵亡，EMBER +4</td><td>56</td><td>402 ∶ 374</td></tr><tr><td>00:34.40</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #6957 补满弹药</td><td>—</td><td>402 ∶ 374</td></tr><tr><td>00:34.50</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #550 补满弹药</td><td>—</td><td>402 ∶ 374</td></tr><tr><td>00:34.77</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #3832 补满弹药</td><td>—</td><td>402 ∶ 374</td></tr><tr><td>00:34.83</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #6631</td><td>52</td><td>402 ∶ 374</td></tr><tr><td>00:34.83</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #4236 补满弹药</td><td>—</td><td>402 ∶ 374</td></tr><tr><td>00:34.97</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #7596 阵亡，VECTOR +4</td><td>37</td><td>406 ∶ 374</td></tr><tr><td>00:35.03</td><td class="a0">VECTOR</td>
+        <td>策略切换</td><td class="detail">集中攻城</td><td>29</td><td>406 ∶ 374</td></tr><tr><td>00:35.07</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #5511 阵亡，EMBER +4</td><td>31</td><td>406 ∶ 378</td></tr><tr><td>00:35.37</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #1566 补满弹药</td><td>—</td><td>406 ∶ 378</td></tr><tr><td>00:35.57</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #6605 阵亡，EMBER +4</td><td>31</td><td>406 ∶ 382</td></tr><tr><td>00:35.63</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #7725</td><td>52</td><td>406 ∶ 382</td></tr><tr><td>00:35.80</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #6931 补满弹药</td><td>—</td><td>406 ∶ 382</td></tr><tr><td>00:35.93</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">补给兵 #2073 阵亡，EMBER +4</td><td>31</td><td>406 ∶ 386</td></tr><tr><td>00:36.00</td><td class="a0">VECTOR</td>
+        <td>占领</td><td class="detail">下路据点 · EMBER → VECTOR</td><td>—</td><td>409 ∶ 386</td></tr><tr><td>00:36.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路、中路、下路 +3</td><td>—</td><td>409 ∶ 386</td></tr><tr><td>00:36.03</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #5889 补满弹药</td><td>—</td><td>409 ∶ 386</td></tr><tr><td>00:36.17</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #3141 补满弹药</td><td>—</td><td>409 ∶ 386</td></tr><tr><td>00:36.27</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #7699 阵亡，EMBER +4</td><td>31</td><td>409 ∶ 390</td></tr><tr><td>00:36.30</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #7036 阵亡，VECTOR +4</td><td>37</td><td>413 ∶ 390</td></tr><tr><td>00:36.43</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #627</td><td>52</td><td>413 ∶ 390</td></tr><tr><td>00:36.83</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">补给兵 #576 阵亡，VECTOR +4</td><td>37</td><td>417 ∶ 394</td></tr><tr><td>00:36.83</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #601 阵亡，EMBER +4</td><td>31</td><td>417 ∶ 394</td></tr><tr><td>00:37.00</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #1592 阵亡，VECTOR +4</td><td>37</td><td>421 ∶ 394</td></tr><tr><td>00:37.23</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #1721</td><td>52</td><td>421 ∶ 398</td></tr><tr><td>00:37.23</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #1695 阵亡，EMBER +4</td><td>31</td><td>421 ∶ 398</td></tr><tr><td>00:37.60</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">补给兵 #6580 阵亡，VECTOR +4</td><td>37</td><td>425 ∶ 398</td></tr><tr><td>00:37.73</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">补给兵 #3167 阵亡，EMBER +4</td><td>31</td><td>425 ∶ 402</td></tr><tr><td>00:37.87</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #2204 阵亡，VECTOR +4</td><td>37</td><td>429 ∶ 402</td></tr><tr><td>00:38.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路、中路、下路 +3</td><td>—</td><td>432 ∶ 402</td></tr><tr><td>00:38.03</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #2815</td><td>52</td><td>432 ∶ 406</td></tr><tr><td>00:38.03</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #2789 阵亡，EMBER +4</td><td>31</td><td>432 ∶ 406</td></tr><tr><td>00:38.60</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #3883 阵亡，EMBER +4</td><td>31</td><td>432 ∶ 410</td></tr><tr><td>00:39.13</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #3142 阵亡，VECTOR +4</td><td>37</td><td>436 ∶ 410</td></tr><tr><td>00:39.23</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 补给兵 #3909</td><td>52</td><td>436 ∶ 414</td></tr><tr><td>00:39.23</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #4977 阵亡，EMBER +4</td><td>31</td><td>436 ∶ 414</td></tr><tr><td>00:39.70</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #6071 阵亡，EMBER +4</td><td>31</td><td>440 ∶ 418</td></tr><tr><td>00:39.70</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #1566 阵亡，VECTOR +4</td><td>37</td><td>440 ∶ 418</td></tr><tr><td>00:40.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路、中路、下路 +3</td><td>—</td><td>443 ∶ 418</td></tr></tbody></table></div></details><details><summary><span class="period"><b>00:40 – 00:50</b><small>39 条</small>
+          <span class="a0">VECTOR +11 / −9</span><span class="a1">EMBER +0 / −9</span><b>494 ∶ 454</b></span></summary><div class="scroll"><table><thead><tr><th>时间</th><th>队伍</th><th>事件</th><th>详情</th><th>行号</th><th>复盘积分</th></tr></thead>
+        <tbody><tr><td>00:40.03</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #5003</td><td>52</td><td>443 ∶ 418</td></tr><tr><td>00:40.13</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">补给兵 #3323 阵亡，EMBER +4</td><td>31</td><td>443 ∶ 422</td></tr><tr><td>00:40.27</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #1110 阵亡，VECTOR +4</td><td>37</td><td>447 ∶ 422</td></tr><tr><td>00:40.80</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">补给兵 #5485 阵亡，EMBER +4</td><td>31</td><td>447 ∶ 426</td></tr><tr><td>00:40.83</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #6097</td><td>52</td><td>447 ∶ 426</td></tr><tr><td>00:41.37</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #6045 阵亡，EMBER +4</td><td>31</td><td>447 ∶ 430</td></tr><tr><td>00:41.43</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #4926 阵亡，VECTOR +4</td><td>37</td><td>451 ∶ 430</td></tr><tr><td>00:41.80</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #953 补满弹药</td><td>—</td><td>451 ∶ 430</td></tr><tr><td>00:41.97</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #7165 阵亡，EMBER +4</td><td>31</td><td>451 ∶ 434</td></tr><tr><td>00:42.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路、中路、下路 +3</td><td>—</td><td>454 ∶ 434</td></tr><tr><td>00:42.03</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 补给兵 #7191</td><td>52</td><td>454 ∶ 434</td></tr><tr><td>00:42.50</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #2608 阵亡，VECTOR +4</td><td>37</td><td>458 ∶ 434</td></tr><tr><td>00:42.77</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #4287 阵亡，EMBER +4</td><td>31</td><td>458 ∶ 438</td></tr><tr><td>00:42.83</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #93</td><td>52</td><td>458 ∶ 438</td></tr><tr><td>00:43.07</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #4314 阵亡，VECTOR +4</td><td>37</td><td>462 ∶ 438</td></tr><tr><td>00:43.63</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #1187</td><td>52</td><td>462 ∶ 438</td></tr><tr><td>00:44.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路、中路、下路 +3</td><td>—</td><td>465 ∶ 438</td></tr><tr><td>00:44.43</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #1031 阵亡，EMBER +4</td><td>31</td><td>465 ∶ 442</td></tr><tr><td>00:44.83</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 补给兵 #2281</td><td>52</td><td>465 ∶ 442</td></tr><tr><td>00:45.30</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #4796 阵亡，VECTOR +4</td><td>37</td><td>469 ∶ 442</td></tr><tr><td>00:45.63</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #3375</td><td>52</td><td>469 ∶ 442</td></tr><tr><td>00:45.77</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #16 补满弹药</td><td>—</td><td>469 ∶ 442</td></tr><tr><td>00:45.93</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #3220 阵亡，VECTOR +4</td><td>37</td><td>473 ∶ 442</td></tr><tr><td>00:46.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路、中路、下路 +3</td><td>—</td><td>476 ∶ 442</td></tr><tr><td>00:46.13</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #4236 阵亡，VECTOR +4</td><td>37</td><td>480 ∶ 442</td></tr><tr><td>00:46.43</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #4469</td><td>52</td><td>480 ∶ 442</td></tr><tr><td>00:46.60</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #7114 补满弹药</td><td>—</td><td>480 ∶ 442</td></tr><tr><td>00:46.70</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #8130 阵亡，VECTOR +4</td><td>37</td><td>484 ∶ 442</td></tr><tr><td>00:46.97</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #6020 补满弹药</td><td>—</td><td>484 ∶ 442</td></tr><tr><td>00:47.23</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #5563</td><td>52</td><td>484 ∶ 442</td></tr><tr><td>00:47.30</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #7139 阵亡，EMBER +4</td><td>31</td><td>484 ∶ 446</td></tr><tr><td>00:48.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路、中路、下路 +3</td><td>—</td><td>487 ∶ 446</td></tr><tr><td>00:48.13</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #4951 阵亡，EMBER +4</td><td>31</td><td>487 ∶ 450</td></tr><tr><td>00:48.43</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #6657</td><td>52</td><td>487 ∶ 450</td></tr><tr><td>00:49.07</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #3754 补满弹药</td><td>—</td><td>487 ∶ 450</td></tr><tr><td>00:49.23</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #7751</td><td>52</td><td>487 ∶ 450</td></tr><tr><td>00:49.33</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #550 阵亡，VECTOR +4</td><td>37</td><td>491 ∶ 450</td></tr><tr><td>00:50.00</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #67 阵亡，EMBER +4</td><td>31</td><td>494 ∶ 454</td></tr><tr><td>00:50.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路、中路、下路 +3</td><td>—</td><td>494 ∶ 454</td></tr></tbody></table></div></details><details><summary><span class="period"><b>00:50 – 01:00</b><small>39 条</small>
+          <span class="a0">VECTOR +5 / −5</span><span class="a1">EMBER +0 / −8</span><b>541 ∶ 474</b></span></summary><div class="scroll"><table><thead><tr><th>时间</th><th>队伍</th><th>事件</th><th>详情</th><th>行号</th><th>复盘积分</th></tr></thead>
+        <tbody><tr><td>00:50.73</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #16 阵亡，VECTOR +4</td><td>37</td><td>498 ∶ 454</td></tr><tr><td>00:51.00</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #6502 补满弹药</td><td>—</td><td>498 ∶ 454</td></tr><tr><td>00:51.03</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #653</td><td>52</td><td>498 ∶ 454</td></tr><tr><td>00:51.43</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #7114 阵亡，VECTOR +4</td><td>37</td><td>502 ∶ 454</td></tr><tr><td>00:51.67</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #2126 补满弹药</td><td>—</td><td>502 ∶ 454</td></tr><tr><td>00:51.77</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #1161 阵亡，EMBER +4</td><td>31</td><td>502 ∶ 458</td></tr><tr><td>00:52.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路、中路、下路 +3</td><td>—</td><td>505 ∶ 458</td></tr><tr><td>00:52.03</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #3298 补满弹药</td><td>—</td><td>505 ∶ 458</td></tr><tr><td>00:52.07</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #3754 阵亡，VECTOR +4</td><td>37</td><td>509 ∶ 458</td></tr><tr><td>00:52.07</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #1487 补满弹药</td><td>—</td><td>509 ∶ 458</td></tr><tr><td>00:52.43</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #1461 补满弹药</td><td>—</td><td>509 ∶ 458</td></tr><tr><td>00:52.50</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #6020 阵亡，VECTOR +4</td><td>37</td><td>513 ∶ 458</td></tr><tr><td>00:52.73</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #1513 补满弹药</td><td>—</td><td>513 ∶ 458</td></tr><tr><td>00:52.83</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #1747</td><td>52</td><td>513 ∶ 458</td></tr><tr><td>00:53.17</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #4743 补满弹药</td><td>—</td><td>513 ∶ 458</td></tr><tr><td>00:53.30</td><td class="a1">EMBER</td>
+        <td>基地装填</td><td class="detail">机枪兵 #3832 补满弹药</td><td>—</td><td>513 ∶ 458</td></tr><tr><td>00:53.33</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #7517 补满弹药</td><td>—</td><td>513 ∶ 458</td></tr><tr><td>00:53.60</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #2255 阵亡，EMBER +4</td><td>31</td><td>513 ∶ 462</td></tr><tr><td>00:53.70</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #6502 阵亡，VECTOR +4</td><td>37</td><td>517 ∶ 462</td></tr><tr><td>00:53.73</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #4209 补满弹药</td><td>—</td><td>517 ∶ 462</td></tr><tr><td>00:54.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路、中路、下路 +3</td><td>—</td><td>520 ∶ 462</td></tr><tr><td>00:54.53</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #8051 补满弹药</td><td>—</td><td>520 ∶ 462</td></tr><tr><td>00:54.63</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #2841</td><td>52</td><td>520 ∶ 462</td></tr><tr><td>00:54.63</td><td class="a1">EMBER</td>
+        <td>机枪塔被摧毁</td><td class="detail">机枪塔 #10004</td><td>—</td><td>520 ∶ 462</td></tr><tr><td>00:54.83</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #2126 阵亡，VECTOR +4</td><td>37</td><td>524 ∶ 462</td></tr><tr><td>00:55.10</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #3675 补满弹药</td><td>—</td><td>524 ∶ 462</td></tr><tr><td>00:55.70</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #3349 阵亡，EMBER +4</td><td>31</td><td>524 ∶ 466</td></tr><tr><td>00:55.80</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #3298 阵亡，VECTOR +4</td><td>37</td><td>528 ∶ 466</td></tr><tr><td>00:55.90</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #4769 补满弹药</td><td>—</td><td>528 ∶ 466</td></tr><tr><td>00:56.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路、中路、下路 +3</td><td>—</td><td>531 ∶ 466</td></tr><tr><td>00:56.50</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #393 补满弹药</td><td>—</td><td>531 ∶ 466</td></tr><tr><td>00:56.53</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">机枪兵 #4795 补满弹药</td><td>—</td><td>531 ∶ 466</td></tr><tr><td>00:56.67</td><td class="a1">EMBER</td>
+        <td>损失</td><td class="detail">机枪兵 #3832 阵亡，VECTOR +4</td><td>37</td><td>535 ∶ 466</td></tr><tr><td>00:56.83</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #3935</td><td>52</td><td>535 ∶ 466</td></tr><tr><td>00:58.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路、中路、下路 +3</td><td>—</td><td>538 ∶ 466</td></tr><tr><td>00:58.73</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #6983 阵亡，EMBER +4</td><td>31</td><td>538 ∶ 470</td></tr><tr><td>00:59.83</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #5029</td><td>52</td><td>538 ∶ 470</td></tr><tr><td>00:59.93</td><td class="a0">VECTOR</td>
+        <td>损失</td><td class="detail">机枪兵 #6019 阵亡，EMBER +4</td><td>31</td><td>538 ∶ 474</td></tr><tr><td>01:00.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路、中路、下路 +3</td><td>—</td><td>541 ∶ 474</td></tr></tbody></table></div></details><details><summary><span class="period"><b>01:00 – 01:08.07</b><small>195 条</small>
+          <span class="a0">VECTOR +1 / −0</span><span class="a1">EMBER +0 / −0</span><b>553 ∶ 474</b></span></summary><div class="scroll"><table><thead><tr><th>时间</th><th>队伍</th><th>事件</th><th>详情</th><th>行号</th><th>复盘积分</th></tr></thead>
+        <tbody><tr><td>01:00.37</td><td class="a1">EMBER</td>
+        <td>机枪塔被摧毁</td><td class="detail">机枪塔 #10008</td><td>—</td><td>541 ∶ 474</td></tr><tr><td>01:01.03</td><td class="a0">VECTOR</td>
+        <td>部署</td><td class="detail">中路 · 机枪兵 #6123</td><td>52</td><td>541 ∶ 474</td></tr><tr><td>01:01.63</td><td class="a1">EMBER</td>
+        <td>机枪塔被摧毁</td><td class="detail">机枪塔 #10006</td><td>—</td><td>541 ∶ 474</td></tr><tr><td>01:01.63</td><td class="a1">EMBER</td>
+        <td>基地失去保护</td><td class="detail">所有机枪塔已被摧毁</td><td>—</td><td>541 ∶ 474</td></tr><tr><td>01:01.90</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2400 → 2397（−3）</td><td>—</td><td>541 ∶ 474</td></tr><tr><td>01:01.93</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2397 → 2388（−9）</td><td>—</td><td>541 ∶ 474</td></tr><tr><td>01:01.97</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2388 → 2376（−12）</td><td>—</td><td>541 ∶ 474</td></tr><tr><td>01:02.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路、中路、下路 +3</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.00</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2376 → 2361（−15）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.03</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2361 → 2346（−15）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.07</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2346 → 2331（−15）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.10</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2331 → 2313（−18）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.13</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2313 → 2298（−15）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.17</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2298 → 2280（−18）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.20</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2280 → 2262（−18）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.23</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2262 → 2241（−21）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.27</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2241 → 2220（−21）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.30</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2220 → 2196（−24）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.33</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2196 → 2184（−12）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.37</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2184 → 2169（−15）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.40</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2169 → 2163（−6）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.43</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2163 → 2151（−12）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.47</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2151 → 2145（−6）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.50</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2145 → 2136（−9）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.53</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2136 → 2127（−9）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.57</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2127 → 2115（−12）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.60</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2115 → 2109（−6）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.63</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2109 → 2097（−12）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.67</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2097 → 2094（−3）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.70</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2094 → 2085（−9）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.73</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2085 → 2073（−12）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.77</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2073 → 2055（−18）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.80</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2055 → 2037（−18）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.83</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2037 → 2013（−24）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.87</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 2013 → 1998（−15）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.90</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1998 → 1971（−27）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.93</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1971 → 1959（−12）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:02.97</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1959 → 1938（−21）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.00</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1938 → 1923（−15）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.03</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1923 → 1902（−21）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.07</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1902 → 1884（−18）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.10</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1884 → 1860（−24）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.13</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1860 → 1848（−12）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.17</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1848 → 1833（−15）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.20</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1833 → 1827（−6）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.23</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1827 → 1815（−12）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.27</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1815 → 1809（−6）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.30</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1809 → 1800（−9）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.33</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1800 → 1791（−9）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.37</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1791 → 1776（−15）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.40</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1776 → 1770（−6）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.43</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1770 → 1752（−18）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.47</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1752 → 1749（−3）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.50</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1749 → 1734（−15）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.53</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1734 → 1725（−9）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.57</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1725 → 1701（−24）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.60</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1701 → 1686（−15）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.63</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1686 → 1656（−30）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.67</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1656 → 1641（−15）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.70</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1641 → 1608（−33）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.73</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1608 → 1596（−12）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.77</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1596 → 1569（−27）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.80</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1569 → 1551（−18）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.83</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1551 → 1527（−24）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.87</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1527 → 1506（−21）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.90</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1506 → 1479（−27）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.93</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1479 → 1464（−15）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:03.97</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1464 → 1446（−18）</td><td>—</td><td>544 ∶ 474</td></tr><tr><td>01:04.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路、中路、下路 +3</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.00</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1446 → 1437（−9）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.03</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1437 → 1428（−9）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.07</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1428 → 1419（−9）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.10</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1419 → 1413（−6）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.13</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1413 → 1401（−12）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.17</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1401 → 1389（−12）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.20</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1389 → 1383（−6）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.23</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1383 → 1368（−15）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.27</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1368 → 1365（−3）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.30</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1365 → 1353（−12）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.33</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1353 → 1344（−9）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.37</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1344 → 1326（−18）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.40</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1326 → 1311（−15）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.43</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1311 → 1287（−24）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.47</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1287 → 1272（−15）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.50</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1272 → 1248（−24）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.53</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1248 → 1236（−12）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.57</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1236 → 1215（−21）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.60</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1215 → 1197（−18）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.63</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1197 → 1179（−18）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.67</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1179 → 1158（−21）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.70</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1158 → 1137（−21）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.73</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1137 → 1122（−15）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.77</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1122 → 1104（−18）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.80</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1104 → 1095（−9）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.83</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1095 → 1083（−12）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.87</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1083 → 1074（−9）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.90</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1074 → 1065（−9）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.93</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1065 → 1053（−12）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:04.97</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1053 → 1041（−12）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.00</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1041 → 1035（−6）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.03</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1035 → 1020（−15）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.07</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1020 → 1017（−3）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.10</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1017 → 1008（−9）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.13</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1008 → 1002（−6）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.17</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 1002 → 990（−12）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.20</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 990 → 981（−9）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.23</td><td class="a0">VECTOR</td>
+        <td>基地装填</td><td class="detail">补给兵 #575 补满弹药</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.23</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 981 → 963（−18）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.27</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 963 → 954（−9）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.30</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 954 → 933（−21）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.33</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 933 → 927（−6）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.37</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 927 → 906（−21）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.40</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 906 → 894（−12）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.43</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 894 → 876（−18）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.47</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 876 → 861（−15）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.50</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 861 → 840（−21）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.53</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 840 → 825（−15）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.57</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 825 → 807（−18）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.60</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 807 → 801（−6）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.63</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 801 → 789（−12）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.67</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 789 → 780（−9）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.70</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 780 → 771（−9）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.73</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 771 → 759（−12）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.77</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 759 → 750（−9）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.80</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 750 → 741（−9）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.83</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 741 → 729（−12）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.87</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 729 → 723（−6）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.90</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 723 → 714（−9）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.93</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 714 → 708（−6）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:05.97</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 708 → 696（−12）</td><td>—</td><td>547 ∶ 474</td></tr><tr><td>01:06.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路、中路、下路 +3</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.00</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 696 → 684（−12）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.03</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 684 → 666（−18）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.07</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 666 → 657（−9）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.10</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 657 → 636（−21）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.13</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 636 → 630（−6）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.17</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 630 → 612（−18）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.20</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 612 → 603（−9）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.23</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 603 → 588（−15）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.27</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 588 → 576（−12）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.30</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 576 → 558（−18）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.33</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 558 → 546（−12）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.37</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 546 → 531（−15）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.40</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 531 → 525（−6）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.43</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 525 → 513（−12）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.47</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 513 → 504（−9）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.50</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 504 → 495（−9）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.53</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 495 → 483（−12）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.57</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 483 → 474（−9）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.60</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 474 → 465（−9）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.63</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 465 → 453（−12）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.67</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 453 → 447（−6）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.70</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 447 → 435（−12）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.73</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 435 → 429（−6）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.77</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 429 → 414（−15）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.80</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 414 → 402（−12）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.83</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 402 → 384（−18）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.87</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 384 → 375（−9）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.90</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 375 → 354（−21）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.93</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 354 → 348（−6）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:06.97</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 348 → 330（−18）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.00</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 330 → 318（−12）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.03</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 318 → 306（−12）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.07</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 306 → 291（−15）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.10</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 291 → 279（−12）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.13</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 279 → 264（−15）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.17</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 264 → 255（−9）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.20</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 255 → 246（−9）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.23</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 246 → 237（−9）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.27</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 237 → 225（−12）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.30</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 225 → 219（−6）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.33</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 219 → 204（−15）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.37</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 204 → 195（−9）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.40</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 195 → 186（−9）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.43</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 186 → 171（−15）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.47</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 171 → 165（−6）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.50</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 165 → 150（−15）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.53</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 150 → 147（−3）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.57</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 147 → 132（−15）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.60</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 132 → 123（−9）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.63</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 123 → 108（−15）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.67</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 108 → 102（−6）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.70</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 102 → 84（−18）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.73</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 84 → 81（−3）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.77</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 81 → 66（−15）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.80</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 66 → 60（−6）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.83</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 60 → 51（−9）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.87</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 51 → 42（−9）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.90</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 42 → 33（−9）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.93</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 33 → 24（−9）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:07.97</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 24 → 15（−9）</td><td>—</td><td>550 ∶ 474</td></tr><tr><td>01:08.00</td><td class="a0">VECTOR</td>
+        <td>据点得分</td><td class="detail">上路、中路、下路 +3</td><td>—</td><td>553 ∶ 474</td></tr><tr><td>01:08.00</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 15 → 9（−6）</td><td>—</td><td>553 ∶ 474</td></tr><tr><td>01:08.03</td><td class="a1">EMBER</td>
+        <td>基地受击</td><td class="detail">耐久 9 → 3（−6）</td><td>—</td><td>553 ∶ 474</td></tr><tr><td>01:08.07</td><td class="a1">EMBER</td>
+        <td>基地失守</td><td class="detail">耐久 3 → 0（−3）</td><td>—</td><td>553 ∶ 474</td></tr></tbody></table></div></details></section>
+      </main></body></html>

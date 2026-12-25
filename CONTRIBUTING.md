@@ -1,0 +1,45 @@
+# AI 弈场 · 事件与发布维护
+
+[English](#english)
+
+## 事件新增流程
+
+1. 在 [机制手册](MECHANICS.md) 末尾的检查表里写清谁能观察、怎样触发、怎样恢复和什么情况会取消。检查战争迷雾，避免向另一方泄露隐蔽单位的实时状态。
+2. 在 [event-catalog.js](src/event-catalog.js) 找到事件所属对象。用 `on + 对象 + 变化` 的英文大驼峰名称。新增时只填写变化部分，例如在 `Unit` 下声明 `SupplyDelivered`，系统会生成 `onUnitSupplyDelivered`。同一类事件尽量成对设计开始与结束、跌破与恢复。声明中文标签、触发条件、专属字段类型与延时，延时以 0.2 秒的决策轮计算。
+3. 在 [events.en.js](src/locales/events.en.js) 添加同名英文条目。在 [event-sources.js](src/event-sources.js) 从己方快照或战斗收件箱识别状态变化，通过 `K.UnitSupplyDelivered` 这样的目录键发布。禁止直接执行玩家函数。计时、派发和防循环集中在 [events.js](src/events.js)。
+4. 仅向脚本公开目录声明的字段。检测器内部版本号等元数据留在引擎。修改事件参数或语义导致旧脚本失效时，升级事件目录版本并更新内置策略。新增兼容事件无需升级版本。
+5. 在 [测试](test/events.test.cjs) 覆盖触发、延时、重复抑制、失效和双方视野。运行构建与测试。事件数、编辑器参考、玩家手册和 AI 提示词由目录生成，不要手改生成文件。
+
+## 本地检查
+
+```sh
+node build.mjs
+node --test test/*.test.cjs
+node test/locale-browser.mjs
+node test/guide-browser.mjs
+node test/strategy-browser.mjs
+node test/large-browser.mjs
+```
+
+浏览器测试可使用本地安装的 Playwright 和 Chromium，或设置 `PLAYWRIGHT_PATH` 指向已有的 playwright-core。`ARENA_URL` 可指定已发布页面，供语言切换测试使用。不要提交本地策略库、个人脚本、浏览器数据或凭据。
+
+## 代码与部署
+
+`main` 保存源文件和生成物。发布时将本次验证过的 `index.html` 复制到单独的 `gh-pages` 工作树根目录，保留 `.nojekyll`，正常提交和推送。首次使用后检查 Pages 构建状态并测试中英文链接。更换站点来源后浏览器存储会分开。
+
+<a id="english"></a>
+## English
+
+### Adding an event
+
+1. Use the [mechanics checklist](MECHANICS.en.md) to identify the observer, trigger, reset, delay, fields, cancellation and reproducible scenario. Respect fog of war.
+2. Add an entry in [event-catalog.js](src/event-catalog.js). The name is `on + Domain + Change` in PascalCase. For example, declaring `SupplyDelivered` under `Unit` creates `onUnitSupplyDelivered`. Specify the label, trigger, field types and delay in 0.2-second rounds. Consider a matching recovery event.
+3. Add the translation to [events.en.js](src/locales/events.en.js). Publish an edge from [event-sources.js](src/event-sources.js) using the generated key, such as `K.UnitSupplyDelivered`. Detection uses one side’s snapshots and combat inbox. Only the [dispatcher](src/events.js) schedules callbacks and manages chain limits.
+4. Keep internal metadata private. Only declared fields reach scripts. Bump the catalog version for incompatible changes and refresh strategies. Compatible additions do not need a version bump.
+5. Test timing, suppression, cancellation and visibility in [events.test.cjs](test/events.test.cjs). Rebuild the generated game, prompts and manuals. Both languages use the same event contract.
+
+### Verification and deployment
+
+The commands above run the build, Node tests and browser checks. Install Playwright and Chromium separately for browser tests or point `PLAYWRIGHT_PATH` at an existing playwright-core. Set `ARENA_URL` to exercise a deployed site in the language test.
+
+Keep sources and generated artifacts on `main`. Copy the verified `index.html` into the root of a separate `gh-pages` worktree, keep `.nojekyll`, commit and push normally. Check the Pages deployment and both language links. Keep credentials, private strategies and browser data out of Git.
