@@ -6936,6 +6936,25 @@ const EventCatalog=(()=>{
     ['FundsReached','资金达标','watchFunds 生效后首次达标或从线下回升。funds 为检测时余额。',{funds:'number'}],
     ['Ended','对局结束','基地被摧毁后执行一次。result 为 1 胜、0 平、−1 负。手动停止不触发。',{result:'number'},0]
   ]);
+  const front={lane:'string',allies:'number',enemies:'number'},ratio={ratio:'number'};
+  const siege={dealt:'number',net:'number',window:'number'};
+  define('Command','司令部',3,{},[
+    ['Review','战略复核','按 interval 周期触发，首轮在一个周期后。window 为已有样本覆盖的秒数。',{interval:'number',window:'number'},0],
+    ['Stalemate','战局僵持','据点未易手、无塔被毁且双方建筑合计耐久未出现足够的新低。',{seconds:'number'}],
+    ['FrontStalled','战线受阻','窗口内己方前沿推进不超过 advance 的四分之一，当前双方人数均达 minForce。',{...front,progress:'number'}],
+    ['Breakthrough','战线突破','窗口内己方前沿推进达到 advance，当前人数达 minForce。',{...front,progress:'number'}],
+    ['AdvantageGained','取得优势','可见敌军至少 minForce，战力比首次达到 advantage。',ratio],
+    ['AdvantageLost','优势消失','曾取得优势，仍有足够可见敌军且战力比回落至 1 或以下。失联不算。',ratio],
+    ['ArmyDepleted','全军覆灭','己方士兵数降为零，queued 为在训人数。派发前已有新兵则取消。',{funds:'number',queued:'number'}],
+    ['FundsIdle','资金闲置','余额达 idleFunds 且可出兵，连续 idleSeconds 秒没有新下单。',{funds:'number',seconds:'number'}],
+    ['AttritionHigh','高战损','窗口阵亡人数占期初兵力与期间增援之和的比例达到 attrition。',{...ratio,casualties:'number',window:'number'}],
+    ['SupplyCrisis','全军缺弹','机枪兵缺弹比例达到 supply。',ratio],
+    ['SiegeIneffective','攻城无效','窗口内对敌建筑伤害达到 damage 或至少一半时间在围攻，但净耐久下降低于 damage。',siege],
+    ['RepairPressure','敌方维修抵消','窗口内对敌建筑伤害达到 damage，估计修复量占伤害比例达到 repairRatio。',{...siege,estimatedRepairs:'number'}],
+    ['DefenseWeak','防线薄弱','同路至少 minForce 名可见敌兵距己方基地横向不超过 360，敌方战力超过己方的 advantage 倍。',front],
+    ['Opportunity','局部优势','本路己方人数达 minForce 且对可见敌军的战力比达到 advantage。无有效敌军火力时不推断安全。',{...front,...ratio}],
+    ['StrategyFailed','战略目标未达成','指定期限内从未达标。actual 是到期值。取消或替换目标会撤回未送达的通知。',{name:'string',metric:'string',lane:'string',target:'number',actual:'number'}]
+  ]);
   define('Unit','己方单兵',1,unit,[
     ['Deployed','增援抵达','训练完成并入场，lane 为出生路线。',{lane:'string'}],
     ['Damaged','遭到攻击','按士兵和决策轮合并命中。count 为命中次数，damage 为伤害总量。',damage],
@@ -7025,6 +7044,21 @@ const eventEnglish={
   MatchPhaseChanged:['Phase change','Your phase label changed. name is the new phase.'],
   MatchFundsReached:['Funds available','First sample at or above the watchFunds threshold, then on upward crossings.'],
   MatchEnded:['Match over','Base destroyed. result is 1 for a win, 0 for a draw or −1 for a loss. Manual stops do not count.'],
+  CommandReview:['Command review','Runs after each interval. window is the actual sampled duration available.'],
+  CommandStalemate:['Stalemate','No post changed hands, tower fell or combined building HP reached a meaningful new low.'],
+  CommandFrontStalled:['Stalled front','Advance at most one quarter of the threshold, with minForce on both sides in this lane.'],
+  CommandBreakthrough:['Breakthrough','The friendly front advanced by at least advance, with minForce allies now present.'],
+  CommandAdvantageGained:['Advantage gained','Power ratio reaches advantage against at least minForce visible enemies.'],
+  CommandAdvantageLost:['Advantage lost','After a lead, power ratio falls to 1 or below with enough enemies visible. Lost contact alone does not count.'],
+  CommandArmyDepleted:['Army depleted','No living friendly soldiers. queued counts trainees. Canceled if troops arrive before delivery.'],
+  CommandFundsIdle:['Idle funds','Enough credits and capacity but no new order for idleSeconds.'],
+  CommandAttritionHigh:['High attrition','Losses divided by initial strength plus arrivals in this window reach attrition.'],
+  CommandSupplyCrisis:['Supply crisis','The fraction of low-ammo gunners reaches supply.'],
+  CommandSiegeIneffective:['Ineffective siege','Damage reaches the threshold or a siege lasts at least half the window, yet net HP loss falls short.'],
+  CommandRepairPressure:['Repair pressure','Building damage reaches damage and estimated recovery covers at least repairRatio of that damage.'],
+  CommandDefenseWeak:['Weak defense','At least minForce visible enemies in the lane within 360 horizontal units of home. Enemy lane power exceeds allied power times advantage.'],
+  CommandOpportunity:['Local opportunity','At least minForce allies with a lane ratio at or above advantage. No inferred safety without visible enemy firepower.'],
+  CommandStrategyFailed:['Missed objective','The goal never reached target by its deadline. actual is the value at expiry. Replacing or canceling a goal invalidates pending notices.'],
   UnitDeployed:['Reinforcement','A newly trained unit has entered its spawn lane.'],
   UnitDamaged:['Under fire','Hits on one soldier in a decision round are combined into count and total damage.'],
   UnitHealthLow:['Low HP','HP fell to 30% or less.'],
@@ -7073,7 +7107,7 @@ const eventEnglish={
 };
 
 function englishCatalog(source){
-  const titles={Match:'Match',Unit:'Soldiers',Group:'Groups',Base:'Bases',Tower:'Towers',Enemy:'Contacts',Area:'Watch zones',Post:'Posts',Timer:'Timers',Signal:'Signals'};
+  const titles={Match:'Match',Command:'Command',Unit:'Soldiers',Group:'Groups',Base:'Bases',Tower:'Towers',Enemy:'Contacts',Area:'Watch zones',Post:'Posts',Timer:'Timers',Signal:'Signals'};
   const byName=Object.create(null);
   const domains=source.domains.map(d=>({...d,title:titles[d.domain],entries:d.entries.map(e=>{
     const [label,description]=eventEnglish[e.name.slice(2)];
@@ -7089,12 +7123,13 @@ const FieldIntel=(()=>{
   const api={scanArea:3,getForceRatio:3,getThreatMap:0,getControlMap:0,getSupplyMap:0,
     getFrontLine:[0,1],getBattleHistory:[0,1],predictPosition:2,findSafePath:[2,3]};
   const fail=(line,msg)=>{throw Object.assign(Error(msg),{line});};
+  const laneIndex=y=>y<293.5?0:y<516.5?1:2;
   function fronts(env){
     const lanes=env.objectives.map(o=>({lane:o.lane,y:o.y,allyX:null,enemyX:null,allies:0,enemies:0}));
     const dir=env.side?-1:1;
     for(const friendly of [true,false]){
       for(const u of friendly?env.myUnits:env.enemies){
-        const row=lanes[u.y<293.5?0:u.y<516.5?1:2];
+        const row=lanes[laneIndex(u.y)];
         row[friendly?'allies':'enemies']++;
         const k=friendly?'allyX':'enemyX';
         if(row[k]===null||(u.x-row[k])*dir*(friendly?1:-1)>0)row[k]=u.x;
@@ -7266,9 +7301,265 @@ const FieldIntel=(()=>{
       }
     };
   }
-  return {api,reader,fronts};
+  return {api,reader,fronts,laneIndex,power};
 })();
 if(typeof module!=='undefined')module.exports=FieldIntel;
+
+;
+// One player's one-second samples. No enemy economy, orders or unseen soldiers.
+const StrategicIntel=(()=>{
+  const field=typeof FieldIntel==='undefined'?require('./intel.js'):FieldIntel;
+  const maxWindow=60;
+  const sumHP=rows=>rows.reduce((n,u)=>n+u.hp,0);
+  const ratio=(n,d)=>d?n/d:null;
+  const lanes=['TOP','MID','BOTTOM'];
+  const laneOf=y=>lanes[field.laneIndex(y)];
+  function strength(env,positions){
+    const fronts=Object.create(null);
+    for(const row of positions){
+      fronts[row.lane]={...row,allyPower:0,enemyPower:0,threats:0};
+    }
+    let allyPower=0,enemyPower=0,besieging=false;
+    for(const u of env.myUnits){
+      const power=field.power(u)*u.hp/u.maxHp;
+      fronts[laneOf(u.y)].allyPower+=power;
+      allyPower+=power;
+      if(u.type==='GUNNER'&&power>0&&Math.hypot(u.x-env.enemyBase.x,u.y-env.enemyBase.y)<=260&&
+         (u.mission==='attack'&&u.missionTarget==='BASE'||u.mission==='attackUnit'&&
+          (u.missionTarget===env.enemyBase.id||env.enemyTowers.some(t=>t.id===u.missionTarget))))besieging=true;
+    }
+    for(const u of env.enemies){
+      const power=field.power(u)*u.hp/u.maxHp,row=fronts[laneOf(u.y)];
+      row.enemyPower+=power;
+      if(Math.abs(u.x-env.home.x)<=360)row.threats++;
+      enemyPower+=power;
+    }
+    return {fronts,allyPower,enemyPower,besieging};
+  }
+  // Positive distance always means toward the opposing base, on either side.
+  function advance(start,end,side){
+    if(start==null||end==null)return null;
+    return (end-start)*(side?-1:1);
+  }
+  function capture(env,stats,metrics,positions){
+    const towerHP=sumHP(env.enemyTowers),available=env.funds+stats.spent;
+    return {
+      time:env.time,side:env.side,units:env.units,enemyUnits:env.enemyUnits,
+      funds:env.funds,deployReady:env.deployReady,posts:env.posts,owners:env.objectives.map(o=>o.owner).join(','),
+      baseHP:env.baseHP,ownTowerHP:sumHP(env.myTowers),ownTowers:env.myTowers.length,
+      enemyBaseHP:env.enemyBaseHP,enemyTowerHP:towerHP,enemyTowers:env.enemyTowers.length,
+      economicUtilization:ratio(stats.spent,available)??0,supplyPressure:env.gunners?env.lowAmmo/env.gunners:0,
+      casualties:stats.initial+stats.built-env.units,reinforcements:stats.built,
+      damageDealt:stats.damageDealt,damageReceived:stats.damageReceived,structureDamage:stats.structureDamage,
+      ownRepairCost:metrics.repairCost,production:metrics.production,...strength(env,positions)
+    };
+  }
+  class History{
+    constructor(){
+      this.samples=[];this.cache=new Map();
+      this.lastProgress=0;this.idleSince=0;
+    }
+    resetIdle(threshold){
+      if(!this.latest)return;
+      this.idle=this.latest.deployReady&&this.latest.funds>=threshold;
+      this.idleSince=this.latest.time;
+      this.cache.clear();
+    }
+    record(env,stats,metrics,config,positions=field.fronts(env)){
+      const current=capture(env,stats,metrics,positions),last=this.latest;
+      current.siegeSeconds=(last?.siegeSeconds||0)+(last&&current.besieging?1:0);
+      const integrity=current.baseHP+current.ownTowerHP+current.enemyBaseHP+current.enemyTowerHP;
+      // Repaired damage cannot keep resetting the clock. A new low or an
+      // irreversible tower loss counts even if another building was repaired.
+      if(!last||last.owners!==current.owners||last.ownTowers!==current.ownTowers||
+         last.enemyTowers!==current.enemyTowers||this.low-integrity>=config.damage){
+        this.low=integrity;this.lastProgress=env.time;
+      }
+      const idle=current.deployReady&&current.funds>=config.idleFunds;
+      if(!idle||!this.idle||last.production!==current.production)this.idleSince=env.time;
+      this.idle=idle;
+      this.latest=current;
+      this.samples.push(current);
+      if(this.samples.length>maxWindow+1)this.samples.shift();
+      this.cache.clear();
+    }
+    report(seconds){
+      if(this.cache.has(seconds))return this.cache.get(seconds);
+      const now=this.latest,prev=this.samples[Math.max(0,this.samples.length-1-seconds)];
+      const diff=key=>now[key]-prev[key],fronts={};
+      for(const [lane,row] of Object.entries(now.fronts)){
+        const before=prev.fronts[lane];
+        fronts[lane]={...row,progress:advance(before.allyX,row.allyX,now.side),
+          forceRatio:ratio(row.allyPower,row.enemyPower)};
+      }
+      const enemyTowerNetDamage=prev.enemyTowerHP-now.enemyTowerHP,enemyBaseNetDamage=prev.enemyBaseHP-now.enemyBaseHP;
+      const net=enemyTowerNetDamage+enemyBaseNetDamage;
+      const report={
+        time:now.time,window:diff('time'),stalemateSeconds:now.time-this.lastProgress,
+        economicUtilization:now.economicUtilization,funds:now.funds,idleFunds:this.idle?now.funds:0,
+        idleSeconds:this.idle?now.time-this.idleSince:0,ownRepairCost:diff('ownRepairCost'),
+        casualties:diff('casualties'),reinforcements:diff('reinforcements'),units:now.units,enemyUnits:now.enemyUnits,
+        attrition:ratio(diff('casualties'),prev.units+diff('reinforcements'))??0,supplyPressure:now.supplyPressure,
+        damageDealt:diff('damageDealt'),damageReceived:diff('damageReceived'),structureDamage:diff('structureDamage'),siegeSeconds:diff('siegeSeconds'),
+        enemyTowerNetDamage,enemyBaseNetDamage,estimatedRepairs:Math.max(0,diff('structureDamage')-net),
+        forceRatio:ratio(now.allyPower,now.enemyPower),posts:now.posts,fronts
+      };
+      this.cache.set(seconds,report);
+      return report;
+    }
+  }
+  return {History,advance,maxWindow};
+})();
+if(typeof module!=='undefined')module.exports=StrategicIntel;
+
+;
+// Strategy-level observations only. This monitor has no access to the order queue.
+const CommandMonitor=(()=>{
+  const {keys:K,hz}=typeof EventCatalog==='undefined'?require('./event-catalog.js'):EventCatalog;
+  const Intel=typeof StrategicIntel==='undefined'?require('./strategic-intel.js'):StrategicIntel;
+  const field=typeof FieldIntel==='undefined'?require('./intel.js'):FieldIntel;
+  const api={watchCommand:1,setCommandGoal:[4,5],cancelCommandGoal:0};
+  // [default, minimum, maximum, fractional]. Durations use simulation seconds.
+  const limits={
+    interval:[5,3,10],window:[15,3,Intel.maxWindow],cooldown:[15,3,120],
+    stalemate:[30,5,300],idleFunds:[300,10,1000000],idleSeconds:[10,1,120],
+    advance:[80,1,1440],damage:[20,1,10000],minForce:[5,1,200],
+    advantage:[1.5,1.1,10,true],attrition:[.35,.01,1,true],supply:[.5,.01,1,true],repairRatio:[.5,.01,1,true]
+  };
+  const defaults=Object.fromEntries(Object.entries(limits).map(([key,[value]])=>[key,value]));
+  const fail=(line,message)=>{throw Object.assign(Error(message),{line});};
+  const integrity=e=>e.enemyBaseHP+e.enemyTowers.reduce((n,t)=>n+t.hp,0);
+  function measure(metric,env,lane){
+    switch(metric){
+      case 'POSTS':return env.posts;
+      case 'TOWERS':return env.enemyTowers.length;
+      case 'DAMAGE':return integrity(env);
+      case 'ADVANCE':return field.fronts(env).find(f=>f.lane===lane).allyX;
+    }
+  }
+  class Monitor{
+    constructor(publish){
+      this.publish=publish;
+      this.history=new Intel.History();
+      this.config={...defaults};
+      this.nextReview=defaults.interval*hz;
+      this.lastAlert=new Map();
+      this.goalVersion=0;
+    }
+    configure(options,tick,line){
+      if(!options||typeof options!=='object'||Array.isArray(options))fail(line,(Locale.en?"Expected command settings":"请提供司令部配置对象"));
+      const next={...this.config};
+      for(const [key,value] of Object.entries(options)){
+        if(!Object.hasOwn(limits,key))fail(line,(Locale.en?"Unknown command option  ":"未知司令部参数 ")+key);
+        const [,min,max,fractional]=limits[key];
+        if(!Number.isFinite(value)||value<min||value>max||!fractional&&!Number.isInteger(value))
+          fail(line,(Locale.en?"Invalid command option  ":"司令部参数超出范围 ")+key);
+        next[key]=value;
+      }
+      if(next.interval!==this.config.interval)this.nextReview=tick+next.interval*hz;
+      if(next.idleFunds!==this.config.idleFunds)this.history.resetIdle(next.idleFunds);
+      this.config=next;
+    }
+    read(args,line,c){
+      const seconds=args.length?args[0]:this.config.window;
+      if(!Number.isInteger(seconds)||seconds<1||seconds>Intel.maxWindow)fail(line,(Locale.en?"Expected a whole number of seconds from 1 to 60":"战略报告窗口须为一至六十的整数秒"));
+      c.charge(120,line);c.allocate(80,line);
+      return this.history.report(seconds);
+    }
+    call(c,fn,args,line){
+      const e=c.env;
+      if(fn==='watchCommand')return this.configure(args[0],e.tick,line);
+      if(fn==='cancelCommandGoal'){
+        this.goal=null;this.goalVersion++;return;
+      }
+      const [name,metric,target,seconds,lane]=args;
+      const max={POSTS:3,TOWERS:4,DAMAGE:10000,ADVANCE:1440};
+      if(typeof name!=='string'||!name.trim()||name.length>32||
+        typeof metric!=='string'||!Object.hasOwn(max,metric)||!Number.isInteger(target)||target<1||target>max[metric]||
+        !Number.isInteger(seconds)||seconds<1||seconds>300||
+        (metric==='ADVANCE'?!['TOP','MID','BOTTOM'].includes(lane):args.length!==4))
+        fail(line,(Locale.en?"Check goal name, metric, target, deadline and lane":"请检查战略目标名称、类型、数值、期限和路线"));
+      c.charge(metric==='ADVANCE'?e.units+e.enemyUnits+10:10,line);
+      const start=measure(metric,e,lane);
+      this.goal=metric==='POSTS'&&start>=target?null:{name,metric,target,lane:lane||'',deadline:e.tick+seconds*hz,start};
+      this.goalVersion++;
+    }
+    checkGoal(env){
+      const g=this.goal;
+      if(!g)return;
+      const {name,metric,lane,start,target,deadline}=g;
+      const current=measure(metric,env,lane);
+      if(metric==='ADVANCE'&&start==null&&current!=null)g.start=current;
+      const actual=metric==='POSTS'?current:metric==='ADVANCE'?Intel.advance(start,current,env.side)??0:start-current;
+      if(actual>=target){this.goal=null;return;}
+      if(env.tick>=deadline){
+        this.goal=null;
+        this.publish(K.CommandStrategyFailed,{name,metric,lane,target,actual,version:this.goalVersion});
+      }
+    }
+    valid(event){
+      if(event.kind===K.CommandArmyDepleted)return this.empty;
+      if(event.kind===K.CommandStrategyFailed)return event.version===this.goalVersion;
+      return true;
+    }
+    observe(env,stats,metrics,fronts){
+      const empty=env.units===0;
+      if(empty&&!this.empty)this.publish(K.CommandArmyDepleted,{funds:env.funds,queued:env.queue.length});
+      this.empty=empty;
+      this.checkGoal(env);
+      if(env.tick%hz===0)this.history.record(env,stats,metrics,this.config,fronts);
+      if(env.tick<this.nextReview)return;
+      const {interval,window}=this.config;
+      this.nextReview=env.tick+interval*hz;
+      const r=this.history.report(window);
+      this.publish(K.CommandReview,{interval,window:r.window});
+      this.assess(r);
+    }
+    assess(r){
+      const cfg=this.config;
+      const alert=(kind,data)=>{
+        const key=kind+':'+(data.lane||'');
+        if(r.time-(this.lastAlert.get(key)??-Infinity)<cfg.cooldown)return;
+        this.lastAlert.set(key,r.time);
+        this.publish(kind,data);
+      };
+      if(r.stalemateSeconds>=cfg.stalemate)alert(K.CommandStalemate,{seconds:r.stalemateSeconds});
+      if(r.idleSeconds>=cfg.idleSeconds)alert(K.CommandFundsIdle,{funds:r.idleFunds,seconds:r.idleSeconds});
+      if(r.supplyPressure>=cfg.supply)alert(K.CommandSupplyCrisis,{ratio:r.supplyPressure});
+      // Loss of vision alone is not evidence that the force balance flipped.
+      if(r.enemyUnits>=cfg.minForce&&r.forceRatio!=null){
+        if(!this.ahead&&r.forceRatio>=cfg.advantage){
+          this.ahead=true;this.publish(K.CommandAdvantageGained,{ratio:r.forceRatio});
+        }else if(this.ahead&&r.forceRatio<=1){
+          this.ahead=false;this.publish(K.CommandAdvantageLost,{ratio:r.forceRatio});
+        }
+      }
+      const full=r.window>=cfg.window;
+      if(full&&r.attrition>=cfg.attrition)
+        alert(K.CommandAttritionHigh,{ratio:r.attrition,casualties:r.casualties,window:r.window});
+      const net=r.enemyTowerNetDamage+r.enemyBaseNetDamage;
+      if(full&&(r.structureDamage>=cfg.damage||r.siegeSeconds>=r.window/2)){
+        const damage={dealt:r.structureDamage,net,window:r.window};
+        if(net<cfg.damage)alert(K.CommandSiegeIneffective,damage);
+        if(r.structureDamage>=cfg.damage&&r.estimatedRepairs>=cfg.repairRatio*r.structureDamage)
+          alert(K.CommandRepairPressure,{...damage,estimatedRepairs:r.estimatedRepairs});
+      }
+      for(const f of Object.values(r.fronts)){
+        const {lane,progress,allies,enemies,forceRatio,threats}=f;
+        const info={lane,allies,enemies};
+        if(full&&progress!=null&&allies>=cfg.minForce){
+          if(progress>=cfg.advance)alert(K.CommandBreakthrough,{...info,progress});
+          else if(enemies>=cfg.minForce&&progress<=cfg.advance/4)alert(K.CommandFrontStalled,{...info,progress});
+        }
+        if(threats>=cfg.minForce&&f.enemyPower>cfg.advantage*f.allyPower)alert(K.CommandDefenseWeak,info);
+        if(allies>=cfg.minForce&&forceRatio!=null&&forceRatio>=cfg.advantage)
+          alert(K.CommandOpportunity,{...info,ratio:forceRatio});
+      }
+    }
+  }
+  return {Monitor,api,limits};
+})();
+if(typeof module!=='undefined')module.exports=CommandMonitor;
 
 ;
 // Convert successive snapshots and the private combat inbox into facts.
@@ -7276,8 +7567,11 @@ if(typeof module!=='undefined')module.exports=FieldIntel;
 const EventSources=(()=>{
   const {keys:K,hz}=typeof EventCatalog==='undefined'?require('./event-catalog.js'):EventCatalog;
   const field=typeof FieldIntel==='undefined'?require('./intel.js'):FieldIntel;
+  const command=typeof CommandMonitor==='undefined'?require('./command.js'):CommandMonitor;
   class Sources{
+    static commandAPI=command.api;
     constructor(handlers,publish){
+      this.command=new command.Monitor(publish);
       this.handlers=handlers;this.system=publish;
       this.zones=new Map();this.areaSeq=0;this.history=[];
       this.watch=new Map();this.groups=new Map();this.moves=new Map();this.prev=null;
@@ -7286,7 +7580,7 @@ const EventSources=(()=>{
       this.now=env.tick;
       const mine=new Map(env.myUnits.map(u=>[u.id,u])),visible=new Map(env.enemies.map(u=>[u.id,u]));
       const lost=new Map(env.contacts.map(u=>[u.id,u])),dead=new Set();
-      this.record(env);
+      const positions=this.record(env);
       this.areas(env,visible);
       this.units(env,mine,dead);
       this.measure(p,env,dead);
@@ -7294,16 +7588,19 @@ const EventSources=(()=>{
       this.intelligence(visible,lost);
       this.posts(env);
       this.economy(env);
+      this.command.observe(env,p.stats,p.metrics,positions);
       this.prev={mine,visible,lost,towers,own:new Set(env.myTowers.map(v=>v.id)),alert:env.enemyNearBase,
         protected:new Set([env.home,env.enemyBase].filter(v=>v.protected).map(v=>v.id)),critical,posts:env.objectives};
     }
     record(env){
       if(env.tick%hz===0){
+        const fronts=field.fronts(env);
         this.history.push({time:env.time,units:env.units,enemyUnits:env.enemyUnits,lowAmmo:env.lowAmmo,cargo:env.cargo,
           funds:env.funds,posts:env.posts,enemyPosts:env.enemyPosts,baseHP:env.baseHP,enemyBaseHP:env.enemyBaseHP,
           towers:env.myTowers.length,enemyTowers:env.enemyTowers.length,
-          fronts:field.fronts(env)});
+          fronts});
         if(this.history.length>31)this.history.shift();
+        return fronts;
       }
     }
     areas(env,visible){
@@ -7458,7 +7755,7 @@ const BattleEvents=(()=>{
   const Sources=typeof EventSources==='undefined'?require('./event-sources.js'):EventSources;
   const field=typeof FieldIntel==='undefined'?require('./intel.js'):FieldIntel;
   const {keys:K,hz,period:round,byName}=catalog;
-  const api={watchArea:[1,4,5],note:1,emit:[2,3,4],after:2,every:2,at:2,cancel:1,priority:[1,2],watchGroup:[2,3,4,5,6],watchFunds:1};
+  const api={...Sources.commandAPI,watchArea:[1,4,5],note:1,emit:[2,3,4],after:2,every:2,at:2,cancel:1,priority:[1,2],watchGroup:[2,3,4,5,6],watchFunds:1};
   const fail=(line,message)=>{throw Object.assign(Error(message),{line});};
   const ratio=n=>Number.isFinite(n)&&n>=0&&n<=1;
   const nameOk=v=>typeof v==='string'&&v.trim()&&v.length<=32;
@@ -7485,6 +7782,7 @@ const BattleEvents=(()=>{
       this.log=[];this.stats={counts:Object.create(null),peak:0,stopped:0,omitted:0};
     }
     get history(){return this.sources.history;}
+    get command(){return this.sources.command;}
     trace(event,action,line=0){
       const row={time:this.now/hz,chain:event.chain.id,depth:event.depth,trigger:event.data.time,event:event.data.kind,
         subject:event.data.name||event.data.group||event.data.id||event.data.lane||'',action,line};
@@ -7525,6 +7823,7 @@ const BattleEvents=(()=>{
       if(this.ended)return;
       const [a,b,d,e,f,g]=args;
       if(++this.calls>512)fail(line,(Locale.en?"Per round limit  512  event  API  calls":"每轮最多 512 次事件 API 调用"));
+      if(Object.hasOwn(Sources.commandAPI,fn))return this.command.call(c,fn,args,line);
       if(fn==='priority'){
         if(!Number.isInteger(a)||a<0||a>100)fail(line,(Locale.en?"Priority must be an integer from  0  to  100  inclusive":"优先级应为 0 至 100 的整数"));
         c.rank=a;c.lease=b===undefined?0:duration(b,line);return;
@@ -7615,6 +7914,7 @@ const BattleEvents=(()=>{
     dispatch(c,run){
       const deliver=e=>{
         const k=e.data.kind;
+        if(byName[k].domain==='Command'&&!this.command.valid(e.data))return;
         if(byName[k].domain==='Area'&&this.sources.zones.get(e.data.name)?.version!==e.data.version)return;
         if(!this.handlers.has(k))return;
         c.current=e;c.rank=undefined;c.lease=0;
@@ -7650,7 +7950,7 @@ const Commander=(()=>{
   const constants='GUNNER SUPPLY ENGINEER FORT BASE ALL TOP MID BOTTOM ENEMY AUTO HOLD RETURN_FIRE LINE COLUMN WEDGE SPREAD BALANCED ASSAULT CAUTIOUS MANUAL PREFER OFF'.split(' ');
   const sensors='time tick side seed funds income capacity deployReady baseHP enemyBaseHP units enemyUnits posts enemyPosts gunners enemyGunners carriers enemyCarriers engineers enemyEngineers lowAmmo emptyAmmo cargo returning frontX frontY enemyNearBase memory home enemyBase myTowers enemyTowers myUnits enemies objectives terrain queue contacts unitLimit'.split(' ');
   const commands={createGroup:[2,3,4],setGroup:2,joinGroup:2,leaveGroup:1,disbandGroup:1,setStance:[2,3],deploy:2,attack:[2,3],defend:[2,3],retreat:1,advance:3,moveTo:3,attackUnit:2,holdPosition:1,follow:2,retreatUnit:1,setFormation:2,setFireMode:2,setCover:2,resupply:1,repair:[1,2],phase:1};
-  const queries={...dispatcher.field.api,group:1,findCover:[2,3],distance:2,nearest:2,clearLine:4,nextStep:4,quote:1,random:0,byId:1};
+  const queries={...dispatcher.field.api,getStrategicReport:[0,1],group:1,findCover:[2,3],distance:2,nearest:2,clearLine:4,nextStep:4,quote:1,random:0,byId:1};
   const math='min max abs sqrt sin cos tan atan2 hypot floor ceil round pow sign log exp'.split(' ');
   const valueSet=new Set([...constants,...sensors,'undefined','PI']);
   const arity=(n,w)=>Array.isArray(w)?w.includes(n):n===w;
@@ -8420,6 +8720,7 @@ const BattleOps=(()=>{
   function init(s){
     s.forts=[];s.intel=[new Set(),new Set()];s.profile=new Map();
     s.players.forEach((p,i)=>{
+      Object.assign(p.stats,{damageReceived:0,damageDealt:0,structureDamage:0});
       Object.assign(p,{bus:s.programs[i].createBus(),serial:0,memory:Object.create(null),queue:[],contacts:new Map(),inbox:[],random:s.map.seed+12481,phase:'',
         groups:new Set(),metrics:{coverUses:0,facilities:0,towerLoads:0,deliveries:0,supplyRuns:0,flanks:0,depotLoads:0,gunnerLoads:0,pistolLoads:0,
           steps:0,maxSteps:0,decisions:0,orders:0,supplies:0,production:0,repairCost:0,baseRepaired:0,towerRepaired:0}});
@@ -8497,6 +8798,7 @@ const BattleOps=(()=>{
     const ids=new Map(list.map(v=>[v.id,v]));
     const intel=Commander.field.reader(s.map,e,s.players[i].bus.history);
     return (name,a,l,c)=>{
+      if(name==='getStrategicReport')return s.players[i].bus.command.read(a,l,c);
       if(Object.hasOwn(Commander.field.api,name))return intel(name,a,l,c);
       const [x,y,z,w]=a;
       const pos=v=>{if(!v||!Number.isFinite(v.x)||!Number.isFinite(v.y)||Math.abs(v.x)>100000||Math.abs(v.y)>100000)bad(l,(Locale.en?"Expected an object with  x,y  fields":"需要带 x,y 的对象"));return v;};
@@ -9583,6 +9885,13 @@ const RTS = (() => {
     }
     s.shells.length=pending;
     for (const [u,total] of damage) {
+      if(s.v2){
+        // Cap simultaneous hits at remaining HP. Private hits never confirm an unseen soldier.
+        const loss=Math.min(u.hp,total),attacker=1-u.i,publicTarget=u.type==='BASE'||u.type==='FORT';
+        s.players[u.i].stats.damageReceived+=loss;
+        if(publicTarget||s.intel[attacker].has(u.id))s.players[attacker].stats.damageDealt+=loss;
+        if(publicTarget)s.players[attacker].stats.structureDamage+=loss;
+      }
       u.hp=Math.max(0,u.hp-total);
       if (u.hp) continue;
       s.events.push({kind:'boom',i:u.i,type:u.type,model:u.model,point:xy(u),line:u.order?.line||0,id:u.id});
@@ -11847,6 +12156,27 @@ function onUnitDied(e) {
 function onUnitDeployed(e) {
   attack(e.id, posts >= 2 ? BASE : MID);
 }`;
+  const redeploy=`
+function onCommandStalemate(e) {
+  if (time < 40 || gunners < 6) return;
+  const r = getStrategicReport(15);
+  if (r.enemyTowerNetDamage + r.enemyBaseNetDamage > 0) return;
+  const north = r.fronts.TOP;
+  const south = r.fronts.BOTTOM;
+  const lane = north.enemyPower < south.enemyPower ? TOP : BOTTOM;
+  const next = memory.lastWing === lane ? (lane === TOP ? BOTTOM : TOP) : lane;
+  memory.lastWing = next;
+  note("${Locale.en?"Break deadlock via ":"僵持换线"} " + next);
+  priority(65, 8);
+  let left = floor(gunners / (enemyNearBase ? 3 : 2));
+  for (const u of myUnits) {
+    if (!left) break;
+    if (u.type !== GUNNER || u.returning) continue;
+    attack(u.id, next);
+    left--;
+  }
+  attack(SUPPLY, next, MID);
+}`;
   const flank=`// ${Locale.en?"Take both flanks. Recall mid on alert and resume when clear.":"先夺两翼。基地告急时只调中路，警戒解除后恢复推进。"}
 function onMatchStarted() {
   createGroup("${Locale.en?"North":"北翼"}", unitLimit, ALL, TOP);
@@ -11896,7 +12226,7 @@ function onBaseThreatCleared() {
     if (memory.push) attack(ALL, BASE);
     else attack(ALL, MID, MID);
   }
-}`;
+}`+redeploy;
   const line=`// ${Locale.en?"Secure three lanes and counterattack. Keep mid ready to intercept.":"三线布防。据点稳定后出击，敌人突入时留下中路拦截。"}
 function onMatchStarted() {
   createGroup("${Locale.en?"First":"一团"}", unitLimit, ALL, TOP);
@@ -12004,6 +12334,10 @@ function onGroupLossThresholdReached(e) {
 }
 function onTimerFired(e) {
   if (e.name === "${Locale.en?"Sortie":"出击"}") attack(ALL, BASE);
+  if (e.name === "${Locale.en?"Rebuild":"重建"}") {
+    if (gunners < unitLimit / 3) rebuild();
+    else cancel("${Locale.en?"Rebuild":"重建"}");
+  }
   if (e.name === "${Locale.en?"Check":"复查"}") {
     for (const u of group("${Locale.en?"Vanguard":"先锋"}")) if (!u.ammo) resupply(u.id);
   }
@@ -12015,7 +12349,21 @@ function onUnitDeployed(e) {
 function onBaseThreatDetected() {
   priority(90, 4);
   defend("${Locale.en?"Reserve":"预备队"}", ENEMY);
-}`;
+}
+function rebuild() {
+  if (!deployReady || queue.length > 0) return;
+  deploy(gunners >= 8 && carriers < gunners / 10 ? SUPPLY : GUNNER, MID);
+}
+function onCommandArmyDepleted() {
+  note("${Locale.en?"Army lost, rebuild":"全军覆灭，重建部队"}");
+  rebuild();
+}
+function onCommandReview() {
+  if (gunners < unitLimit / 3) {
+    every("${Locale.en?"Rebuild":"重建"}", 1);
+    rebuild();
+  }
+}`+redeploy;
   const aware=`// ${Locale.en?"Check local strength before committing reserves.":"发现敌军集结时，复核局部战力，再决定是否调动预备队。"}
 function onMatchStarted() {
   createGroup("${Locale.en?"North":"北翼"}", unitLimit, ALL, TOP);
@@ -12064,15 +12412,18 @@ function onBaseThreatDetected() {
   defend("${Locale.en?"Reserve":"预备队"}", ENEMY);
 }
 function onBaseThreatCleared() {
-  if (!enemyNearBase) after("${Locale.en?"Advance":"推进"}", 3);
+  if (!enemyNearBase) {
+    memory.push = false;
+    after("${Locale.en?"Advance":"推进"}", 3);
+  }
 }
 function onUnitDied(e) {
   if (deployReady) deploy(e.type, MID);
 }
 function onUnitDeployed(e) {
-  joinGroup("${Locale.en?"Reserve":"预备队"}", e.id);
+  if (group("${Locale.en?"Reserve":"预备队"}").length < 18) joinGroup("${Locale.en?"Reserve":"预备队"}", e.id);
   attack(e.id, memory.push ? BASE : MID);
-}`;
+}`+redeploy;
   const cover=`// ${Locale.en?"Approach under cover and peek before committing to an assault.":"分路推进，机枪兵利用墙角交替避火与探身。总攻时优先向前。"}
 function onMatchStarted() {
   createGroup("${Locale.en?"Vanguard":"先锋"}", unitLimit, GUNNER);
@@ -12099,7 +12450,7 @@ function onUnitPeekStarted(e) {
 function onTimerFired(e) {
   if (e.name !== "${Locale.en?"Push":"总攻"}") return;
   memory.push = true;
-  phase("${Locale.en?"Focus towers":"集中拆塔"}");
+  phase("${Locale.en?"Focus the weakest tower":"集中拆塔"}");
   setCover(GUNNER, AUTO);
   setStance(GUNNER, ASSAULT);
   attack(ALL, BASE);
@@ -12111,7 +12462,7 @@ function onUnitDeployed(e) {
   if (memory.push) setStance(e.id, ASSAULT);
   else setCover(e.id, PREFER);
   attack(e.id, memory.push ? BASE : MID);
-}`;
+}`+redeploy;
   const engineering=`muster(GUNNER, TOP, 35);
 muster(GUNNER, MID, 34);
 muster(GUNNER, BOTTOM, 35);
@@ -12141,7 +12492,82 @@ function onBaseThreatDetected() {
 function onBaseThreatCleared() {
   attack(GUNNER, BASE, MID);
 }`;
-  return {engineering,drill,flank,line,siege,groups,aware,cover,mass:'league(200);\n'+flank,reserve:'league(200);\n'+line};
+  const headquarters=`function onMatchStarted() {
+  watchCommand({interval: 5, window: 15, stalemate: 25, cooldown: 15});
+  createGroup("${Locale.en?"Mobile reserve":"机动队"}", floor(unitLimit / 4), GUNNER, MID);
+  attack(ALL, TOP, TOP);
+  attack(ALL, BOTTOM, BOTTOM);
+  defend(ALL, MID, MID);
+  setCommandGoal("${Locale.en?"Secure posts":"开局夺点"}", "POSTS", 2, 25);
+  every("${Locale.en?"Reinforce":"补员"}", 1);
+}
+function train() {
+  if (!deployReady || queue.length >= 2) return;
+  const support = gunners >= 8 && carriers * 9 < gunners;
+  deploy(support && funds >= 14 ? SUPPLY : GUNNER, memory.wing ?? MID);
+}
+function onTimerFired(e) {
+  if (e.name === "${Locale.en?"Reinforce":"补员"}") train();
+}
+function onCommandReview() {
+  const r = getStrategicReport();
+  if (units === 0 || r.idleFunds > 0) train();
+  if (enemyNearBase || gunners < 6) return;
+  if (r.supplyPressure >= 0.6) {
+    note("${Locale.en?"Ammo low, ease pressure":"缺弹，暂停强攻"}");
+    setStance(GUNNER, CAUTIOUS);
+    memory.push = false;
+  } else if (!memory.push && (posts >= 2 || enemyTowers.length < 4)) {
+    memory.push = true;
+    phase("${Locale.en?"Siege":"攻城"}");
+    setStance(GUNNER, ASSAULT);
+    attack(ALL, BASE);
+    setCommandGoal("${Locale.en?"Siege progress":"攻城进展"}", "DAMAGE", 120, 20);
+  }
+}
+function redirect() {
+  if (enemyNearBase || gunners < 6 || time < (memory.next ?? 0)) return;
+  const r = getStrategicReport(15);
+  const north = r.fronts.TOP;
+  const south = r.fronts.BOTTOM;
+  const weak = north.enemyPower < south.enemyPower ? TOP : BOTTOM;
+  const lane = memory.wing === weak ? (weak === TOP ? BOTTOM : TOP) : weak;
+  memory.wing = lane;
+  memory.next = time + 15;
+  memory.push = false;
+  note("${Locale.en?"Shift reserve to ":"预备队转向"} " + lane);
+  priority(65, 8);
+  createGroup("${Locale.en?"Mobile reserve":"机动队"}", floor(gunners / 3), GUNNER);
+  attack("${Locale.en?"Mobile reserve":"机动队"}", lane);
+  attack(SUPPLY, lane, MID);
+  setCommandGoal("${Locale.en?"Flank advance":"侧翼推进"}", "ADVANCE", 90, 18, lane);
+}
+function onCommandStrategyFailed(e) {
+  note(e.name + " " + e.actual + "/" + e.target);
+  redirect();
+}
+function onCommandStalemate() { redirect(); }
+function onCommandArmyDepleted() { train(); }
+function onCommandRepairPressure() {
+  if (enemyNearBase || !enemyTowers.length) return;
+  let target = enemyTowers[0];
+  for (const t of enemyTowers) if (t.hp < target.hp) target = t;
+  note("${Locale.en?"Focus the weakest tower":"集中拆塔"}");
+  priority(75, 6);
+  attackUnit("${Locale.en?"Mobile reserve":"机动队"}", target.id);
+}
+function onBaseThreatDetected() {
+  priority(95, 4);
+  defend("${Locale.en?"Mobile reserve":"机动队"}", ENEMY);
+}
+function onBaseThreatCleared() {
+  if (!enemyNearBase) attack("${Locale.en?"Mobile reserve":"机动队"}", memory.wing ?? BASE);
+}
+function onUnitDeployed(e) {
+  if (enemyNearBase) defend(e.id, ENEMY);
+  else attack(e.id, memory.push ? BASE : (memory.wing ?? MID));
+}`;
+  return {headquarters,engineering,drill,flank,line,siege,groups,aware,cover,mass:'league(200);\n'+flank,reserve:'league(200);\n'+line};
 })();
 if(typeof module!=='undefined')module.exports=Tactics;
 
@@ -12180,6 +12606,20 @@ if(typeof module!=='undefined')module.exports=Tactics;
       ['Payloads','id is numeric. group is empty for unassigned units. Group size includes suppliers. ratio = lowAmmo / gunners or 0 with no gunners. ally means friendly. For posts, owner, capturer and previous are 1 friendly, 0 none or −1 enemy. progress runs from 0 to 1.']
     ]],
     ...EventCatalog.domains.map(d=>[d.title+' · '+d.domain+' ('+d.entries.length+')',d.entries.map(e=>[e.name+'(e)',e.label+' · '+(e.seconds?e.seconds+' s':'Immediate')+'. '+e.description+' Fields · '+(signature(e.fields)||'none')])]),
+    ['Command · reviews and alerts',[
+      ['watchCommand({interval:5, window:15, stalemate:30})','Handlers work with defaults. Pass a partial object to change thresholds. Changing interval restarts the clock. Times are simulation seconds.'],
+      ...Object.entries(CommandMonitor.limits).map(([key,[value,min,max,fraction]])=>[key,'Default '+value+', range '+min+'–'+max+(fraction?', decimals allowed':', integer')]),
+      ['Schedule','onCommandReview runs every interval seconds. Other regular alerts are detected then and delivered 0.6 s later. Persistent alerts repeat after cooldown per kind and lane. Advantage changes fire on crossings. Army depletion and goal expiry are checked every 0.2 s independently.'],
+      ['Thresholds','minForce is a headcount, advantage a power multiplier, advance a distance and damage a structure HP threshold. stalemate and idleSeconds are durations. attrition, supply and repairRatio are fractions. Front movement, attrition, siege and repair alerts need a full window.'],
+      ['getStrategicReport(30)','Read-only latest whole-second sample. Optional integer 1–60 seconds, default window. time is the sample time. window is the actual span and starts at zero. Each read costs 120 operations.'],
+      ['units, enemyUnits, posts, funds','Friendly soldiers, visible opponents, held posts and balance. economicUtilization is total spent / (initial budget + income), from 0 to 1. idleFunds is the balance when deployReady and at least the configured threshold, otherwise 0. idleSeconds counts continuous eligible seconds without ordering.'],
+      ['casualties, reinforcements, attrition, supplyPressure','Friendly losses, arrivals and loss fraction in the window, plus current low-ammo gunner fraction (0 without gunners). ownRepairCost is repair spending in the window.'],
+      ['damageDealt, damageReceived, structureDamage','Damage to visible soldiers and public buildings, friendly damage received and damage to enemy buildings during the window, excluding overkill. enemyTowerNetDamage and enemyBaseNetDamage are net HP decreases and can be negative. estimatedRepairs subtracts net loss from building damage, floored at 0. Enemy funds stay private.'],
+      ['stalemateSeconds, siegeSeconds','Stalemate resets on post ownership change, tower destruction or a further combined structure HP drop of damage since last progress. Siege seconds count samples with an armed gunner ordered to attack the base or a building within 260 of the enemy base.'],
+      ['fronts.TOP, fronts.MID, fronts.BOTTOM','Each lane adds allyPower, enemyPower, threats (visible enemies near home), progress and forceRatio to getFrontLine fields. Positive progress means advancing on either side. Missing friendly troops at either endpoint yield null. Overall and lane forceRatio divide friendly by visible enemy power. A zero denominator yields null, never proof of safety.'],
+      ['setCommandGoal("Capture", "POSTS", 2, 25)','One active goal per side. A new goal replaces it. Name 1–32 characters, deadline 1–300 whole seconds from now. POSTS means posts held (1–3), TOWERS means additional towers destroyed (1–4), DAMAGE means net HP lost across enemy buildings (1–10000). First success clears the goal. Only a missed deadline triggers onCommandStrategyFailed.'],
+      ['setCommandGoal("Push", "ADVANCE", 90, 18, TOP)','Only ADVANCE takes a lane. Advance 1–1440 from the initial friendly front, starting at first presence if empty. Targets are positive integers. cancelCommandGoal() cancels a goal and pending failure. Do not reset a goal every review.']
+    ]],
     ['Scheduling and coordination',[
       ['watchGroup("Vanguard",0.3,0.1,0.5,0.8,90)','Name and low-ammo threshold required. Optional recovery, loss, rally share and radius. Defaults shown for unwatched groups. With a custom low line, omitted recovery is half of low. Loss is deaths since last trigger divided by deaths plus survivors. Disbanding cancels group notifications.'],
       ['watchFunds(140)','Trigger on reaching funds. Drop below to rearm.'],
@@ -12328,6 +12768,20 @@ Handbook.events=[
   ...EventCatalog.domains.map(d=>[d.title+'事件 · '+d.domain+' · '+d.entries.length+' 项',
     d.entries.map(e=>[e.name+'(e)',e.label+' · '+(e.seconds?e.seconds+' 秒':'立即')+'。'+e.description+
       (Object.keys(e.fields).length?' 字段 '+Handbook.signature(e.fields)+'。':' 无额外字段。')])]),
+  ['司令部 · 复核与告警',[
+    ['watchCommand({interval:5, window:15, stalemate:30})','可省略，写了对应事件函数即启用。传入部分字段只更新这些阈值。以下为默认值和允许范围，时间单位秒。变更 interval 会从本轮重新计时。'],
+    ...Object.entries(CommandMonitor.limits).map(([key,[value,min,max,fraction]])=>[key,'默认 '+value+'，'+min+'–'+max+(fraction?'，允许小数':'，整数')]),
+    ['复核与冷却','每 interval 秒触发 onCommandReview，其他常规告警同轮检测、延迟 0.6 秒。持续条件按事件和路线分别冷却 cooldown 秒。优势取得与消失只在跨线时触发。全军覆灭与目标到期每 0.2 秒检查，不等复核。'],
+    ['触发标准','minForce 为单侧最低人数，advantage 为战力倍数，advance 为推进距离，damage 为建筑耐久变化量。stalemate、idleSeconds 为持续秒数。attrition、supply、repairRatio 是 0–1 比例。战损、攻城、维修、战线事件要求完整 window。'],
+    ['getStrategicReport(30)','返回最近整秒的只读报告。窗口为 1–60 的整数秒，省略取 window。time 为采样时刻，window 为实际跨度，开局可为 0。每次查询计 120 步。'],
+    ['units, enemyUnits, posts, funds','当前己方人数、可见敌兵数、己方据点数、余额。economicUtilization 为累计支出 /（开局预算 + 新增收入），0–1。可下单且余额达 idleFunds 时，报告 idleFunds 为余额，否则为 0。idleSeconds 为满足条件且未下单的连续时长。'],
+    ['casualties, reinforcements, attrition, supplyPressure','窗口内己方阵亡数、入场增援数、战损比例和当前机枪兵缺弹比例。没有机枪兵时缺弹比例为 0。ownRepairCost 是窗口内本方维修支出。'],
+    ['damageDealt, damageReceived, structureDamage','窗口内对可见士兵及公开建筑造成的实际伤害、己方承伤、对敌建筑伤害，扣除溢出。enemyTowerNetDamage 与 enemyBaseNetDamage 为敌塔和基地的净耐久下降，可为负。estimatedRepairs 为建筑伤害减净损失，最低 0，不揭示敌方资金。'],
+    ['stalemateSeconds, siegeSeconds','据点归属变化、任一塔倒下或双方建筑总耐久比上次进展基准再下降 damage 时，僵持时长清零。围攻秒数按窗口内有可射击机枪兵在敌基地 260 范围内执行攻基地或定点打建筑的秒样本计。'],
+    ['fronts.TOP, fronts.MID, fronts.BOTTOM','各路含 getFrontLine 字段及 allyPower、enemyPower、threats（接近己方基地的可见敌兵数）、progress 和 forceRatio。progress 正值表示己方向前，任一端没有己方士兵则为 null。报告和各路的 forceRatio 为己方战力除以可见敌方战力，分母为 0 时为 null，不能推断无人防守。'],
+    ['setCommandGoal("夺点", "POSTS", 2, 25)','每方同时一个目标。名称 1–32 字，最后的期限为相对本轮 1–300 整秒。新目标替换旧目标。POSTS 是持有据点数 1–3，TOWERS 是新增拆塔数 1–4，DAMAGE 是对敌方全部建筑的净伤害 1–10000。达标即结束，过期未达标才触发 onCommandStrategyFailed。'],
+    ['setCommandGoal("突破", "ADVANCE", 90, 18, TOP)','只有 ADVANCE 追加路线参数。目标是相对设定时该路己方最前位置推进 1–1440，原本无人则从首次出现计。各目标值均为正整数。cancelCommandGoal() 取消当前目标及其待发失败事件。不要每轮重设同一目标。']
+  ]],
   ['跨层信号与任务',[
     ['watchGroup("先锋", 0.3, 0.1, 0.5, 0.8, 90)','在 onMatchStarted 中设置。组名和缺弹线必填。其余依次为恢复线、战损比例、集结比例、集结半径。未配置采用示例数值，省略恢复线则为缺弹线的一半。比例 0–1，恢复线低于缺弹线。'],
     ['兵团统计','缺弹超过阈值只触发一次，降到恢复线后可再触发。战损按上次告警后阵亡人数除以阵亡加现员，调离不算战损。集结按进入兵团中心半径内的比例。解散即取消监听。'],
@@ -12396,7 +12850,8 @@ registerGame({
   presets:[
     {name:(Locale.en?"Flank pressure":"两翼压制"),code:Tactics.flank},{name:(Locale.en?"Three-lane defense":"三线布防"),code:Tactics.line},
     {name:(Locale.en?"Flank pressure · 200":"两翼压制 · 200"),code:Tactics.mass},{name:(Locale.en?"Three-lane defense · 200":"三线布防 · 200"),code:Tactics.reserve},
-    {name:(Locale.en?"Mid breakthrough":"中路突破"),code:Tactics.siege},{name:(Locale.en?"Basic orders":"基础调度"),code:Tactics.drill},{name:(Locale.en?"Squad command":"分组作战"),code:Tactics.groups},{name:(Locale.en?"Adaptive reserve":"态势增援"),code:Tactics.aware},{name:(Locale.en?"Cover advance":"掩体推进"),code:Tactics.cover},{name:(Locale.en?"Fortification defense":"工事防卫"),code:Tactics.engineering}
+    {name:(Locale.en?"Mid breakthrough":"中路突破"),code:Tactics.siege},{name:(Locale.en?"Basic orders":"基础调度"),code:Tactics.drill},{name:(Locale.en?"Squad command":"分组作战"),code:Tactics.groups},{name:(Locale.en?"Adaptive reserve":"态势增援"),code:Tactics.aware},{name:(Locale.en?"Cover advance":"掩体推进"),code:Tactics.cover},{name:(Locale.en?"Fortification defense":"工事防卫"),code:Tactics.engineering},
+    {name:(Locale.en?"Adaptive command":"司令部应变"),code:Tactics.headquarters}
   ],reference:Handbook.reference
 });
 
@@ -12430,6 +12885,9 @@ registerGame({
       '## Terrain','Rounded polygon vertices in order. Use terrain at runtime for precise positions.',
       ...game.map(seed).walls.map(({points},i)=>'- Obstacle '+(i+1)+'  '+points.map(p=>'('+Math.round(p.x)+','+Math.round(p.y)+')').join(' ')),
       '','## Independent examples','Do not concatenate these files.','```js',starter.code,'```','','```js',(large?'league(200);\n':'')+Tactics.groups,'```','',
+      '## Independent example · strategic reviews and changing lanes after a failed objective','',
+      'Subscribe to onCommandReview and use getStrategicReport to reassess forces, logistics and siege results. Plan ongoing recovery after losing all troops, provide an alternative for stalemates and change orders only when necessary.','',
+      '```js',(large?'league(200);\n':'')+Tactics.headquarters,'```','',
       '## Output','Verify every branch. '+limits+' Provide only executable strategy code and optional // comments in the file. No Markdown fences, pseudocode or explanation. If attachments are unavailable, return raw source only. Do not invent a link.',''].join('\n');
     return {name:base+'-api.en.md',text};
   }
@@ -12490,8 +12948,11 @@ const Guide = (() => {
       '障碍物按多边形顶点顺序列出，坐标已取整。移动边界为 x 65–1375、y 82–728。','',...terrain,'',
       '## 可运行的语法示例','', '```js',starter.code,'```','',
       '## 另一份完整示例 · 兵团缺弹后向基地求援','',
-      '以下是独立脚本，演示监听、跨层信号、复核与增援。不要将两份示例直接拼接。','',
+      '以下是独立脚本，演示监听、跨层信号、复核与增援。各份示例不能直接拼接。','',
       '```js',(large?'league(200);\n':'')+Tactics.groups,'```','',
+      '## 独立示例 · 司令部复核与目标失败后的换线','',
+      '订阅 onCommandReview，使用 getStrategicReport 复核兵力、补给与攻城效果。为全军覆灭安排能持续补兵的恢复路径，并为战局僵持准备替代方案。只在需要时改变命令。','',
+      '```js',(large?'league(200);\n':'')+Tactics.headquarters,'```','',
       '## 导出前自检与交付','',
       '- 逐项检查指令名称、大小写、参数数量和类型。替换全部占位符，至少写一条有效指令。'+(game.limits||limits),
       '- 检查所有条件分支，避免读取未赋值变量、除零和无效开方。发现问题先修正，再导出完整脚本。',
@@ -12580,6 +13041,15 @@ const Mechanics=(()=>{
       ['怎样读战报','同一方的链号可追溯直接转发的信号和后续任务。新观测和周期任务每次触发会另起一条链。战报记录已订阅的响应次数和关键动作，未订阅的事件不会加入统计。']
     ]]
   ];
+  opening.push(en?['06  Command reviews',[
+    ['When to act','Adaptive command reviews the battle every 5 seconds. Strategies can choose 3–10 seconds. They can still recruit after the last soldier dies, redirect a stalled wing or focus a tower whose repairs absorb fire.'],
+    ['What counts as progress','A post changes hands, a tower falls or combined building HP drops by another 20 by default. After 30 seconds without progress the next review flags a stalemate. Persistent alerts normally repeat no sooner than 15 seconds later.'],
+    ['Who decides','The strategy chooses its objectives and response. Each side sees only its own information, visible enemy troops and public buildings. A failed objective never ends the match. Inspect Command callbacks and their orders in the report.']
+  ]]:['06　司令部怎样复核战局',[
+    ['何时调兵','载入「司令部应变」即可体验。默认每 5 秒复核一次，可改为 3–10 秒。全军覆灭时仍能安排征兵，战线停滞时可以换路，敌方维修抵消火力时可集中攻塔。'],
+    ['什么算进展','据点易手、机枪塔倒下或双方建筑总耐久比上次进展再降低 20 点，都算进展。默认连续 30 秒没有进展，下一次复核会报告僵持。持续告警默认至少间隔 15 秒。'],
+    ['谁作决定','每方只看己方信息、可见敌兵和公开建筑。战略目标与应对方式由脚本决定，目标失败不结束比赛。可在战报「事件决策链」中查找 Command 回调与调令。']
+  ]]);
   const index=domains.map(d=>[d.title+' · '+d.domain+' ('+d.entries.length+')',d.entries.map(e=>[
     e.label+' · '+e.name,(e.seconds?e.seconds+(en?' s':' 秒'):(en?'Immediate':'立即'))+' · '+e.description])]);
   const closing=en?['Review checklist','When proposing a new event, record the observer, trigger, recovery threshold, delay, fields, cancellation rules and a reproducible example. Check for overlap with existing events first.']:
@@ -12590,7 +13060,7 @@ const Mechanics=(()=>{
       lines.push('## '+heading,'');
       for(const [name,desc] of entries)lines.push('**'+name+'**　'+desc,'');
     }
-    lines.push(en?'## 06  Event directory':'## 06　事件对照表','',en?'The delay starts at detection. Fields are in addition to the shared event envelope.':'延时从检测轮次起算。表格仅列专属字段，信号的时间为最短延时。','',
+    lines.push(en?'## 07  Event directory':'## 07　事件对照表','',en?'The delay starts at detection. Fields are in addition to the shared event envelope.':'延时从检测轮次起算。表格仅列专属字段，信号的时间为最短延时。','',
       (en?'Shared fields':'共有字段')+'　`'+Object.keys(EventCatalog.common).join(', ')+'`','');
     for(const d of domains){
       lines.push('### '+d.title+' · '+d.domain+' ('+d.entries.length+')','',
