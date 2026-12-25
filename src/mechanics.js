@@ -28,6 +28,7 @@ const Mechanics=(()=>{
       ['Detection','Combat runs at 30 ticks per second. Both players receive their own snapshots every 0.2 seconds. Events reflect earlier observations. The delay in the table starts at detection.'],
       ['Example','At 8.2 s, 4 of 12 gunners are low on ammo. At 8.6 s, their group hears the alert. It can signal the base, which receives the request at 8.8 s at the earliest. Check the current roster before sending supplies.'],
       ['Thresholds','Default low-ammo warning above 30%, recovery at or below 10%. Loss threshold 50% since the last alert. Rally requires 80% within 90 of the group center. A group can change these thresholds.'],
+      ['Timer warnings','A one-off after or at stays on its original chain. Repeating the same task this way eventually reaches the depth limit. Schedule every once for recurring checks at intervals of at least one second. For production, listen for onFactoryReady and onFactoryCompleted. Warnings identify the task and calling line.'],
       ['Filtering','Only declared handlers run. Disbanded groups, canceled zone watches and invalid recipients suppress stale deliveries. Signals are not recursive calls. A chain allows 12 levels and 64 children.'],
       ['Review','A chain ID links direct signals and follow-ups. New observations and periodic timer firings start independent chains. Reports list subscribed calls and key actions, not every simulation tick.']
     ]]
@@ -55,6 +56,7 @@ const Mechanics=(()=>{
       ['何时收到消息','战斗每秒模拟 30 帧。双方每 0.2 秒基于同一时刻各自可见的快照决策。下表的延时从检测到变化的那一轮开始。收到通知时战况可能已变。'],
       ['一个补给例子','第 8.2 秒，先锋队 12 名机枪兵里有 4 名缺弹。第 8.6 秒，兵团收到缺弹告警。若兵团立即发信号，基地最早第 8.8 秒收到求援。基地再核对剩余兵力、弹药和资金，决定是否增援。'],
       ['多久再报一次','默认缺弹比例超过 30% 报警，回落至 10% 或更低才恢复。战损按上次告警后阵亡人数除以阵亡加现员计算，达到 50% 报警。集结默认要求 80% 成员在兵团中心 90 范围内。策略可以修改阈值。'],
+      ['定时任务为何中止','after 和 at 延续原事件链，反复续约会耗尽深度。长期任务用 every 注册一次，周期至少 1 秒，每次独立起链。补兵可以监听 onFactoryReady 和 onFactoryCompleted。预检提示不影响参赛，运行时告警标出任务和调用行号。'],
       ['哪些消息会取消','只派发脚本声明过的事件。兵团解散、监视区域撤销或收件人失效会取消相关待发通知。信号最早下一轮收到。单条决策链最多延伸 12 层、产生 64 个后续事件。'],
       ['怎样读战报','同一方的链号可追溯直接转发的信号和后续任务。新观测和周期任务每次触发会另起一条链。战报记录已订阅的响应次数和关键动作，未订阅的事件不会加入统计。']
     ]]

@@ -2,6 +2,18 @@
 
 [AI 弈场 · AI Strategy Arena](README.md)
 
+## v2.0.1 · 2026-12-25
+
+**中文**
+
+- 策略编辑器和对战准备会提示 after、at 可能反复续约的任务和调用行号，不阻止参赛。中英文策略指南与 AI 提示词补充周期任务、事件链和兵工厂补员规则。
+- 定时任务被拦截时，对战与战报显示任务名、调用行号和具体原因。保留单链 12 层、64 个后续事件的限制。every 仍按周期独立触发。
+
+**English**
+
+- Strategy checks in the editor and match setup now flag potential after and at self-renewal by task and line without blocking play. Both guides and AI prompts cover recurring timers and factory callbacks.
+- Live notices and reports identify blocked timers, call sites and the specific limit reached. Each chain still allows 12 levels and 64 children. Each every firing still starts its own chain.
+
 ## v2.0.0 · 2026-12-25
 
 **中文**

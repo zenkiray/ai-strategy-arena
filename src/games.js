@@ -8,6 +8,11 @@ function registerGame(config) {
 registerGame({
   id:'rts',name:'指令前线 · RTS',title:'指令前线',engine:{...RTS,rules:BattleOps.rules,stats:BattleOps.book,limit:BattleOps.limit},
   map:Geo.battlefield,draw:Paint.rts,compile:BattleOps.compile,syntax:Handbook.syntax,intro:Handbook.intro,limits:Handbook.limits,
+  timerHint(program){
+    if(!program.warnings?.length)return '';
+    const calls=program.warnings.map(w=>'L'+w.line+' '+w.api+'('+JSON.stringify(w.task)+')').join(' · ');
+    return '⚠ '+calls+' · 可能自我续约，事件链上限为 12 层。周期任务用 every，最短周期为 1 秒。补兵可监听 onFactoryReady。';
+  },
   summary(program,rule){
     const plan=BattleOps.roster(program,rule);
     const engineers=plan.groups.filter(g=>g.type==='ENGINEER').reduce((n,g)=>n+g.count,0);

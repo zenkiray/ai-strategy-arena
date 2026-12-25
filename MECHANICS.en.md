@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front | Game mechanics
 
-Game v2.0.0 · Strategy API v4 · 73 system events plus custom signals.
+Game v2.0.1 · Strategy API v4 · 73 system events plus custom signals.
 
 [Strategy API](STRATEGY.en.md) · [中文](MECHANICS.md)
 
@@ -65,6 +65,8 @@ Game v2.0.0 · Strategy API v4 · 73 system events plus custom signals.
 **Example**　At 8.2 s, 4 of 12 gunners are low on ammo. At 8.6 s, their group hears the alert. It can signal the base, which receives the request at 8.8 s at the earliest. Check the current roster before sending supplies.
 
 **Thresholds**　Default low-ammo warning above 30%, recovery at or below 10%. Loss threshold 50% since the last alert. Rally requires 80% within 90 of the group center. A group can change these thresholds.
+
+**Timer warnings**　A one-off after or at stays on its original chain. Repeating the same task this way eventually reaches the depth limit. Schedule every once for recurring checks at intervals of at least one second. For production, listen for onFactoryReady and onFactoryCompleted. Warnings identify the task and calling line.
 
 **Filtering**　Only declared handlers run. Disbanded groups, canceled zone watches and invalid recipients suppress stale deliveries. Signals are not recursive calls. A chain allows 12 levels and 64 children.
 

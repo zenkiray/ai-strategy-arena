@@ -36,7 +36,7 @@ const Guide=(()=>{
       '## Independent example · Adaptive opening and factory','',
       'This example retakes mid after losing the last post and budgets for one unpaid site when production is sustainable. Construction uses engineers, independently of the factory.','',
       '```js',Tactics.engineering,'```','',
-      '## Output','Verify every branch. '+limits+' Provide only executable strategy code and optional // comments in the file. No Markdown fences, pseudocode or explanation. If attachments are unavailable, return raw source only. Do not invent a link.',''].join('\n');
+      '## Output','Never poll indefinitely by renewing after or at. Use every (minimum 1 s) for periodic checks. For rapid recruitment use onFactoryReady and onFactoryCompleted, checking funds and prepaid orders.','Verify every branch. '+limits+' Provide only executable strategy code and optional // comments in the file. No Markdown fences, pseudocode or explanation. If attachments are unavailable, return raw source only. Do not invent a link.',''].join('\n');
     return {name:base+'-api.en.md',text};
   }
   function markdown(games){

@@ -60,6 +60,7 @@ const Guide = (() => {
       '示例在丢失最后一个据点时调中路夺点，能维持满产时为一座被毁且未付款的塔留钱。重建由工兵执行，不占兵工厂队列。','',
       '```js',Tactics.engineering,'```','',
       '## 导出前自检与交付','',
+      '- 禁止依靠 after 或 at 自我续约实现无限轮询。周期检查用 every（最短 1 秒），快速补兵优先响应 onFactoryReady 和 onFactoryCompleted，核对余额和已付订单。',
       '- 逐项检查指令名称、大小写、参数数量和类型。替换全部占位符，至少写一条有效指令。'+(game.limits||limits),
       '- 检查所有条件分支，避免读取未赋值变量、除零和无效开方。发现问题先修正，再导出完整脚本。',
       ...(game.strategyCheck?['- '+game.strategyCheck]:[]),

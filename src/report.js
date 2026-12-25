@@ -178,7 +178,8 @@ const BattleReport = (() => {
       const p = players[i], other = players[1-i].stats, own = p.stats, c = counters[i];
       if(p.bus){
         team.events={...p.bus.stats,decisions:p.bus.log};
-        if(p.bus.stats.stopped)advice.push('有 '+p.bus.stats.stopped+' 次事件被中止，请按链号查看触发条件和收件对象。');
+        if(p.bus.timerWarning)advice.push(p.bus.timerWarning);
+        else if(p.bus.stats.stopped)advice.push('有 '+p.bus.stats.stopped+' 次事件被中止，请按链号查看触发条件和收件对象。');
       }
       team.activeLines = Array.from(activity[i], ([line, ticks]) => ({line, ticks, seconds:seconds(ticks)}))
         .sort((a,b) => b.ticks-a.ticks || a.line-b.line);
@@ -381,7 +382,7 @@ const BattleReport = (() => {
         return `<details><summary class="a${i}">${esc(team.name)}　·　${m.decisions.length} 条记录　·　队列峰值 ${m.peak}　·　中止 ${m.stopped}</summary>
           <p>${counts}</p>${m.omitted?'<p>已省略 '+m.omitted+' 条记录</p>':''}
           <table><thead><tr><th>秒</th><th>链号</th><th>事件 / 对象</th><th>执行结果</th><th>行</th></tr></thead><tbody>${m.decisions.map(e=>
-          `<tr><td>${e.time.toFixed(1)}</td><td>#${e.chain}</td><td>${esc(e.event)} ${esc(e.subject)}</td><td>${esc(e.action)}</td><td>${e.line||'—'}</td></tr>`).join('')}</tbody></table></details>`;
+          `<tr><td>${e.time.toFixed(1)}</td><td>#${e.chain} · 深度 ${e.depth}</td><td>${esc(e.event)} ${esc(e.subject)}</td><td>${esc(e.action)}</td><td>${e.line||'—'}</td></tr>`).join('')}</tbody></table></details>`;
       }).join('')+'</section>';
   }
   function html(report) {

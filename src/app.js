@@ -185,6 +185,7 @@
     try{
       room.behaviorSeed=nextBehavior();
       const s=room.sim=newSimulation();
+      room.timerNotified=[false,false];
       room.frames=[RTS.frame(s)];
       room.stats=game.report.stream({gameVersion:GameVersion,seed:room.seed,state:s,opening:room.frames[0],names:teams.slice(),
         strategies:room.files.map(f=>f.name),files:room.files.map(f=>f.file),sources:room.files.map(f=>f.source)});
@@ -240,6 +241,17 @@
       room.pos=frames.length-1;
     }
     const f=frames[room.pos];
+    if(!replay){
+      const view=+$('perspective').value,alerts=[];
+      for(const i of sides){
+        const warning=s.players[i].bus.timerWarning;
+        if(warning&&!room.timerNotified[i]&&(view<0||view===i)){
+          room.timerNotified[i]=true;
+          alerts.push(teams[i]+' · '+warning);
+        }
+      }
+      if(alerts.length)notify(alerts.join(' / '));
+    }
     paintHud();dirty=true;
     ArenaSound.advance(frames,before-frames[0].tick,room.pos,room.view);
     if(replay?f.tick>=room.report.ticks:s.done){
@@ -312,7 +324,8 @@
           </div>
           <select id="pick${i}">${strategyOptions(i)}</select>
           <div class="filedesc">${room.errors[i]?'<span class="error">'+esc(room.errors[i])+'</span>':f?
-            '<span class="valid">'+svg('check')+esc(f.file)+'</span><small class="planInfo">'+game.summary(f.program,room.rule)+'</small>':'可从策略库选择，或拖入多份 .js / .txt'}</div>
+            '<span class="valid">'+svg('check')+esc(f.file)+'</span><small class="planInfo">'+esc(game.summary(f.program,room.rule))+'</small>'+
+            (f.program.warnings.length?'<small class="timerHint">'+esc(game.timerHint(f.program))+'</small>':''):'可从策略库选择，或拖入多份 .js / .txt'}</div>
           ${fileUI(i,'wide')}
           <div class="filetools">${btn('example'+i,svg('download')+'下载模板')}${btn('write'+i,svg('pen')+(f?'编辑':'编辑示例'))}</div>
         </section>`;
@@ -621,9 +634,11 @@
     function validate(text) {
       let error,program;
       try {program=mode.compile(text);}catch(err){error=err;}
-      $('check').className=error?'error':'valid';$('save').disabled=!!error;
+      const hint=error?'':mode.timerHint(program);
+      $('check').className=error?'error':hint?'timerHint':'valid';$('save').disabled=!!error;
       if(editable)$('storeCode').disabled=!!error;
-      setText($('check'),error?'第 '+error.line+' 行 · '+error.message:'✓　'+(mode.summary?.(program,room.rule) || '语法检查通过'));
+      const summary=error?'第 '+error.line+' 行 · '+error.message:'✓　'+(mode.summary?.(program,room.rule) || '语法检查通过');
+      setText($('check'),hint?hint+'　'+summary:summary);
       editor.error(error?.line || 0);
     }
     editor=CodeEditor.mount($('editorBox'),validate);editor.set(initial);validate(initial);

@@ -288,5 +288,12 @@
   "等待重建资金": "Awaiting rebuild funds",
   "驻守待建": "Standing by",
   "重建距离": "Build radius",
-  "单人": "Solo"
+  "单人": "Solo",
+  "事件链深度已达": "Chain depth limit reached at",
+  "后续事件已达": "Child event limit reached at",
+  "可能自我续约，事件链上限为": "Possible self-renewal. Chain depth limit",
+  "层。周期任务用": "levels. Use",
+  "最短周期为": "minimum interval",
+  "秒。补兵可监听": "s. For recruitment use",
+  "深度": "depth"
 }

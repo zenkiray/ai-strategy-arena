@@ -1,6 +1,7 @@
 // Strategy interpreter. Acorn only parses syntax. Player text never becomes
 // native JS. Calls resolve to a closed table, data has no prototype access.
 const Commander=(()=>{
+  const checkTimers=typeof timerWarnings==='undefined'?require('./timer-check.js'):timerWarnings;
   const dispatcher=typeof BattleEvents==='undefined'?require('./events.js'):BattleEvents;
   const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
   const constants='GUNNER SUPPLY ENGINEER FORT BASE ALL TOP MID BOTTOM ENEMY AUTO HOLD RETURN_FIRE LINE COLUMN WEDGE SPREAD BALANCED ASSAULT CAUTIOUS MANUAL PREFER OFF'.split(' ');
@@ -364,7 +365,7 @@ const Commander=(()=>{
       bus.dispatch(c,(name,event)=>invoke(c,functions.get(name),[event],functions.get(name).n.loc.start.line));
       return {orders:c.orders,ops,memory:checkpoint(env.memory)};
     }
-    return Object.assign(program,{v2:true,apiVersion:dispatcher.catalog.version,roster,handlers,obsoleteRepair,createBus:()=>new dispatcher.Dispatch(program)});
+    return Object.assign(program,{v2:true,apiVersion:dispatcher.catalog.version,roster,handlers,obsoleteRepair,warnings:checkTimers(functions),createBus:()=>new dispatcher.Dispatch(program)});
   }
   return {compile,constants,sensors,commands,queries,math,catalog:dispatcher.catalog,field:dispatcher.field};
 })();

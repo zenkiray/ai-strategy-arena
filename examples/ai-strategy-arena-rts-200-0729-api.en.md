@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front · API v4
 
-Game v2.0.0
+Game v2.0.1
 
 Write a complete legal strategy for one side in the restricted JavaScript dialect below. It must work on either side. Deliver a downloadable UTF-8 file named `ai-strategy-arena-rts-200-0729-strategy.js`.
 ## Match 0729 · Three lanes · Standard
@@ -173,6 +173,8 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 - `after("check",5), at("push",60), every("scan",2), cancel("scan")` — Relative, absolute future time, repeating or cancel. Seconds rounded up to 0.2 s, minimum periodic interval 1 s. Use e.name in onTimerFired. Up to 32 names of 1–32 characters. Reusing a name replaces the timer.
 - `priority(90,3)` — Priority 0–100 applies to subsequent orders in this handler. Optional duration in seconds defaults to this round. Defaults for unit, group and team/role are 60, 40 and 20. At equal priority prefer newer triggers then later writes. Task, stance, fire, cover and formation are independent.
 - `phase("Breach"), note("Send reserves")` — First phase order per round wins, max 32 characters. Note up to 96 characters. At most 1,800 key decisions logged per side.
+- `Timer chains` — after and at inherit the current chain. Waiting does not reset depth. Rescheduling after("train", 0.2) from its own handler starting at time zero hits the depth limit on callback 12 at 2.4 s. Register every("train", 1) once in onMatchStarted. Each firing starts a fresh chain. Branch on e.name in onTimerFired(e).
+- `Continuous production` — Use onFactoryReady for an idle factory and onFactoryCompleted to replenish the queue. For periodic checks use every. Check deployReady, queue and funds. Only the first valid request per round succeeds. Preflight flags possible self-renewal. Inspect task, line, chain and depth in the report for actual timer stops.
 - `Safety` — 512 event API operations per round. Signals expire after 30 s. Limit 12 levels, 64 children per chain and 2,048 pending events. Same chain, recipient and signal name coalesce within a round.
 
 ### Combat and supply
@@ -555,4 +557,5 @@ function onBaseThreatCleared() {
 ```
 
 ## Output
+Never poll indefinitely by renewing after or at. Use every (minimum 1 s) for periodic checks. For rapid recruitment use onFactoryReady and onFactoryCompleted, checking funds and prepaid orders.
 Verify every branch. UTF-8 up to 128 KiB. Per side per round, all callbacks share 120,000 operations, 512 orders and 12,000 temporary storage units. Provide only executable strategy code and optional // comments in the file. No Markdown fences, pseudocode or explanation. If attachments are unavailable, return raw source only. Do not invent a link.

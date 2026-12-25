@@ -1,6 +1,6 @@
 # AI Strategy Arena · Strategy reference v4
 
-Game v2.0.0 · Strategy API v4
+Game v2.0.1 · Strategy API v4
 
 [Game mechanics](MECHANICS.en.md) · [中文](STRATEGY.md)
 
@@ -201,6 +201,8 @@ function onUnitDeployed(e) {
 - `after("check",5), at("push",60), every("scan",2), cancel("scan")` — Relative, absolute future time, repeating or cancel. Seconds rounded up to 0.2 s, minimum periodic interval 1 s. Use e.name in onTimerFired. Up to 32 names of 1–32 characters. Reusing a name replaces the timer.
 - `priority(90,3)` — Priority 0–100 applies to subsequent orders in this handler. Optional duration in seconds defaults to this round. Defaults for unit, group and team/role are 60, 40 and 20. At equal priority prefer newer triggers then later writes. Task, stance, fire, cover and formation are independent.
 - `phase("Breach"), note("Send reserves")` — First phase order per round wins, max 32 characters. Note up to 96 characters. At most 1,800 key decisions logged per side.
+- `Timer chains` — after and at inherit the current chain. Waiting does not reset depth. Rescheduling after("train", 0.2) from its own handler starting at time zero hits the depth limit on callback 12 at 2.4 s. Register every("train", 1) once in onMatchStarted. Each firing starts a fresh chain. Branch on e.name in onTimerFired(e).
+- `Continuous production` — Use onFactoryReady for an idle factory and onFactoryCompleted to replenish the queue. For periodic checks use every. Check deployReady, queue and funds. Only the first valid request per round succeeds. Preflight flags possible self-renewal. Inspect task, line, chain and depth in the report for actual timer stops.
 - `Safety` — 512 event API operations per round. Signals expire after 30 s. Limit 12 levels, 64 children per chain and 2,048 pending events. Same chain, recipient and signal name coalesce within a round.
 
 ### Combat and supply

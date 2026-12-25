@@ -221,3 +221,72 @@ test('a watched cluster crossing down emits once, hiding the internal watch vers
   assert.deepEqual(m.exit,['A',0,0,0,1.2,2]);
   assert.equal(s.players[0].bus.stats.counts.onAreaClusterDispersed,1);
 });
+
+test('preflight distinguishes possible timer renewal from one-way handoffs',()=>{
+  const inspect=body=>BattleOps.compile('function onTimerFired(job){\n'+body+'\n}').warnings;
+  assert.deepEqual(inspect('if(job.name==="开工")after("开工",0.2)'),[
+    {code:'TIMER_RENEWAL',api:'after',task:'开工',line:2}
+  ]);
+  assert.equal(inspect('if(job.name!=="retry")return;\nat(job.name,time+2)')[0].task,'retry');
+  assert.equal(inspect('after(job.name,1)')[0].task,'job.name');
+  assert.deepEqual(inspect('if(job.name==="A")after("B",1);else if(job.name==="B")after("C",1)'),[]);
+  assert.deepEqual(inspect('if(job.name!=="A")return;after("B",1)'),[]);
+  assert.deepEqual(inspect('job.name==="A" && after("B",1); // after("A",1)'),[]);
+  assert.deepEqual(inspect('if(job.name==="A")every("A",1)'),[]);
+  const helper=BattleOps.compile('function onTimerFired(e){if(e.name==="abc")schedule()}\nfunction schedule(){after("abc",0.2)}');
+  assert.equal(helper.warnings[0].line,2);
+  for(const source of Object.values(require('../src/tactics.js')))assert.deepEqual(BattleOps.compile(source).warnings,[]);
+});
+
+test('self-renewal hits the depth limit at the actual call site while every and factory callbacks continue',()=>{
+  const s=arena(one+`function onMatchStarted(){
+    memory.count=0;memory.pulses=[];memory.ready=0;after("开工",0.2);every("巡检",1)
+  }
+  function onTimerFired(e){
+    if(e.name==="开工"){
+      memory.count++;
+      after("开工",0.2);
+    }else memory.pulses.push([e.depth,e.chainId]);
+  }
+  function onFactoryReady(){if(deployReady)produce(GUNNER,MID);memory.ready++}`);
+  const opening=RTS.frame(s),p=s.players[0];
+  until(s,71);
+  assert.equal(p.bus.stats.stopped,0);
+  until(s,72);
+  assert.equal(p.bus.stats.stopped,1);
+  const m=until(s,150);
+  assert.equal(m.count,12);
+  assert.equal(m.pulses.length,5);
+  assert.ok(m.pulses.every(([d])=>d===0));
+  assert.equal(new Set(m.pulses.map(([,id])=>id)).size,5);
+  assert.ok(m.ready>=5);
+  const report=BattleReport.build({state:s,seed:729,frames:[opening,RTS.frame(s)]});
+  const stopped=report.teams[0].events.decisions.filter(e=>e.stopped);
+  assert.equal(stopped.length,1);
+  const w=stopped[0];
+  assert.deepEqual([w.time,w.depth,w.chain,w.api,w.task,w.line],[2.4,12,1,'after','开工',7]);
+  assert.match(w.action,/深度.*12/);
+  assert.match(report.teams[0].advice[0],/L7.*开工/);
+  assert.match(BattleReport.html(report),/L7.*开工/);
+  assert.equal(s.players[1].bus.timerWarning,undefined);
+});
+
+test('blocked timer names are resolved at runtime, independently of the triggering signal and name',()=>{
+  const s=arena(one+`function onMatchStarted(){
+    for(let i=0;i<32;i++)after("task"+i,10);
+    after("extra"+side,10);
+  }`);
+  until(s,0);
+  const stop=s.players[0].bus.log.find(e=>e.stopped);
+  assert.deepEqual([stop.line,stop.task,stop.event],[3,'extra0','onMatchStarted']);
+  assert.match(stop.action,/32/);
+  const fan=arena(one+`function onMatchStarted(){
+    for(let i=0;i<65;i++)emit(BASE,"task"+i);
+    after("end",1);
+  }`);
+  until(fan,0);
+  const child=fan.players[0].bus.log.find(e=>e.stopped&&e.task);
+  assert.deepEqual([child.line,child.task], [3,'end']);
+  assert.match(child.action,/64/);
+  assert.doesNotMatch(child.action,/12/);
+});

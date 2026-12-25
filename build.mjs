@@ -16,7 +16,7 @@ const effects=new URL('src/sfx/',import.meta.url);
 const clips=Object.fromEntries(readdirSync(effects).filter(name=>name.endsWith('.mp3')&&!['laser.mp3','reflect.mp3','charge.mp3','shield.mp3'].includes(name))
   .sort().map(name=>[name.slice(0,-4),readFileSync(new URL(name,effects),'base64')]));
 const core=[source('vendor/acorn'),source('event-catalog'),source('locales/events.en'),
-  bundle(['intel','strategic-intel','command','event-sources','events','commander','brain','factory','construction','ops','geometry','rts'])].join('\n;\n');
+  bundle(['intel','strategic-intel','command','event-sources','events','timer-check','commander','brain','factory','construction','ops','geometry','rts'])].join('\n;\n');
 
 const resources=`
 let Games,Guide,Handbook,Mechanics,Tactics,DisplayCatalog;

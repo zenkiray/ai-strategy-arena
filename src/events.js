@@ -33,15 +33,22 @@ const BattleEvents=(()=>{
     }
     get history(){return this.sources.history;}
     get command(){return this.sources.command;}
-    trace(event,action,line=0){
+    trace(event,action,line=0,details){
       const row={time:this.now/hz,chain:event.chain.id,depth:event.depth,trigger:event.data.time,event:event.data.kind,
-        subject:event.data.name||event.data.group||event.data.id||event.data.lane||'',action,line};
+        subject:event.data.name||event.data.group||event.data.id||event.data.lane||'',action,line,...details};
       if(this.log.length<1800)this.log.push(row);
-      else{this.stats.omitted++;if(action.startsWith('中止'))this.log[1799]=row;}
+      else{this.stats.omitted++;if(details?.stopped)this.log[1799]=row;}
     }
-    stop(event,reason){
-      if(!event.chain.warned){event.chain.warned=true;this.trace(event,'中止 · '+reason);}
+    stop(event,reason,line=event.line||0,timer){
       this.stats.stopped++;
+      // An unrelated dropped signal must not hide the rejected timer call.
+      const key=timer?'timerWarned':'warned';
+      if(event.chain[key])return;
+      event.chain[key]=true;
+      const task=timer?timer.api+'('+JSON.stringify(timer.task)+') · ':'';
+      const action='中止 · '+task+reason;
+      this.trace(event,action,line,{stopped:true,...timer});
+      if(timer&&!this.timerWarning)this.timerWarning='L'+line+' · '+action;
     }
     root(kind,fields={},tick=this.now){
       return {data:{kind,time:tick/hz,...fields},chain:{id:++this.serial,start:tick,children:0},depth:0,origin:tick};
@@ -58,10 +65,11 @@ const BattleEvents=(()=>{
       e.gen=this.gen.get(fields?.group)||0;
       this.enqueue(e,observed+round*byName[kind].delay);
     }
-    child(c,kind,fields,line){
+    child(c,kind,fields,line,api){
       const p=c.current,chain=p.chain;
       if(p.depth>=12||++chain.children>64){
-        this.stop(p,'超过 12 层或 64 个后续事件');return;
+        const reason=p.depth>=12?'事件链深度已达 12':'后续事件已达 64';
+        this.stop(p,reason,line,api?{api,task:fields.name}:undefined);return;
       }
       return {data:{kind,time:this.now/hz,...fields},origin:this.now,chain,depth:p.depth+1,line};
     }
@@ -115,11 +123,11 @@ const BattleEvents=(()=>{
       }
       if(!nameOk(a))fail(line,'定时任务名应为 1 至 32 字符');
       if(fn==='cancel')return this.timers.delete(a);
-      if(!this.timers.has(a)&&this.timers.size>=32)return this.stop(c.current,'最多 32 个任务');
+      if(!this.timers.has(a)&&this.timers.size>=32)return this.stop(c.current,'最多 32 个任务',line,{api:fn,task:a});
       const ticks=duration(b,line);
       if(fn==='at'&&b*hz<=this.now)fail(line,'at 必须指定未来时刻');
       if(fn==='every'&&b<1)fail(line,'周期至少 1 秒');
-      const next=this.child(c,K.TimerFired,{name:a},line);
+      const next=this.child(c,K.TimerFired,{name:a},line,fn);
       if(!next)return;
       next.due=fn==='at'?ticks:this.now+Math.max(round,ticks);
       next.interval=fn==='every'?ticks:0;

@@ -79,7 +79,7 @@ footer{left:50%;transform:translateX(-50%);bottom:calc(var(--edge) + 5px);text-a
 #utility{height:48px;min-width:49px;font:700 17px Arial}
 #progress{accent-color:var(--blue);width:100%;cursor:pointer;margin:0 0 8px}
 #scrub{margin-top:-6px}
-#notice{left:50%;top:23%;transform:translateX(-50%);padding:11px 22px;background:#051724f5;color:#e7f8ff;border:1px solid var(--stroke);border-radius:6px;font-size:14px;pointer-events:none;box-shadow:0 5px 30px #02050866}
+#notice{overflow-wrap:anywhere;left:50%;top:23%;transform:translateX(-50%);padding:11px 22px;background:#051724f5;color:#e7f8ff;border:1px solid var(--stroke);border-radius:6px;font-size:14px;pointer-events:none;box-shadow:0 5px 30px #02050866}
 dialog{width:min(590px,93vw);max-width:96vw;max-height:92dvh;border:1px solid #3a5e73;background:linear-gradient(150deg,#112635,#071521 52%);color:#edf8ff;box-shadow:0 25px 100px #000a,inset 0 1px #ffffff12;border-radius:13px;overflow:hidden;padding:0;font-size:14px}
 dialog[open]{display:flex;flex-direction:column}
 dialog::backdrop{background:#010912a8;backdrop-filter:blur(6px)}
@@ -118,7 +118,8 @@ dialog small,small,.muted{color:#9cb5c7;font-size:13px}
 .editTools{padding:10px 16px;background:#0b1a27;color:#bfd5e4}
 .editTools select{height:32px;padding:0 6px;font-size:13px}
 #editorBox{background:#030f1b;min-height:0;flex:1;position:relative;overflow:hidden}
-#check{white-space:normal;overflow-wrap:anywhere;padding:10px 16px;font-size:13px}
+.timerHint{color:#ffd27a;overflow-wrap:anywhere;line-height:1.5}
+#check{max-height:7em;overflow:auto;white-space:normal;overflow-wrap:anywhere;padding:10px 16px;font-size:13px}
 #ref{min-height:0;overflow:auto;border-left:1px solid var(--stroke);scrollbar-width:thin;padding:16px 19px;background:#102130}
 #ref h4{font-weight:600;color:var(--team);margin-top:19px}
 #ref p{font-size:13px;line-height:1.65}#ref code{font:13px var(--mono);display:block;color:#fbfaff}
