@@ -2,6 +2,16 @@
 
 [AI 弈场 · AI Strategy Arena](README.md)
 
+## v1.0.1 · 2026-12-25
+
+**中文**
+
+- 修复小屏横向观战时，较长的英文地图规则遮挡版本按钮的问题。
+
+**English**
+
+- Fixed long map rule names covering the version button on narrow landscape screens.
+
 ## v1.0.0 · 2026-12-25
 
 **中文**

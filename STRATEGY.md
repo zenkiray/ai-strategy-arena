@@ -1,6 +1,6 @@
 # AI 弈场 · AI Strategy Arena · 编程规则
 
-游戏 v1.0.0 · 策略 API v3
+游戏 v1.0.1 · 策略 API v3
 
 用浏览器打开 [index.html](index.html)，在右上角点「编程规则」。点击计时器下方的规则名称可查看当前地图的胜负条件。
 

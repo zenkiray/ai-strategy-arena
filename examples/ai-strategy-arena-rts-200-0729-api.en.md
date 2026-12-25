@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front · API v3
 
-Game v1.0.0
+Game v1.0.1
 
 Write a complete legal strategy for one side in the restricted JavaScript dialect below. It must work on either side. Deliver a downloadable UTF-8 file named `ai-strategy-arena-rts-200-0729-strategy.js`.
 ## Match 0729 · Three lanes · Standard

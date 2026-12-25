@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front | Game mechanics
 
-Game v1.0.0 · Strategy API v3 · 63 system events plus custom signals.
+Game v1.0.1 · Strategy API v3 · 63 system events plus custom signals.
 
 [Strategy API](STRATEGY.en.md) · [中文](MECHANICS.md)
 

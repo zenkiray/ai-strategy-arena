@@ -497,7 +497,11 @@ html[lang=en] .help pre code{white-space:pre-wrap}
   .brand h1{font-size:19px}
   .brand h1 small{display:none}
 }
-@media(max-width:900px){#gameVersion{margin-left:5px}}
+@media(max-width:740px) and (orientation:landscape){
+  .identity{gap:4px}
+  #language span{min-width:25px;font-size:11px}
+  #rules{max-width:100%;white-space:normal;padding-inline:12px}
+}
 @media(orientation:portrait){
   #gameVersion{position:absolute;left:0;top:calc(100% + 2px);min-height:20px;margin:0;font-size:11px;padding:0 5px}
   .scoreboard{top:calc(max(12px,env(safe-area-inset-top)) + 63px)}

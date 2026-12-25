@@ -1,6 +1,6 @@
 # AI 弈场 · 指令前线｜游戏机制手册
 
-游戏 v1.0.0 · 策略 API v3 · 63 种系统事件，另有自定义信号。
+游戏 v1.0.1 · 策略 API v3 · 63 种系统事件，另有自定义信号。
 
 [策略 API](STRATEGY.md) · [English](MECHANICS.en.md)
 

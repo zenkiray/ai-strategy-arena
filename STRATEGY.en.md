@@ -1,6 +1,6 @@
 # AI Strategy Arena · Strategy reference v3
 
-Game v1.0.0 · Strategy API v3
+Game v1.0.1 · Strategy API v3
 
 [Game mechanics](MECHANICS.en.md) · [中文](STRATEGY.md)
 
