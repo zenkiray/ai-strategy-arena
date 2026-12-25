@@ -93,7 +93,7 @@ const EventCatalog=(()=>{
   define('Base','Bases',3,building,[
     ['ThreatDetected','Base alert','First visible enemy within 300 of home.'],
     ['ThreatCleared','All clear','No visible enemies remain within 300 of home.'],
-    ['Exposed','Base exposed','Either side lost its last tower. That base can now take damage.'],
+    ['Exposed','Last tower lost','Either side lost its last tower. Bases are always vulnerable.'],
     ['Damaged','Base hit','Total hits on your base this round.',damage],
     ['HealthLow','Critical base HP','Your base reached 30% HP or less.']
   ]);
@@ -101,11 +101,11 @@ const EventCatalog=(()=>{
     ['Damaged','Tower hit','Hits and damage to one friendly tower in a round.',damage],
     ['ReloadStarted','Tower reloading','Magazine empty. The tower cannot fire while reloading.'],
     ['Reloaded','Tower ready','Reload complete.'],
-    ['Destroyed','Tower destroyed','This tower left the active roster. Use e.id to rebuild a friendly tower on its original site.'],
-    ['RebuildStarted','Construction started','Your side paid once. workers counts the engineers on site.',{workers:'number'}],
-    ['RebuildPaused','Construction paused','No friendly workers remain active. progress is retained (0–1).',{progress:'number'}],
-    ['RebuildResumed','Construction resumed','Friendly workers returned to a paid site.',{workers:'number',progress:'number'}],
-    ['Rebuilt','Tower rebuilt','A tower on either side has returned with its original ID, full HP and a full magazine.']
+    ['Destroyed','Tower destroyed','Use e.id for a friendly rebuild. x,y mark the destroyed tower.',xy],
+    ['RebuildStarted','Construction started','Your side paid once. workers counts the engineers on site.',{...xy,workers:'number'}],
+    ['RebuildPaused','Construction paused','No friendly workers remain active. progress is retained (0–1).',{...xy,progress:'number'}],
+    ['RebuildResumed','Construction resumed','Friendly workers returned to a paid site.',{...xy,workers:'number',progress:'number'}],
+    ['Rebuilt','Tower rebuilt','A tower on either side has returned with its original ID, full HP and a full magazine. x,y mark its new position.',xy]
   ]);
   define('Enemy','Contacts',4,{...id,...xy,type:'string'},[
     ['Spotted','Enemy sighted','First sighting or first sighting after intel expired.'],

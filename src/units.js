@@ -165,11 +165,6 @@ const Units = (() => {
   function base(ctx,p) {
     ctx.save();
     ctx.translate(p.x,p.y);
-    if(p.protected){
-      ctx.beginPath();ctx.arc(0,0,69,0,Math.PI*2);
-      ctx.strokeStyle=teams[p.i].color+'80';ctx.lineWidth=1.5;
-      ctx.setLineDash([7,6]);ctx.stroke();ctx.setLineDash([]);
-    }
     stamp(ctx,'BASE',p.i);
     health(ctx,p,true);
     ctx.restore();

@@ -12,16 +12,8 @@ const BattleOps=(()=>{
     ENGINEER:Object.freeze({type:'ENGINEER',model:'ENGINEER',get name(){return '工兵';},cost:24,hp:140,armor:0,damage:7,range:76,vision:152,
       pace:48,radius:5,reload:1,velocity:720,traverse:420,muzzle:6,ammo:12,buildTicks:48,rebuildRange:construction.range,rebuildCost:construction.cost,rebuildTime:construction.seconds})
   }));
-  const tower=Object.freeze({type:'FORT',get name(){return '机枪塔';},hp:300,armor:0,damage:6,range:202,vision:235,
+  const tower=Object.freeze({type:'FORT',get name(){return '机枪塔';},hp:390,armor:0,damage:6,range:202,vision:235,
     radius:15,reload:.6,burst:6,burstGap:2,velocity:810,traverse:360,muzzle:19,ammo:36,reloadTicks:90});
-  function nearestTower(s,u){
-    let best=null,d=Infinity;
-    for(const f of s.forts)if(f.i!==u.i&&f.hp>0){
-      const r=(u.x-f.x)**2+(u.y-f.y)**2;
-      if(r<d){d=r;best=f;}
-    }
-    return best;
-  }
   const models=Object.keys(book);
   function opening(large){
     return lanes.flatMap((lane,j)=>[
@@ -127,7 +119,7 @@ const BattleOps=(()=>{
         groups:new Set(),metrics:{coverUses:0,facilities:0,towerLoads:0,deliveries:0,supplyRuns:0,flanks:0,depotLoads:0,gunnerLoads:0,pistolLoads:0,
           steps:0,maxSteps:0,decisions:0,orders:0,supplies:0,production:0,refunds:0,cancelled:0,rebuildCost:0,towersRebuilt:0}});
       const b=s.bases[i],scale=s.rule.limit>limit?5/3:1;
-      b.hp=b.maxHp=Math.round(RTS.baseStats.hp*scale);
+      b.hp=b.maxHp=Math.round(3150*scale);
       b.spec={type:'BASE',name:'基地',hp:b.hp,radius:48,armor:1,vision:300,damage:0,range:0,reload:0};
       construction.init(s,i,tower,scale);
     });
@@ -184,7 +176,7 @@ const BattleOps=(()=>{
     const env={...basic,seed:s.map.seed,tick:s.tick,side:i,unitLimit:s.rule.limit,
       ...factory.snapshot(p,s.tick),events:p.inbox,contacts,objectives,
       terrain:s.terrain,home:unit(s,s.bases[i],i),enemyBase:unit(s,s.bases[1-i],i),
-      myTowerSites:p.sites.map(construction.snapshot),
+      towerRules:construction.rules,myTowerSites:p.sites.map(construction.snapshot),
       myTowers:s.forts.filter(f=>f.i===i).map(f=>unit(s,f,i)),enemyTowers:s.forts.filter(f=>f.i!==i).map(f=>unit(s,f,i)),
       myUnits,enemies,memory:p.memory};
     env.economy=economy(s,p,basic,env.queue);
@@ -201,6 +193,14 @@ const BattleOps=(()=>{
       if(Object.hasOwn(Commander.field.api,name))return intel(name,a,l,c);
       const [x,y,z,w]=a;
       const pos=v=>{if(!v||!Number.isFinite(v.x)||!Number.isFinite(v.y)||Math.abs(v.x)>100000||Math.abs(v.y)>100000)bad(l,'需要带 x,y 的对象');return v;};
+      if(name==='canPlaceTower'){
+        c.charge(50,l);
+        return construction.canPlace(s,i,x,point(y,z));
+      }
+      if(name==='findTowerSite'){
+        c.charge(2500,l);
+        return construction.find(s,i,x,a.length===3?point(y,z):null);
+      }
       if(name==='findCover'){
         const id=v=>v&&typeof v==='object'?v.id:v;
         const from=ids.get(id(x)),threat=ids.get(id(y)),radius=z===undefined?96:z;
@@ -248,13 +248,16 @@ const BattleOps=(()=>{
     const validModel=t=>typeof t==='string'&&book[t];
     // Each channel competes separately. Priority normally lasts one decision.
     // A lease can protect a mission longer, or let a temporary order expire.
-    const winners=new Map();
+    const winners=new Map(),previousTasks=new Map();
     function accept(u,channel,o){
       const ranks=u.ranks??=Object.create(null);
       const prior=ranks[channel],a=o.args[0],stamp=o.source.origin;
       const level=o.rank??(typeof a==='number'?60:p.groups.has(a)?40:20);
       const key=u.id+'-'+channel;
       if(prior&&(prior.until>s.tick&&level<prior.level||stamp<prior.stamp&&level<=prior.level))return false;
+      if(channel==='task'&&o.name==='rebuild'&&o.args.length===4&&!previousTasks.has(u)){
+        previousTasks.set(u,{order:u.order,decision:u.decision,rank:prior});
+      }
       ranks[channel]={level,stamp,until:s.tick+(o.lease||period)};
       if(channel==='task'){
         const source=o.source,info=source.data;
@@ -271,6 +274,11 @@ const BattleOps=(()=>{
     for(const order of commands){
       const {name,args,line}=order,[a,b,c]=args;
       const error=()=>bad(line,'检查 '+name+' 的单位、兵种或参数');
+      if(name==='setTowerLayout'){
+        const ok=order.source.data.kind==='onMatchStarted'&&construction.layout(s,i,a);
+        p.bus.trace(order.source,ok?'setTowerLayout':'setTowerLayout rejected',line);
+        continue;
+      }
       if(name==='phase'){
         if(typeof a!=='string'||a.length>32)error();
         if(tagged)continue;tagged=true;
@@ -336,9 +344,17 @@ const BattleOps=(()=>{
       else error();
       if(name==='rebuild'){
         selected=selected.filter(u=>u.type==='ENGINEER');
-        if(args.length===2&&b!=='AUTO'){
+        if(args.length===4||args.length===2&&b!=='AUTO'){
           if(!Number.isInteger(b))error();
-          if(!p.sites.some(site=>site.id===b&&site.destroyed))continue;
+          const site=p.sites.find(v=>v.id===b&&v.destroyed);
+          if(!site)continue;
+          if(args.length===4){
+            const pos=point(c,args[3]);
+            if((site.x!==pos.x||site.y!==pos.y)&&!construction.canPlace(s,i,b,pos)){
+              p.bus.trace(order.source,'rebuild rejected #'+b,line);
+              continue;
+            }
+          }
         }
       }
       if(name==='setFormation'){
@@ -383,6 +399,24 @@ const BattleOps=(()=>{
       }
     }
     for(const o of winners.values())counts.set(o,(counts.get(o)||0)+1);
+    // Only winning tasks may reserve a site. Recheck spacing against other
+    // orders accepted in this decision and lock one destination per slot.
+    const reserved=new Set();
+    for(const o of commands){
+      if(o.name!=='rebuild'||!counts.has(o)||o.args.length!==4)continue;
+      const [,id,x,y]=o.args,site=p.sites.find(v=>v.id===id);
+      if(site.x===x&&site.y===y||!reserved.has(id)&&construction.canPlace(s,i,id,{x,y})){
+        Object.assign(site,{x,y,planned:true});
+        reserved.add(id);
+      }else{
+        // A rejected placement must not spend funds on the old coordinates.
+        for(const [u,prev] of previousTasks)if(u.order===o){
+          u.order=prev.order;u.decision=prev.decision;u.ranks.task=prev.rank;
+        }
+        counts.delete(o);
+        p.bus.trace(o.source,'rebuild location conflict #'+id,o.line);
+      }
+    }
     for(const [o,count] of counts)p.bus.trace(o.source,o.name+'('+o.args.map(a=>Array.isArray(a)?'名单':a).join(', ')+') × '+count,o.line);
   }
   function assign(s,u){
@@ -404,9 +438,8 @@ const BattleOps=(()=>{
         u.order={name:'holdPosition',args:[u.id],at:point(u.x,u.y),line:u.order.line};
         Object.assign(d,u.order.at);
       }else{
-        const target=name==='attackUnit'&&v.protected?nearestTower(s,u):v;
-        d.x=target.x;d.y=target.y;
-        if(name==='attackUnit'){u.focus=target;u.holdFirePosition=true;}
+        d.x=v.x;d.y=v.y;
+        if(name==='attackUnit'){u.focus=v;u.holdFirePosition=true;}
         else if(dist(u,v)<35)Object.assign(d,point(u.x,u.y));
       }
     }else return false;
@@ -420,6 +453,6 @@ const BattleOps=(()=>{
     const gap=f.shape==='SPREAD'?31:15;
     u.dest.x=bounded(u.dest.x-side*row*gap,65,1375);u.dest.y=bounded(u.dest.y+col*gap,82,728);
   }
-  return {tower,nearestTower,allocateId,price,compile,rules,init,observe,plan,orders,factory,construction,production:factory.advance,assign,formation,period,models,book,opening,roster,limit,budget};
+  return {tower,allocateId,price,compile,rules,init,observe,plan,orders,factory,construction,production:factory.advance,assign,formation,period,models,book,opening,roster,limit,budget};
 })();
 if(typeof module!=='undefined')module.exports=BattleOps;

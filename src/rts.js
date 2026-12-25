@@ -77,14 +77,17 @@ const RTS = (() => {
   }
   // Reserve disjoint bands per lane. Skip slots inside cover and behind the base.
   const distToFort=(f,i,x,y)=>Math.hypot(f.x-(i?1440-x:x),f.y-y);
-  function stage(s,i,plan) {
+  function stage(s,i,plan,existing) {
     const p=s.players[i], cursors={TOP:0,MID:0,BOTTOM:0};
     // Dense cover and the home base share the middle deployment band. Fold
     // large central columns into tighter ranks without changing the front x.
     const compactMid=s.v2&&plan.groups.reduce((n,g)=>n+(g.lane==='MID'?g.count:0),0)>120;
-    p.funds=s.rule.budget-plan.cost;
-    p.stats.initial=p.stats.peak=plan.total;
-    p.stats.initialCost=p.stats.spent=plan.cost;
+    let index=0;
+    if(!existing){
+      p.funds=s.rule.budget-plan.cost;
+      p.stats.initial=p.stats.peak=plan.total;
+      p.stats.initialCost=p.stats.spent=plan.cost;
+    }
     for(const {type,lane,count,line} of plan.groups) {
       const cy=s.posts[lanes.indexOf(lane)].y;
       const compact=compactMid&&lane==='MID';
@@ -104,7 +107,11 @@ const RTS = (() => {
           }
           if(x<65) throw new Error('部署区不足');
         } while ((s.v2&&s.forts.some(f=>distToFort(f,i,x,y)<32))||Math.hypot(x-165,y-405)<69 || distance({x,y},Geo.resolve(s.map,{x,y}))>.01);
-        spawn(s,i,type,lane,x,y,line);
+        if(existing){
+          const u=existing[index++];
+          u.x=i?1440-x:x;u.y=y;
+          if(u.order.name==='holdPosition')u.order.at=xy(u);
+        }else spawn(s,i,type,lane,x,y,line);
       }
     }
   }
@@ -183,7 +190,14 @@ const RTS = (() => {
     plans.forEach((orders,i) => {
       const p = s.players[i];
       if(s.v2){
-        try {BattleOps.orders(s,i,orders);}catch(err){err.side=i;throw err;}
+        try {
+          BattleOps.orders(s,i,orders);
+          if(!s.tick&&p.layoutSet){
+            const troops=s.units.filter(u=>u.i===i);
+            if(troops.some(u=>p.sites.some(t=>distance(u,t)<32)))
+              stage(s,i,roster(s.programs[i],s.rule),troops);
+          }
+        }catch(err){err.side=i;throw err;}
       }else {
       if (s.tick>=p.nextDeploy && envs[i].units<limit) {
         const build = orders.find(o => o.name==='deploy' && stats[o.args[0]].cost<=p.funds);
@@ -327,11 +341,6 @@ const RTS = (() => {
           dest.x=enemy.x-side*190;
           dest.y=lane.y+files[slot%files.length]*.75;
         } else {
-          if(s.v2&&enemy.protected){
-            const tower=BattleOps.nearestTower(s,u);
-            dest.x=tower.x;dest.y=tower.y;
-            return;
-          }
           dest.x=enemy.x-side*62;
           dest.y=enemy.y+files[slot%files.length]*.7;
         }
@@ -454,7 +463,7 @@ const RTS = (() => {
     const {type,i,volley}=u, spec=specOf(u);
     // A burst stays on its original target, even if a closer unit moves in.
     const target=volley ? volley.target : u.lock;
-    if(s.v2&&(target?.protected||volley&&!s.intel[i].has(target.id))){u.volley=null;return;}
+    if(s.v2&&volley&&!s.intel[i].has(target.id)){u.volley=null;return;}
     const diff = (target ? angle(u,target) : u.angle)-u.aim;
     // Turning exactly back on a retreat has two equally short solutions.
     // Pick the same side in local coordinates even across the +/- pi seam.
@@ -500,7 +509,6 @@ const RTS = (() => {
       let factor=event.type==='INFANTRY' && target.type==='MGV' ? .5 : 1;
       if(s.v2){
         if(target.type==='BASE'){
-          if(target.protected)return;
           const held=s.posts.filter(p=>p.owner===event.i).length;
           factor*=Math.min(1,.58+.2*held);
         }
@@ -566,8 +574,8 @@ const RTS = (() => {
       s.units=s.units.filter(u=>u.hp>0);
       if(s.v2){
         s.forts=s.forts.filter(u=>u.hp>0);
-        for(const base of s.bases)if(base.protected&&!s.forts.some(f=>f.i===base.i)){
-          base.protected=false;
+        for(const base of s.bases)if(!s.forts.some(f=>f.i===base.i)&&
+          s.events.some(e=>e.kind==='boom'&&e.type==='FORT'&&e.i===base.i)){
           s.events.push({kind:'exposed',type:'BASE',i:base.i,id:base.id,point:xy(base)});
         }
       }
@@ -670,7 +678,7 @@ const RTS = (() => {
     const groups=s.v2&&s.players.some(p=>p.groups.size)?s.units.map(u=>u.group):null;
     const orders=s.v2?s.units.map(u=>u.decision):null;
     const data=unitSnapshot(s.units,s,goals),profile=s.profile;
-    const sites=s.v2&&s.forts.length<8?s.players.flatMap(p=>p.sites.filter(site=>site.destroyed).map(BattleOps.construction.snapshot)):[];
+    const sites=s.v2&&s.forts.length<BattleOps.construction.rules.maxTowers*s.players.length?s.players.flatMap(p=>p.sites.filter(site=>site.destroyed).map(BattleOps.construction.snapshot)):[];
     const forts=s.forts?.map(f=>({...snapshot(f),spec:f.spec,ammo:f.ammo,reloadLeft:Math.max(0,f.reloadAt-s.tick),spotted:true}));
     return {
       tick:s.tick,events:s.events,sites,get units(){return unpack(data,profile,goals,cargo,groups,orders);},bases:s.bases.map(b=>({...snapshot(b),spec:b.spec,protected:b.protected})),forts,

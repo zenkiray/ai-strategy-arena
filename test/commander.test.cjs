@@ -46,7 +46,7 @@ test('standard setup has 108 gunners, 12 couriers per side, fixed weapons, indep
   for(const i of [0,1]){
     const a=RTS.sense(s,i);
     assert.deepEqual([a.gunners,a.carriers,a.capacity,a.funds,a.cargo],[108,12,0,120,1728]);
-    assert.equal(s.bases[i].hp,2400);
+    assert.equal(s.bases[i].hp,3150);
   }
   assert.deepEqual(Object.keys(BattleOps.book),['GUNNER','SUPPLY','ENGINEER']);
   assert(Object.isFrozen(BattleOps.book.GUNNER));
@@ -220,14 +220,14 @@ test('mixed roster by ID, group release, disbanding, replenishment and invalid t
     assert.throws(()=>run(battle(one+invalid),1),e=>e.line===1&&e.side===0);
   }
 });
-test('four symmetric towers protect the base, and an empty magazine takes 90 ticks with no supplier',()=>{
+test('four symmetric towers defend a vulnerable base, and an empty magazine takes 90 ticks with no supplier',()=>{
   const s=battle(idle+'setFireMode(ALL,HOLD);memory.t=enemyTowers.length;memory.b=enemyBase.protected;');
   assert.equal(s.forts.length,8);
   const f=s.forts.find(u=>u.i===1);
-  assert.equal(f.ammo,36);assert.equal(s.bases[1].protected,true);
+  assert.equal(f.ammo,36);assert.equal(s.bases[1].protected,false);
   Object.assign(s.units[0],{x:f.x-70,y:f.y-70});
   f.ammo=1;f.aim=5*Math.PI/4;RTS.step(s);
-  assert.equal(s.players[0].memory.t,4);assert.equal(s.players[0].memory.b,true);
+  assert.equal(s.players[0].memory.t,4);assert.equal(s.players[0].memory.b,false);
   assert.equal(f.ammo,0);assert.equal(f.reloadAt,s.tick+90);
   const saved=RTS.frame(s);const start=s.tick;
   for(let j=1;j<90;j++){
@@ -239,17 +239,61 @@ test('four symmetric towers protect the base, and an empty magazine takes 90 tic
   assert.equal(saved.forts.find(t=>t.id===f.id).reloadLeft,90);
   assert.equal(s.players[1].metrics.towerLoads,1);assert.equal(s.players[1].metrics.supplies,0);
 });
-test('even explicit fire redirects to turrets, last tower destruction unlocks the base on the next tick',()=>{
-  const s=battle(one+'attackUnit(myUnits[0].id,enemyBase.id);'),a=s.units[0],base=s.bases[1];
-  const last=s.forts.filter(v=>v.i===1)[0];s.forts=s.forts.filter(v=>!v.i||v===last);
-  Object.assign(a,{x:last.x-45,y:last.y});last.hp=1;last.ammo=0;last.reloadAt=400;
-  const inject=t=>s.shells.push({type:'GUNNER',spec:a.spec,i:0,at:s.tick+1,target:t,end:{x:t.x,y:t.y}});
-  inject(base);run(s,1);assert.equal(a.focus,last);assert.equal(base.hp,base.maxHp);
-  inject(last);inject(base);run(s,1);
-  assert.equal(base.protected,false);assert.equal(base.hp,base.maxHp);
-  assert(s.events.some(e=>e.kind==='exposed'&&e.i===1));
-  inject(base);run(s,1);assert(base.hp<base.maxHp);
-  run(s,5);assert.equal(a.focus,base);
+test('both assault and focus fire can win with four live enemy towers',()=>{
+  for(const order of ['attack(GUNNER,BASE)','attackUnit(myUnits[0].id,enemyBase.id)']){
+    const s=battle(one+'function onMatchStarted(){'+order+'}'),a=s.units[0],base=s.bases[1];
+    Object.assign(a,{x:base.x-140,y:base.y});
+    base.hp=4;
+    run(s,30);
+    assert.equal(base.hp,0);assert.equal(s.winner,0);
+    assert.equal(s.forts.length,8);
+    assert(s.forts.some(f=>f.i===1&&f.ammo<36));
+  }
+});
+test('an assault moves through the tower firing zone before the base is in range',()=>{
+  const s=battle(one+'attack(GUNNER,BASE);setCover(GUNNER,OFF);'),a=s.units[0];
+  Object.assign(a,{x:1080,y:405});
+  run(s,6);
+  assert.equal(a.preferred.type,'FORT');assert(a.x>1080);
+});
+test('opening layouts are mirrored, atomic, immutable after opening and capped at four',()=>{
+  for(const size of [120,200]){
+    const s=run(battle(Tactics.engineering,Tactics.engineering,732,size),2);
+    assert.equal(s.forts.length,8);
+    for(const [j,t] of s.forts.slice(0,4).entries()){
+      const v=s.forts[4+j];
+      assert.equal(t.x+v.x,1440);assert.equal(t.y,v.y);
+      assert.equal(t.hp,size===120?390:650);
+      assert.equal(s.bases[0].hp,size===120?3150:5250);
+    }
+    assert.equal(s.forts[0].x,273);
+  }
+  for(const first of ['{x:165,y:405}','{x:366,y:405}','{x:80,y:300}','{x:239,y:475}','{x:260,y:300},{x:320,y:300}']){
+    const s=run(battle(one+`function onMatchStarted(){
+      setTowerLayout([${first},{x:235,y:483},{x:100,y:300},{x:100,y:500}]);
+      after("late",0.2);
+    }
+    function onTimerFired(){
+      setTowerLayout([{x:260,y:300},{x:235,y:483},{x:100,y:300},{x:100,y:500}]);
+      memory.allowed=canPlaceTower(myTowerSites[0].id,260,300);
+    }`),7);
+    assert.equal(s.players[0].memory.allowed,false);
+    assert.deepEqual(s.forts.slice(0,4).map(t=>t.x),[235,235,95,95]);
+  }
+});
+test('a new tower layout keeps a 200-unit opening out of tower footprints without extra charges',()=>{
+  const code=`muster(GUNNER,MID,200);
+    function onMatchStarted(){
+      setTowerLayout([{x:300,y:360},{x:300,y:450},{x:100,y:300},{x:100,y:500}]);
+      holdPosition(ALL);
+    }`;
+  const s=run(battle(code,idle,729,200),1);
+  assert.equal(s.forts[0].x,300);
+  for(const u of s.units.filter(v=>!v.i)){
+    assert(s.forts.every(f=>Math.hypot(f.x-u.x,f.y-u.y)>=32));
+    assert.equal(u.x,u.order.at.x);assert.equal(u.y,u.order.at.y);
+  }
+  assert.equal(s.players[0].funds,300);
 });
 test('group example is legal and every soldier belongs to at most one group',()=>{
   const s=run(battle(Tactics.groups,Tactics.groups),15);
@@ -335,7 +379,7 @@ test('destroyed site ID, group rebuild order, pause, resume and completion event
   assert.equal(p.memory.resume,p.memory.paused);
   assert.equal(p.memory.id,tower.id);assert.equal(p.memory.cost,150);
   assert.equal(p.metrics.towersRebuilt,1);
-  assert.equal(s.players[1].stats.enemyRebuiltHP,300);
+  assert.equal(s.players[1].stats.enemyRebuiltHP,390);
   const r=BattleReport.build({state:s,seed:729,frames:[opening,RTS.frame(s)]});
   const {economy,stats}=r.teams[0];
   assert.equal(economy.rebuilding,150);assert.equal(economy.reinforcements,24);
@@ -356,4 +400,144 @@ test('repeatable full replacements do not re-shield an exposed base',()=>{
     assert.equal(p.sites[0].count,n);old=rebuilt;
   }
   demolish(s,base);assert.equal(s.winner,1);
+});
+
+const cover={mirror:-1,points:[{x:300,y:300},{x:320,y:300},{x:320,y:380},{x:300,y:380}]};
+const coveredMap={seed:729,walls:[cover],clearance:12};
+test('walls block placement at center, edge and corner, including automatic relocation',()=>{
+  const program=one+`function onMatchStarted(){
+    const id=myTowerSites[0].id;
+    memory.valid=[canPlaceTower(id,310,327),canPlaceTower(id,280,327),canPlaceTower(id,277,327)];
+    const p=findTowerSite(id,310,327);
+    memory.fallback=canPlaceTower(id,p.x,p.y);
+    setTowerLayout([{x:280,y:327},{x:235,y:483},{x:100,y:300},{x:100,y:500}]);
+  }`;
+  const s=RTS.create(coveredMap,[program,fixture(idle)].map(BattleOps.compile));
+  run(s,1);
+  assert.deepEqual(s.players[0].memory.valid,[false,false,true]);
+  assert.equal(s.players[0].memory.fallback,true);assert.equal(s.forts[0].x,235);
+  assert.equal(Geo.fitsCircle(coveredMap,{x:285,y:285},23),false);
+  assert.equal(Geo.fitsCircle(coveredMap,{x:283,y:283},23),true);
+  const tower=s.forts[0];
+  demolish(s,tower);
+  assert.equal(BattleOps.construction.canPlace(s,0,tower.id,{x:280,y:327}),false);
+  const point=BattleOps.construction.find(s,0,tower.id,{x:310,y:327});
+  assert(Geo.fitsCircle(s.map,point,23));
+});
+test('cover blocks real tower and gunner fire in both directions and stops an active burst',()=>{
+  const plans=[fixture(idle+'setFireMode(ALL,HOLD);'),one+'function onMatchStarted(){attackUnit(myUnits[0].id,enemyTowers[0].id)}'].map(BattleOps.compile);
+  const s=RTS.create(coveredMap,plans),tower=s.forts[0],gun=s.units[1];
+  Object.assign(gun,{x:365,y:327});
+  run(s,18);
+  assert.equal(tower.ammo,36);assert.equal(gun.ammo,48);
+  assert.equal(tower.hp,390);assert.equal(gun.hp,160);
+  Object.assign(gun,{x:282,y:327});
+  run(s,9);
+  assert(tower.volley);
+  assert(tower.ammo<36&&gun.ammo<48);
+  const ammo=tower.ammo;
+  Object.assign(gun,{x:365,y:327});
+  run(s,8);
+  assert.equal(tower.ammo,ammo);
+});
+test('AUTO relocates once, explicit paid sites cannot move, and no fifth tower is created',()=>{
+  for(const auto of [true,false]){
+    const {s,p,tower,place}=builders(3,auto?'rebuild(ENGINEER,AUTO);':'',`
+      function onTowerDestroyed(e){
+        memory.lost=[e.x,e.y];
+        if(!${auto}){
+          const p=findTowerSite(e.id,265,327);
+          rebuild(ENGINEER,e.id,p.x,p.y);
+        }
+      }
+      function onTowerRebuildStarted(e){
+        memory.start=[e.x,e.y];
+        memory.allowed=canPlaceTower(e.id,245,327);
+        rebuild(ENGINEER,e.id,245,327);
+      }
+      function onTowerRebuilt(e){memory.finish=[e.x,e.y]}`);
+    place(tower);demolish(s,tower);run(s,390);
+    const replacement=s.forts.find(t=>t.id===tower.id);
+    assert.deepEqual(p.memory.lost,[235,327]);
+    assert.deepEqual(p.memory.start,[auto?271:265,327]);
+    assert.equal(p.memory.allowed,false);
+    assert.deepEqual(p.memory.finish,p.memory.start);
+    assert.equal(replacement.x,p.memory.finish[0]);
+    assert.equal(s.forts.length,8);assert.equal(p.metrics.rebuildCost,150);
+  }
+});
+test('last tower notifications reach both sides and rearm after a rebuild',()=>{
+  const code=`muster(ENGINEER,MID,3);
+    function onMatchStarted(){holdPosition(ALL)}
+    function onBaseExposed(e){memory.side=e.ally;memory.n=(memory.n??0)+1}
+    function onTowerDestroyed(e){if(e.ally&&e.id===10001)rebuild(ENGINEER,e.id)}`;
+  const s=battle(code,code);
+  for(const u of s.units.filter(u=>!u.i))Object.assign(u,{x:255,y:327});
+  for(let j=1;j<=2;j++){
+    demolish(s,...s.forts.filter(t=>!t.i));run(s,370);
+    assert.deepEqual(s.players.map(p=>p.memory.n),[j,j]);
+    assert.deepEqual(s.players.map(p=>p.memory.side),[true,false]);
+    assert.equal(s.bases[0].protected,false);
+  }
+});
+
+test('conflicting rebuild locations cannot charge for an unintended second project',()=>{
+  const {s,p,crew,tower}=builders(2,'holdPosition(ENGINEER);after("build",0.4);',`
+    function onTimerFired(){
+      rebuild(myUnits[0].id,myTowerSites[0].id,260,405);
+      rebuild(myUnits[1].id,myTowerSites[1].id,260,405);
+    }`);
+  Object.assign(crew[0],{x:265,y:400});
+  Object.assign(crew[1],{x:250,y:483});
+  demolish(s,tower,s.forts[1]);run(s,50);
+  assert.equal(p.sites[0].x,260);assert(p.sites[0].work>0);
+  assert.equal(p.sites[1].x,235);assert.equal(p.sites[1].work,0);
+  assert.equal(crew[1].order.name,'holdPosition');
+  assert.equal(p.metrics.rebuildCost,150);
+});
+test('automatic relocation and legal openings clear walls on mirrored procedural maps',()=>{
+  const construction=BattleOps.construction;
+  for(let seed=0;seed<120;seed++){
+    const s={players:[{},{}],bases:[{x:165,y:405},{x:1275,y:405}],tick:0,map:Geo.battlefield(seed),forts:[]};
+    for(const i of [0,1])construction.init(s,i,BattleOps.tower,1);
+    for(let k=0;k<4;k++){
+      const points=s.players.map((p,i)=>{
+        const site=p.sites[k];
+        assert(construction.canPlace(s,i,site.id,site));
+        const candidate=construction.find(s,i,site.id,{x:i?1100:340,y:405});
+        assert(construction.canPlace(s,i,site.id,candidate));
+        assert(Geo.fitsCircle(s.map,candidate,23));
+        return candidate;
+      });
+      assert.equal(points[0].x+points[1].x,1440);
+      assert.equal(points[0].y,points[1].y);
+    }
+  }
+});
+
+test('default sites also avoid cover, and a blocked rebuild order never starts work',()=>{
+  const map={...coveredMap,walls:[{...cover,points:cover.points.map(({x,y})=>({x:x-75,y}))}]};
+  const plans=[`muster(ENGINEER,MID,1);
+    function onMatchStarted(){holdPosition(ENGINEER)}
+    function onTowerDestroyed(e){if(e.ally)rebuild(ENGINEER,e.id,235,327)}`,fixture(idle)].map(BattleOps.compile);
+  const s=RTS.create(map,plans),tower=s.forts[0];
+  assert(s.forts.every(f=>Geo.fitsCircle(map,f,23)));
+  Object.assign(s.units[0],{x:tower.x,y:tower.y+10});
+  demolish(s,tower);run(s,60);
+  assert.equal(s.players[0].metrics.rebuildCost,0);
+  assert.equal(s.units[0].order.name,'holdPosition');
+});
+test('a gunner rounding a wall during bullet flight escapes the tower hit',()=>{
+  const hold=BattleOps.compile(fixture(idle+'setFireMode(ALL,HOLD);'));
+  const s=RTS.create(coveredMap,[hold,hold]),tower=s.forts[0],u=s.units[1];
+  Object.assign(u,{x:365,y:270});
+  tower.aim=Math.atan2(u.y-tower.y,u.x-tower.x);
+  run(s,1);
+  const shot=s.shells.find(e=>e.type==='FORT'&&e.target===u);
+  assert(shot&&shot.at>s.tick);
+  assert(Geo.clear(s.map,shot.from,u));
+  u.y+=12;
+  assert(!Geo.clear(s.map,shot.from,u));
+  run(s,shot.at-s.tick);
+  assert.equal(u.hp,u.maxHp);
 });

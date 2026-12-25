@@ -2,6 +2,18 @@
 
 [AI 弈场 · AI Strategy Arena](README.md)
 
+## v3.1.0 · 2026-12-25
+
+**中文**
+
+- 基地从开局即可受击，摧毁敌方基地即获胜。标准局基地和机枪塔耐久分别提高到 3150 和 390，大规模局提高到 5250 和 650。
+- 每方最多四座机枪塔。策略可在开局布塔，工兵可在塔被毁后自动换址或按坐标重建。塔身和旋转枪管须避开掩体，射线仍受掩体阻挡。悬停基地可查看布塔范围，战报显示重建坐标。
+
+**English**
+
+- Bases are vulnerable from the start. Destroy the enemy base to win. Base and tower HP rise to 3,150 and 390 in standard matches and 5,250 and 650 in large matches.
+- Place up to four towers per side at the opening. Engineers can relocate a lost tower automatically or rebuild at specified coordinates. Tower footprints and rotating barrels must clear cover, which still blocks fire. Hover over a base to see placement limits. Reports show rebuild coordinates.
+
 ## v3.0.0 · 2026-12-25
 
 **中文**

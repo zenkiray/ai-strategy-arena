@@ -5,32 +5,89 @@ const TowerConstruction=(()=>{
   const cost=150,seconds=30,range=64,workRequired=seconds*hz;
   const distance=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
 
+  const defaults=[[70,-78],[70,78],[-70,-78],[-70,78]];
+  // Clearance includes the rotating 22 by 8 barrel, independent of the hitbox.
+  const rules=Object.freeze({maxTowers:defaults.length,minDistance:80,maxDistance:200,minSpacing:60,radius:23});
+
+  function valid(s,i,point,others){
+    if(!Number.isFinite(point?.x)||!Number.isFinite(point.y))return false;
+    const d=distance(s.bases[i],point);
+    return d>=rules.minDistance**2&&d<=rules.maxDistance**2&&
+      others.every(v=>distance(point,v)>=rules.minSpacing**2)&&Geo.fitsCircle(s.map,point,rules.radius);
+  }
+  // Validate the entire opening before moving any tower. Swapping slots is legal.
+  function layout(s,i,points){
+    const p=s.players[i];
+    if(s.tick||p.layoutSet||points.length!==rules.maxTowers||
+      !points.every((v,j)=>valid(s,i,v,points.slice(0,j))))return false;
+    p.sites.forEach((site,j)=>{
+      Object.assign(site,points[j]);
+      Object.assign(s.identities.get(site.id),points[j]);
+    });
+    p.layoutSet=true;
+    return true;
+  }
+  function movable(s,i,id){
+    const p=s.players[i],site=p.sites.find(v=>v.id===id);
+    return site&&(site.destroyed?!site.work:!s.tick&&!p.layoutSet)?site:null;
+  }
+  function canPlace(s,i,id,point){
+    const site=movable(s,i,id);
+    return !!site&&valid(s,i,point,s.players[i].sites.filter(v=>v!==site));
+  }
+  function find(s,i,id,preferred){
+    const site=movable(s,i,id);
+    if(!site)return null;
+    const others=s.players[i].sites.filter(v=>v!==site),base=s.bases[i],forward=i?-1:1;
+    const goal=preferred||{x:site.x+forward*36,y:site.y};
+    if(!Number.isFinite(goal.x)||!Number.isFinite(goal.y))return null;
+    if(valid(s,i,goal,others))return goal;
+    // Mirror candidate order as well as coordinates to break ties fairly.
+    let best=null,score=Infinity;
+    for(const radius of [96,144,192])for(let j=0;j<24;j++){
+      const angle=j*Math.PI/12;
+      const point={x:base.x+forward*Math.round(radius*Math.cos(angle)),y:base.y+Math.round(radius*Math.sin(angle))};
+      const d=distance(point,goal);
+      if(d>=score||!preferred&&distance(point,site)<32**2||!valid(s,i,point,others))continue;
+      best=point;score=d;
+    }
+    return best;
+  }
   function commission(s,site,spec){
     const {id,i,x,y,slot,maxHp}=site,angle=i?Math.PI:0;
     s.forts.push({id,i,x,y,slot,type:'FORT',spec,hp:maxHp,maxHp,ready:0,ammo:spec.ammo,reloadAt:0,angle,aim:angle});
-    site.destroyed=false;
+    site.destroyed=site.planned=false;
     site.work=site.workers=0;
   }
   function init(s,i,spec,scale){
     const base=s.bases[i];
-    base.protected=true;
+    base.protected=false;
     const sites=s.players[i].sites=[];
-    for(const [slot,[dx,dy]] of [[70,-78],[70,78],[-70,-78],[-70,78]].entries()){
+    for(const [slot,[dx,dy]] of defaults.entries()){
       const site={id:10001+2*slot+i,i,slot,x:base.x+(i?-dx:dx),y:base.y+dy,
         maxHp:Math.round(spec.hp*scale),count:0};
       sites.push(site);
+    }
+    // Generated maps leave the default sites open. Also check custom terrain.
+    for(const site of sites){
+      if(!canPlace(s,i,site.id,site)){
+        const alternate=find(s,i,site.id,site);
+        if(!alternate)throw Error('No valid position for tower #'+site.id);
+        Object.assign(site,alternate);
+      }
       commission(s,site,spec);
     }
   }
   function destroy(s,fort){
     const site=s.players[fort.i].sites[fort.slot];
     site.destroyed=true;
+    site.planned=false;
     // Do not carry lock, ammo, or partially fired volleys into a new generation.
     s.players[1-fort.i].metrics.facilities++;
   }
   function snapshot(site){
     const {id,i,x,y,destroyed,work,workers,count,maxHp}=site;
-    return {id,i,x,y,destroyed,maxHp,count,workers,paid:work>0,cost,range,seconds,
+    return {id,i,x,y,destroyed,maxHp,count,workers,planned:site.planned,paid:work>0,cost,range,seconds,
       progress:work/workRequired,remaining:destroyed?(workRequired-work)/hz:0};
   }
   function target(s,u){
@@ -40,6 +97,13 @@ const TowerConstruction=(()=>{
       if(!site.destroyed||id!=='AUTO'&&id!==site.id)continue;
       if(!best||(!best.work&&site.work)||!!best.work===!!site.work&&distance(u,site)<distance(u,best))best=site;
     }
+    if(best&&!best.planned){
+      if(id==='AUTO'){
+        const next=find(s,u.i,best.id);
+        if(next)Object.assign(best,next);
+      }
+      best.planned=true;
+    }
     return best;
   }
   function inReach(s,u,site){
@@ -47,13 +111,13 @@ const TowerConstruction=(()=>{
   }
   function notice(s,site,action){
     const {id,i,x,y,work,workers}=site;
-    s.players[i].inbox.push({kind:'construction',action,tick:s.tick,id,workers,progress:work/workRequired});
-    if(action==='Rebuilt')s.players[1-i].inbox.push({kind:'construction',action,tick:s.tick,id,enemy:true});
+    s.players[i].inbox.push({kind:'construction',action,tick:s.tick,id,x,y,workers,progress:work/workRequired});
+    if(action==='Rebuilt')s.players[1-i].inbox.push({kind:'construction',action,tick:s.tick,id,x,y,enemy:true});
     s.events.push({kind:action,i,id,type:'FORT',point:{x,y}});
   }
   // Settle after combat, counting only surviving engineers in position this tick.
   function advance(s,spec){
-    if(s.forts.length===8||s.bases.some(b=>!b.hp))return;
+    if(s.forts.length===rules.maxTowers*s.players.length||s.bases.some(b=>!b.hp))return;
     for(const p of s.players)for(const site of p.sites)site.present=0;
     for(const u of s.units){
       if(u.type!=='ENGINEER')continue;
@@ -81,7 +145,6 @@ const TowerConstruction=(()=>{
       site.count++;p.metrics.towersRebuilt++;
       s.players[1-site.i].stats.enemyRebuiltHP+=site.maxHp;
       notice(s,site,'Rebuilt');
-      // Exposure is permanent once the original defense line has fallen.
       commission(s,site,spec);
       for(const u of s.units)if(u.i===site.i&&u.type==='ENGINEER'){
         if(u.ai.site===site)u.ai.site=null;
@@ -90,6 +153,6 @@ const TowerConstruction=(()=>{
       }
     }
   }
-  return {cost,seconds,range,init,destroy,snapshot,target,inReach,advance};
+  return {rules,layout,canPlace,find,cost,seconds,range,init,destroy,snapshot,target,inReach,advance};
 })();
 if(typeof module!=='undefined')module.exports=TowerConstruction;

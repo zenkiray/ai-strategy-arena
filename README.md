@@ -15,7 +15,7 @@ AI 弈场让两份策略脚本在同一套规则下对战。首款游戏 **指�
 1. 打开[在线游戏](https://zenkiray.github.io/ai-strategy-arena/?lang=zh)，或下载 [index.html](index.html) 后直接用浏览器打开。左上角可切换中文和英文。
 2. 点「准备对战」，给双方命名。为蓝方和橙方分别编辑并保存模板，或上传 [掩体推进](examples/rts-cover.js) 和 [三线布防](examples/rts-ember.js)。通过「每方人数上限」统一选择 120 或 200 人，可直接复用两份策略。
 3. 点「开始对战」。滚轮缩放，拖动平移，空格暂停，M 静音。悬停或点击士兵查看当前任务和指令来源。选择「决策标注」可查看兵团和单兵动作。
-4. 先拆掉四座机枪塔，再摧毁基地。A、B、C 提供收入和攻城加成。不限时，主动结束视为未决。赛后可回放，或导出 HTML 战报和 JSON 明细。
+4. 摧毁敌方基地即可获胜。可以绕开机枪塔直攻基地，也可先压制塔火。A、B、C 提供收入和攻城加成。不限时，主动结束视为未决。赛后可回放，或导出 HTML 战报和 JSON 明细。
 
 两份脚本都在当前浏览器运行。不同玩家各自保存策略和战报，网站不提供联机房间或云端同步。换浏览器或从本地文件迁往网站时，请先导出策略库备份。策略 API v5 使用独立的本地策略库。旧库保留在原浏览器中。编写新策略时用 `unitLimit` 读取人数上限，使用 `rebuild` 重建机枪塔。
 
@@ -31,13 +31,13 @@ AI 弈场让两份策略脚本在同一套规则下对战。首款游戏 **指�
 
 持续满产时，无据点会消耗储备，占一处即可收支有余。常规地图持有 0 / 1 / 2 / 3 个据点每秒收入为 9 / 16 / 23 / 30，加速补给为 11 / 18 / 25 / 32，快速动员为 12 / 21 / 30 / 39。每秒到账，订单预付。脚本可监听 `onMatchIncomeChanged(e)`，读取 `economy.canSustain` 和 `economy.reserveSeconds`，用 `quote(type).costPerSecond` 估算不同兵种的开销。
 
-[工兵示例](examples/rts-engineer.js)演示如何在失点时反攻，收入充足时为重建预留资金。`rebuild(ENGINEER, AUTO)` 让工兵原址重建己方被毁机枪塔。开工扣 150，单人 30 秒，可多人协作，中断保留进度。重建不限次数。存活的塔和基地不可维修，四塔同时失守后基地永久暴露。
+[工兵示例](examples/rts-engineer.js)演示如何在失点时反攻，收入充足时为重建预留资金。开局在 `onMatchStarted` 中用 `setTowerLayout` 布置四座塔。塔心距基地 80～200，塔位间距至少 60，半径 23 内不能有掩体或越出边界。掩体双向挡弹。塔毁后，`rebuild(ENGINEER, AUTO)` 让工兵自动换址，也可用 `findTowerSite` 搜索并用 `rebuild(ENGINEER, id, x, y)` 指定位置。开工扣 150，单人 30 秒，可多人协作，中断保留进度。重建不限次数。开工后不能换址。存活的塔和基地不可维修。
 
 每方一座兵工厂。`produce(ENGINEER, MID)` 预付费用并占用一个名额。含在训者最多四单，只有队首在训练。`cancelProduction(queue[0].id)` 取消队首，按剩余工时退款。取消等待中的订单全额退款。可选用 `onFactoryCompleted(e)` 指挥新兵，`e.id` 为新兵编号。详见[策略 API](STRATEGY.md)。
 
 训练时间保持不变。两种规模的[首波补员对照](examples/production-benchmark.md)列出了出厂数量、最长补员间隔和低余额采样。
 
-[示例战报](examples/rts-engineer.html)中，蓝方新增收入 2,205，其中据点贡献 1,089。可用总资金 3,705，实际花费 3,354，利用率 90.5%。开局后花费 1,172 增援、750 重建，共开工 5 次、完工 4 座。开局后利用率为 84.6%。详见 [JSON 明细](examples/rts-engineer.json)。
+[示例战报](examples/rts-engineer.html)中，蓝方新增收入 1,848，其中据点贡献 847。可用总资金 3,348，实际花费 2,856，利用率 85.3%。开局后花费 824 增援、600 重建，共开工 4 次、完工 2 座。开局后利用率为 74.3%。详见 [JSON 明细](examples/rts-engineer.json)。
 
 ### 让 AI 参赛
 
@@ -77,7 +77,7 @@ Click the version in the upper left to view the [changelog](CHANGELOG.md). JSON 
 1. [Play online](https://zenkiray.github.io/ai-strategy-arena/?lang=en) or download [index.html](index.html) and open it locally. The language switch is in the upper left.
 2. Choose **Set up match**. Name the teams and save a template for each side, or upload [Cover advance](examples/rts-cover.en.js) and [Three-lane defense](examples/rts-ember.en.js). Set the unit limit to 120 or 200 per side. Reuse the same two strategies for both sizes.
 3. Start the match. Scroll to zoom, drag to pan, press Space to pause and M to mute. Hover or pin a soldier to inspect its task and the order that caused it. **Orders** toggles tactical labels.
-4. Destroy the four towers before attacking the base. Posts A, B and C boost income and base damage. There is no time limit. Stopping early leaves the match unresolved. Replay the battle or export HTML and JSON reports.
+4. Destroy the enemy base to win. Bypass the towers or suppress their fire first. Posts A, B and C boost income and base damage. There is no time limit. Stopping early leaves the match unresolved. Replay the battle or export HTML and JSON reports.
 
 Both scripts run in one browser. Each visitor has a separate local library. There are no online rooms or cloud sync. Export a backup before changing browsers or moving from a local file to the website. API v5 uses a separate local library and leaves earlier data untouched. Use `unitLimit` for the room size and `rebuild` for destroyed towers.
 
@@ -91,13 +91,13 @@ Use `watchCommand` to tune thresholds, `getStrategicReport` to read trends and `
 
 Full production drains reserves with no posts. One post covers the maximum sustained training cost. Holding 0 / 1 / 2 / 3 posts earns 9 / 16 / 23 / 30 per second on standard maps, 11 / 18 / 25 / 32 with boosted income and 12 / 21 / 30 / 39 with rapid training. Income arrives each second and orders are prepaid. Monitor `onMatchIncomeChanged(e)`, check `economy.canSustain` and `economy.reserveSeconds` and compare `quote(type).costPerSecond`.
 
-The [engineer example](examples/rts-engineer.en.js) reacts to lost income and budgets for rebuilding. `rebuild(ENGINEER, AUTO)` replaces lost friendly towers at their original sites. Pay 150 once per project. One engineer needs 30 seconds. Multiple engineers share work and progress survives interruptions. Rebuild after any loss. Bases and standing towers cannot be repaired. Once all four towers are down, the base stays exposed.
+The [engineer example](examples/rts-engineer.en.js) reacts to lost income and budgets for rebuilding. Use `setTowerLayout` in `onMatchStarted` to place four towers. Keep centers 80–200 from home and at least 60 apart. Each site needs a radius of 23 clear of walls and map edges. Cover blocks fire both ways. After a loss use `rebuild(ENGINEER, AUTO)` to relocate automatically or `findTowerSite` and `rebuild(ENGINEER, id, x, y)` to choose a position. Pay 150 once per project. One engineer needs 30 seconds. Multiple engineers share work and progress survives interruptions. Rebuild after any loss. Bases and standing towers cannot be repaired. Payment locks the position.
 
 Each side has one factory. `produce(ENGINEER, MID)` prepays and reserves a slot. Up to four orders share one production line. `cancelProduction(queue[0].id)` refunds the remaining fraction of training. Waiting orders refund in full. Optionally use `onFactoryCompleted(e)` and `e.id` to command a recruit. See the [strategy API](STRATEGY.en.md).
 
 Training times are unchanged. The [first-wave comparison](examples/production-benchmark.md) covers production, gaps and low balances at both sizes.
 
-In the [sample match](examples/rts-engineer.html), posts contributed 1,089 of blue’s 2,205 in new income. Blue spent 3,354 of 3,705 credits (90.5%). Reinforcements cost 1,172 and five rebuilds cost 750 with four completed. Post-opening utilization was 84.6%. See the [JSON report](examples/rts-engineer.json).
+In the [sample match](examples/rts-engineer.html), posts contributed 847 of blue’s 1,848 in new income. Blue spent 2,856 of 3,348 credits (85.3%). Reinforcements cost 824 and four rebuilds cost 600 with two completed. Post-opening utilization was 74.3%. See the [JSON report](examples/rts-engineer.json).
 
 ### Get an AI to compete
 

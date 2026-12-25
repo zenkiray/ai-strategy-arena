@@ -252,7 +252,7 @@
   "名补给兵，余下": " supply units, leaving ",
   "资金用于增援。": " funds for reinforcements.",
   "可调动整路部队，也可逐人下令。两侧须使用相同规模才能开赛。": "Command lanes, groups or individuals. Both sides must select the same match size.",
-  "先拆掉对方全部机枪塔，再摧毁基地。蓝方机枪兵为青色，补给兵为绿色。橙方机枪兵为橙色，补给兵为黄色。圆内填充高度表示剩余机枪弹，空心表示已耗尽。开枪时短暂变亮，绿色连线表示送弹。缺弹统计剩余弹药不超过": "Eliminate all enemy towers before attacking the base. Cyan and orange dots are gunners, green and yellow are suppliers. Fill shows MG ammo. A flash means firing. Green lines mark deliveries. Low ammo means at most ",
+  "可以直接攻击基地，机枪塔会持续还击。蓝方机枪兵为青色，补给兵为绿色。橙方机枪兵为橙色，补给兵为黄色。圆内填充高度表示剩余机枪弹，空心表示已耗尽。开枪时短暂变亮，绿色连线表示送弹。缺弹统计剩余弹药不超过": "Attack the base directly while towers return fire. Cyan and orange dots are gunners, green and yellow are suppliers. Fill shows MG ammo. A flash means firing. Green lines mark deliveries. Low ammo means at most ",
   "发的机枪兵。": " rounds remaining.",
   "提供资金并提高攻城伤害。悬停士兵或兵团标注查看决策，点选固定，滚轮缩放，拖动平移。": " provide income and increase base damage. Hover to inspect, click to pin, scroll to zoom and drag to pan.",
   "步兵参数": "Unit stats",

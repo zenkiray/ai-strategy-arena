@@ -27,7 +27,7 @@ const EventSources=(()=>{
       this.economy(env);
       this.command.observe(env,p.stats,p.metrics,positions);
       this.prev={mine,visible,lost,towers,own:new Set(env.myTowers.map(v=>v.id)),alert:env.enemyNearBase,
-        protected:new Set([env.home,env.enemyBase].filter(v=>v.protected).map(v=>v.id)),critical,income:env.income,posts:env.objectives};
+        defended:[env.myTowers.length,env.enemyTowers.length],critical,income:env.income,posts:env.objectives};
     }
     record(env){
       if(env.tick%hz===0){
@@ -152,16 +152,16 @@ const EventSources=(()=>{
       if(env.enemyNearBase&&!old?.alert)fire(K.BaseThreatDetected,{id:env.home.id,ally:true});
       if(!env.enemyNearBase&&old?.alert)fire(K.BaseThreatCleared,{id:env.home.id,ally:true});
       for(const e of env.events)if(e.kind==='construction'){
-        fire(K['Tower'+e.action],{id:e.id,ally:!e.enemy,workers:e.workers,progress:e.progress},e.tick);
+        fire(K['Tower'+e.action],{id:e.id,x:e.x,y:e.y,ally:!e.enemy,workers:e.workers,progress:e.progress},e.tick);
       }
       const towers=new Map([...env.myTowers,...env.enemyTowers].map(u=>[u.id,u]));
       if(old)for(const [id,u] of old.towers){
         const t=towers.get(id),info={id,ally:old.own.has(id)};
-        if(!t)fire(K.TowerDestroyed,info);
+        if(!t)fire(K.TowerDestroyed,{...info,x:u.x,y:u.y});
         else if(t.reloading!==u.reloading)fire(t.reloading?K.TowerReloadStarted:K.TowerReloaded,info);
       }
-      for(const base of [env.home,env.enemyBase]){
-        if(!base.protected&&old?.protected.has(base.id))fire(K.BaseExposed,{id:base.id,ally:base===env.home});
+      for(const [j,base] of [env.home,env.enemyBase].entries()){
+        if(old?.defended[j]&&!(j?env.enemyTowers:env.myTowers).length)fire(K.BaseExposed,{id:base.id,ally:base===env.home});
       }
       const critical=env.baseHP<=env.home.maxHp*.3;
       if(critical&&!old?.critical)fire(K.BaseHealthLow,{id:env.home.id,ally:true});

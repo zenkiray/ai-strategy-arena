@@ -6,7 +6,6 @@
   "总支出": "Total spent",
   "剩余资金": "Funds left",
   "机枪塔被摧毁": "Tower destroyed",
-  "基地失去保护": "Base exposed",
   "所有机枪塔已被摧毁": "All towers down",
   "策略切换": "Phase changed",
   "补满弹药": "Ammo replenished",
@@ -55,7 +54,6 @@
   "次。可根据": " times. Monitor ",
   "增派补给兵，减少前线空缺。": " to send more supplies and keep troops at the front.",
   "本局未伤到敌方基地。可在弹药充足时用": "No damage to the enemy base. With enough ammo, use ",
-  "带队先拆塔再进攻基地。": " to take down towers and then the base.",
   "本局未伤到敌方基地。可以让步兵守点，集中坦克和平炮车用": "No damage to the enemy base. Use infantry to hold posts, then ",
   "发起进攻。": " to advance.",
   "基地损失": "Base lost ",
@@ -137,5 +135,7 @@
   "重建完成": "Tower rebuilt",
   "其中据点收入": "Income from posts (included)",
   "机枪塔重建次数": "Towers rebuilt",
-  "经济利用率为总支出占开局预算与新增收入之和的比例。开局后资金利用率扣除初始配兵，统计增援与重建支出。增援下单即扣款。": "Budget utilization compares spending with the starting budget plus income. Post-opening utilization includes reinforcements and tower reconstruction after initial deployment. Orders are prepaid."
+  "经济利用率为总支出占开局预算与新增收入之和的比例。开局后资金利用率扣除初始配兵，统计增援与重建支出。增援下单即扣款。": "Budget utilization compares spending with the starting budget plus income. Post-opening utilization includes reinforcements and tower reconstruction after initial deployment. Orders are prepaid.",
+  "最后一座塔被毁": "Last tower lost",
+  "直接进攻基地，或先集中火力清除威胁最大的塔。": " to attack the base directly or focus fire on the most dangerous tower first."
 }

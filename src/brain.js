@@ -67,7 +67,7 @@ const UnitAI=(()=>{
   function choose(s,u,g){
     const a=u.spec;
     if(!u.ammo||u.fireMode==='HOLD'||u.fireMode==='RETURN_FIRE'&&!(u.alertUntil>s.tick))return null;
-    const base=!g.base.protected&&sq(u,g.base)<=a.range**2&&Geo.clear(s.map,u,g.base);
+    const base=sq(u,g.base)<=a.range**2&&Geo.clear(s.map,u,g.base);
     if(base&&u.direct&&u.type==='GUNNER')return g.base;
     let target=null,blocked=null,best=-Infinity,closest=a.range**2;
     for(const v of g.seen){
@@ -278,7 +278,8 @@ const UnitAI=(()=>{
     if(target){
       const distance=sq(u,u.dest),siege=target.type==='BASE'||target.type==='FORT';
       const advance=u.direct||station&&post.owner!==u.i&&sq(u,post)>72**2||name==='advance'&&distance>90**2;
-      if(siege||!advance&&(!assault||distance<24**2)){
+      const holdSiege=siege&&(!u.direct||target.type==='BASE');
+      if(holdSiege||!advance&&(!assault||distance<24**2)){
         goto(u,u.x,u.y);u.holdFirePosition=true;
       }
       u.action=target.type==='FORT'?'BREACH':siege?'SIEGE':'ENGAGE';return;

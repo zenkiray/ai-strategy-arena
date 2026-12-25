@@ -14,7 +14,7 @@ try{
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
   await p.goto(process.env.ARENA_URL||new URL('../index.html',import.meta.url).href);
-  await p.click('#seed');await p.fill('#number','0042');await p.fill('#behaviorSeed','0');await p.click('#apply');
+  await p.click('#seed');await p.fill('#number','0732');await p.fill('#behaviorSeed','0');await p.click('#apply');
   await p.click('#start');await p.click('#write0');
   await p.selectOption('#templates',{label:'工事防卫'});
   assert.match(await p.innerText('#check'),/1432/);

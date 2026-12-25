@@ -114,9 +114,12 @@ const BattleReport = (() => {
           }
         }
         if(e.kind==='boom'&&e.type==='FORT')event(i,'机枪塔被摧毁','机枪塔 #'+e.id);
-        if(e.kind==='RebuildStarted')event(i,'开始重建','机枪塔 #'+e.id+' · −'+BattleOps.construction.cost);
-        if(e.kind==='Rebuilt')event(i,'重建完成','机枪塔 #'+e.id);
-        if(e.kind==='exposed')event(i,'基地失去保护','所有机枪塔已被摧毁');
+        if(e.kind==='RebuildStarted'||e.kind==='Rebuilt'){
+          const label='机枪塔 #'+e.id+' ('+Math.round(e.point.x)+', '+Math.round(e.point.y)+')';
+          if(e.kind==='RebuildStarted')event(i,'开始重建',label+' · −'+BattleOps.construction.cost);
+          else event(i,'重建完成',label);
+        }
+        if(e.kind==='exposed')event(i,'最后一座塔被毁','所有机枪塔已被摧毁');
         if(e.kind==='phase')event(i,'策略切换',e.label,e.line);
         if(e.kind==='restock')event(i,'基地装填',BattleOps.book[e.type].name+' #'+e.id+' 补满弹药');
         const unit = byType[i].get(e.model||e.type);
@@ -218,7 +221,7 @@ const BattleReport = (() => {
           if(m.gunnerLoads>0)advice.push('机枪兵自行回基地装填 '+m.gunnerLoads+' 次。可根据 lowAmmo 和 emptyAmmo 增派补给兵，减少前线空缺。');
         }
         if (state.bases[1-i].hp===state.bases[1-i].maxHp)
-          advice.push(state.v2?'本局未伤到敌方基地。可在弹药充足时用 attack(ALL, BASE) 带队先拆塔再进攻基地。':'本局未伤到敌方基地。可以让步兵守点，集中坦克和平炮车用 attack(TANK, BASE) 和 attack(FIELD_GUN, BASE) 发起进攻。');
+          advice.push(state.v2?'本局未伤到敌方基地。可在弹药充足时用 attack(ALL, BASE) 直接进攻基地，或先集中火力清除威胁最大的塔。':'本局未伤到敌方基地。可以让步兵守点，集中坦克和平炮车用 attack(TANK, BASE) 和 attack(FIELD_GUN, BASE) 发起进攻。');
         if (base.hp < base.maxHp) advice.push(
           `基地损失 ${base.maxHp-base.hp} 点耐久，首次受击在 ${first('基地受击') || first('基地失守')}。可以试着在 enemyNearBase 成立时抽调部队回防，比较首次受击时间。`);
         if (own.control < other.control) {

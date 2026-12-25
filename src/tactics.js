@@ -339,6 +339,13 @@ muster(SUPPLY, MID, floor(unitLimit / 30));
 muster(SUPPLY, BOTTOM, floor(unitLimit / 30));
 muster(ENGINEER, MID, floor(unitLimit / 30));
 function onMatchStarted() {
+  const f = side === 0 ? 1 : -1;
+  setTowerLayout([
+    {x: home.x + f * 108, y: home.y - 60},
+    {x: home.x + f * 108, y: home.y + 60},
+    {x: home.x - f * 50, y: home.y - 110},
+    {x: home.x - f * 50, y: home.y + 110}
+  ]);
   rebuild(ENGINEER, AUTO);
   attack(GUNNER, TOP, TOP);
   attack(GUNNER, BOTTOM, BOTTOM);

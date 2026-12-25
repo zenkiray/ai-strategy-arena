@@ -298,6 +298,20 @@ const Geo = (() => {
     return hit || {x:origin.x,y:origin.y,mirror:false,normal:{x:0,y:0}};
   }
   const passable=(map,a,b)=>inside(a)&&inside(b)&&visible(prepare(map).obstacles,a,b);
-  return {generate,battlefield,resolve,next,clear,passable,coverPoints,bank,ray};
+  // Require the footprint to clear every convex wall, including its edges.
+  function fitsCircle(map,p,r){
+    if(!inside({x:p.x-r,y:p.y-r})||!inside({x:p.x+r,y:p.y+r}))return false;
+    for(const ring of prepare(map).solids){
+      if(p.x+r<ring.left||p.x-r>ring.right||p.y+r<ring.top||p.y-r>ring.bottom)continue;
+      if(!ring.some(e=>depth(e,p)>0))return false;
+      for(const {a,b} of ring){
+        const dx=b.x-a.x,dy=b.y-a.y;
+        const t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy),0,1);
+        if((p.x-a.x-t*dx)**2+(p.y-a.y-t*dy)**2<r*r)return false;
+      }
+    }
+    return true;
+  }
+  return {fitsCircle,generate,battlefield,resolve,next,clear,passable,coverPoints,bank,ray};
 })();
 if (typeof module !== 'undefined') module.exports = Geo;

@@ -119,12 +119,18 @@ const Paint = (() => {
     }
     if((intel&&(unit.type==='SUPPLY'||unit.type==='ENGINEER'))||unit.type==='BASE'){
       c.save();c.setLineDash([3/scale,3/scale]);
-      ring(unit.x,unit.y,unit.type==='BASE'?96:spec.rebuildRange||48,'#8affc8',1.4/scale);c.restore();
+      ring(unit.x,unit.y,unit.type==='BASE'?96:spec.rebuildRange||48,'#8affc8',1.4/scale);
+      if(unit.type==='BASE'){
+        const {minDistance,maxDistance}=BattleOps.construction.rules;
+        c.setLineDash([8/scale,5/scale]);
+        for(const r of [minDistance,maxDistance])ring(unit.x,unit.y,r,'#ffd37c',1.2/scale);
+      }
+      c.restore();
     }
     const stance={BALANCED:'均衡',CAUTIOUS:'谨慎',ASSAULT:'强攻',MANUAL:'手动'};
     if(unit.type==='BASE')return {side:unit.i,title:'基地',hp:unit.hp+'/'+unit.maxHp,
-      details:unit.protected?'机枪塔保护中 · 剩余 '+frame.forts.filter(v=>v.i===unit.i).length+' 座':'防线已破 · 可攻击',
-      range:'绿色圈内可补充士兵弹药'};
+      details:'可直接攻击 · 机枪塔 '+frame.forts.filter(v=>v.i===unit.i).length+'/'+BattleOps.construction.rules.maxTowers,
+      range:'绿圈补弹 · 黄圈之间可布塔'};
     if(unit.type==='FORT')return {side:unit.i,title:'机枪塔 #'+unit.id,hp:unit.hp+'/'+unit.maxHp,
       details:unit.reloadLeft?'装弹中 · 剩余 '+(unit.reloadLeft/RTS.hz).toFixed(1)+' 秒':'弹量 '+unit.ammo+'/'+spec.ammo+' · 打空后自动装弹 3 秒',
       range:'射程 '+spec.range+' · 每发 '+spec.damage+' · '+spec.burst+' 连射'};
@@ -491,7 +497,7 @@ const Paint = (() => {
       case 'COVER':return '避开敌军火力';
       case 'HIDDEN':return '掩体已挡住来火方向';
       case 'PEEK':return '移到掩体边缘寻找射界';
-      case 'BREACH':return '先清除基地防线';
+      case 'BREACH':return '攻击机枪塔';
       case 'GUARD':return '守住已占据点';
       case 'ENGAGE':case 'PISTOL':return '目标进入射界';
       default:return '';

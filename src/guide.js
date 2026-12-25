@@ -27,7 +27,7 @@ const Guide=(()=>{
       '## Design and validation','',
       '1. Use unitLimit for both sizes. Decide how many engineers to muster or produce. Manage the factory queue, post income, supply and rebuilding costs. No template or switch required. Verify opening costs and slots including suppliers. Never rely on score to win.',
       '2. Set initial missions in onMatchStarted. Only subscribe to events you use. Prefer group orders, reserve management and staged attacks. Units already handle targeting and supply.',
-      '3. Recheck current visibility before reacting. Use memory for phases and cooldowns. Plan for empty ammo, lost contacts, an exposed base, reinforcements, resuming after defense and breaking stalemates.',
+      '3. Recheck current visibility before reacting. Use memory for phases and cooldowns. Plan for empty ammo, lost contacts, direct attacks on your base, reinforcements, resuming after defense and breaking stalemates.',
       '4. Use only the API below. Check event names, arities, argument types, null results, resource costs and per-round budgets. No direct handler calls. Timers and signals use e.name. Do not repeat full-map queries inside per-unit callbacks.','',
       ...sections(game.reference),...sections(syntax),
       '## Terrain','Rounded polygon vertices in order. Use terrain at runtime for precise positions.',
@@ -40,7 +40,7 @@ const Guide=(()=>{
       'Subscribe to onCommandReview and use getStrategicReport to reassess forces, logistics and siege results. Plan ongoing recovery after losing all troops, provide an alternative for stalemates and change orders only when necessary.','',
       '```js',Tactics.headquarters,'```','',
       '## Independent example · Adaptive opening and factory','',
-      'This example retakes mid after losing the last post and budgets for one unpaid site when production is sustainable. Construction uses engineers, independently of the factory.','',
+      'This example places four towers, assigns automatic relocation to engineers, retakes mid after losing the last post and budgets for one unpaid site when production is sustainable. Construction uses engineers, independently of the factory.','',
       '```js',Tactics.engineering,'```','',
       '## Output','Never poll indefinitely by renewing after or at. Use every (minimum 1 s) for periodic checks. For rapid recruitment use onFactoryReady and onFactoryCompleted, checking funds and prepaid orders.','Verify every branch. '+limits+' Provide only executable strategy code and optional // comments in the file. No Markdown fences, pseudocode or explanation. If attachments are unavailable, return raw source only. Do not invent a link.',''].join('\n');
     return {name:base+'-api.md',text};

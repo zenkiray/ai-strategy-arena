@@ -24,7 +24,7 @@ registerGame({
   detail:p=>'部队 '+p.units+'/'+p.limit+'　塔 '+p.towers+'　补给兵 '+p.carriers+(p.engineers?'　工兵 '+p.engineers:'')+'　缺弹 '+p.lowAmmo+'　'+p.phase,
   starter:{intro:'Standard match. Each side has 1,500 credits and 120 slots. Each lane starts with 36 gunners and 4 suppliers by default, leaving 120 credits for reinforcements.',
     code:Tactics.drill,tip:'Command individual units, groups or lanes. Match setup determines the unit cap.'},
-  tip:'十字圆点是工兵。塔被毁后可以原址重建，基地和存活的塔不能维修。'+'先拆掉对方全部机枪塔，再摧毁基地。蓝方机枪兵为青色，补给兵为绿色。橙方机枪兵为橙色，补给兵为黄色。圆内填充高度表示剩余机枪弹，空心表示已耗尽。开枪时短暂变亮，绿色连线表示送弹。缺弹统计剩余弹药不超过 24 发的机枪兵。A、B、C 提供资金并提高攻城伤害。悬停士兵或兵团标注查看决策，点选固定，滚轮缩放，拖动平移。',
+  tip:'十字圆点是工兵。塔被毁后可换址重建，基地和存活的塔不能维修。'+'可以直接攻击基地，机枪塔会持续还击。蓝方机枪兵为青色，补给兵为绿色。橙方机枪兵为橙色，补给兵为黄色。圆内填充高度表示剩余机枪弹，空心表示已耗尽。开枪时短暂变亮，绿色连线表示送弹。缺弹统计剩余弹药不超过 24 发的机枪兵。A、B、C 提供资金并提高攻城伤害。悬停士兵或兵团标注查看决策，点选固定，滚轮缩放，拖动平移。',
   table:()=>'<h3>步兵参数</h3><div class="dataWrap"><table><thead><tr><th>兵种</th><th>造价</th><th>耐久</th><th>单发伤害</th><th>射程</th><th>弹药</th><th>移速</th></tr></thead><tbody>'+
     Object.values(BattleOps.book).map(u=>'<tr>'+[u.name,u.cost,u.hp,u.damage,u.range,u.ammo,u.pace].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+
     '</tbody></table></div>'+Mechanics.combat.map(([title,body])=>'<p><b>'+title+'</b>　'+body+'</p>').join(''),

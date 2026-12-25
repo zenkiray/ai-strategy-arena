@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front · API v5
 
-Game v3.0.0
+Game v3.1.0
 
 Write a complete legal strategy for one side in the restricted JavaScript dialect below. It must work on either side. Deliver a downloadable UTF-8 file named `ai-strategy-arena-rts-200-0729-strategy.js`.
 Keep API identifiers in English. Follow the player’s language for custom names, messages, tactical orders and notes. Chinese is allowed in these values.
@@ -19,7 +19,7 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 
 1. Use unitLimit for both sizes. Decide how many engineers to muster or produce. Manage the factory queue, post income, supply and rebuilding costs. No template or switch required. Verify opening costs and slots including suppliers. Never rely on score to win.
 2. Set initial missions in onMatchStarted. Only subscribe to events you use. Prefer group orders, reserve management and staged attacks. Units already handle targeting and supply.
-3. Recheck current visibility before reacting. Use memory for phases and cooldowns. Plan for empty ammo, lost contacts, an exposed base, reinforcements, resuming after defense and breaking stalemates.
+3. Recheck current visibility before reacting. Use memory for phases and cooldowns. Plan for empty ammo, lost contacts, direct attacks on your base, reinforcements, resuming after defense and breaking stalemates.
 4. Use only the API below. Check event names, arities, argument types, null results, resource costs and per-round budgets. No direct handler calls. Timers and signals use e.name. Do not repeat full-map queries inside per-unit callbacks.
 
 ### Event API v5 · 73 system events plus signals
@@ -96,7 +96,7 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 
 - `onBaseThreatDetected(e)` — Base alert · 0.6 s. First visible enemy within 300 of home. Fields · id: number, ally: boolean
 - `onBaseThreatCleared(e)` — All clear · 0.6 s. No visible enemies remain within 300 of home. Fields · id: number, ally: boolean
-- `onBaseExposed(e)` — Base exposed · 0.6 s. Either side lost its last tower. That base can now take damage. Fields · id: number, ally: boolean
+- `onBaseExposed(e)` — Last tower lost · 0.6 s. Either side lost its last tower. Bases are always vulnerable. Fields · id: number, ally: boolean
 - `onBaseDamaged(e)` — Base hit · 0.6 s. Total hits on your base this round. Fields · id: number, ally: boolean, count: number, damage: number
 - `onBaseHealthLow(e)` — Critical base HP · 0.6 s. Your base reached 30% HP or less. Fields · id: number, ally: boolean
 
@@ -105,11 +105,11 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 - `onTowerDamaged(e)` — Tower hit · 0.6 s. Hits and damage to one friendly tower in a round. Fields · id: number, ally: boolean, count: number, damage: number
 - `onTowerReloadStarted(e)` — Tower reloading · 0.6 s. Magazine empty. The tower cannot fire while reloading. Fields · id: number, ally: boolean
 - `onTowerReloaded(e)` — Tower ready · 0.6 s. Reload complete. Fields · id: number, ally: boolean
-- `onTowerDestroyed(e)` — Tower destroyed · 0.6 s. This tower left the active roster. Use e.id to rebuild a friendly tower on its original site. Fields · id: number, ally: boolean
-- `onTowerRebuildStarted(e)` — Construction started · 0.6 s. Your side paid once. workers counts the engineers on site. Fields · id: number, ally: boolean, workers: number
-- `onTowerRebuildPaused(e)` — Construction paused · 0.6 s. No friendly workers remain active. progress is retained (0–1). Fields · id: number, ally: boolean, progress: number
-- `onTowerRebuildResumed(e)` — Construction resumed · 0.6 s. Friendly workers returned to a paid site. Fields · id: number, ally: boolean, workers: number, progress: number
-- `onTowerRebuilt(e)` — Tower rebuilt · 0.6 s. A tower on either side has returned with its original ID, full HP and a full magazine. Fields · id: number, ally: boolean
+- `onTowerDestroyed(e)` — Tower destroyed · 0.6 s. Use e.id for a friendly rebuild. x,y mark the destroyed tower. Fields · id: number, ally: boolean, x: number, y: number
+- `onTowerRebuildStarted(e)` — Construction started · 0.6 s. Your side paid once. workers counts the engineers on site. Fields · id: number, ally: boolean, x: number, y: number, workers: number
+- `onTowerRebuildPaused(e)` — Construction paused · 0.6 s. No friendly workers remain active. progress is retained (0–1). Fields · id: number, ally: boolean, x: number, y: number, progress: number
+- `onTowerRebuildResumed(e)` — Construction resumed · 0.6 s. Friendly workers returned to a paid site. Fields · id: number, ally: boolean, x: number, y: number, workers: number, progress: number
+- `onTowerRebuilt(e)` — Tower rebuilt · 0.6 s. A tower on either side has returned with its original ID, full HP and a full magazine. x,y mark its new position. Fields · id: number, ally: boolean, x: number, y: number
 
 ### Contacts · Enemy (4)
 
@@ -186,12 +186,12 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 - `Supplier · SUPPLY` — Cost 16, training 1.2 s, HP 130, speed 55, sight 152. Pistol range 76, 12 rounds, 7 damage once per second. Carries 144 separate MG rounds. Neither weapon shoots through cover.
 - `Engineer · ENGINEER` — Cost 24, training 1.6 s, HP 140, speed 48, sight 152. Pistol only, range 76, 12 rounds, 7 damage once per second. Crossed dots show pistol ammo. Return to base when empty.
 - `Continuous production` — Income per second is 9 + 7 per post on standard maps, 11 + 7 per post with boosted income and 12 + 9 per post with rapid training. Full production averages 13.33–15 credits/s or 18.33–20 with rapid training. Holding one post sustains production. Losing all posts drains reserves. Income arrives once a second. Keep cash for prepaid orders and rebuilding.
-- `Reconstruction` — Bases and standing towers cannot be repaired. Order engineers to rebuild at destroyed friendly sites within 64 and clear line of sight. Work starts when 150 credits are available and charges once. One engineer takes 30 seconds, two take 15. Progress survives interruptions. The tower returns with its original ID, full HP and ammo. Repeat after each loss.
+- `Reconstruction` — Bases and standing towers cannot be repaired. After a loss, engineers can rebuild on a new site within 64 and clear line of sight. Work starts when 150 credits are available and charges once. One engineer takes 30 seconds, two take 15. Progress survives interruptions. The tower returns with its original ID, full HP and ammo. Repeat after each loss.
 - `Read the dots` — Cyan and orange are gunners. Green and yellow are suppliers. Fill shows remaining MG rounds or cargo. A hollow dot is empty. Firing flashes preserve the fill level. Hover for pistol ammo.
 - `Deliveries` — Suppliers seek gunners at 24 rounds or less. Up to 24 per delivery, within 48, clear line of sight, at least 0.4 s between transfers. Look for green links.
 - `Reloading` — Empty cargo or pistol sends a supplier home. An empty gunner looks within 185 for a supplier, returning if none is found or after 4 s. Stay within 96 of home for 1.5 s to reload and resume orders. Returning units do not shoot. Posts do not supply ammo.
-- `Base` — Base HP 2,400 or 4,000 for large. Once all four towers are down, the base stays exposed even after rebuilding. Attack orders redirect to towers until the base is exposed. Subtract 1 armor, multiply by min(1, 0.58 + 0.2 × owned posts) and round to the nearest integer, minimum 1.
-- `MG tower · FORT` — Fixed, public, HP 300 or 500 for large. Range 202. Six rounds per 0.6 s burst, 6 damage each, 36 per magazine. Automatic reload takes 3 s. No field supplies required.
+- `Base` — Base HP 3,150 or 5,250 for large. Vulnerable from the start. attack(GUNNER, BASE) pushes past towers and prioritizes the base in range. attackUnit(id, enemyBase.id) focuses it exclusively. Towers keep firing. Subtract 1 armor, multiply by min(1, 0.58 + 0.2 × owned posts) and round to the nearest integer, minimum 1.
+- `MG tower · FORT` — Public and stationary while alive. HP 390 or 650 for large. Cover blocks shots in both directions. Range 202. Six rounds per 0.6 s burst, 6 damage each, 36 per magazine. Automatic reload takes 3 s. No field supplies required.
 - `Variation` — Automatic stride varies by up to 2.5%, positioning by 4 per axis, first burst by up to 2 ticks. Target choices can vary. Weapon stats and precise orders stay fixed.
 
 ### Roster and orders
@@ -212,9 +212,14 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 - `deploy(SUPPLY,MID), quote(GUNNER)` — deployReady checks free queue space and population, not funds. quote returns cost, buildTime, hp, pace, damage, range, vision, ammo, reloadTime and more. Read deployReady and check funds before ordering.
 - `createGroup("Vanguard",12,GUNNER,TOP)` — Name, size, optional role (default ALL), optional spawn lane. Keeps eligible members and fills from unassigned soldiers. One group per soldier. Name 1–24 characters, trimmed, no reserved names.
 - `setGroup("Guard",[a.id,b.id]), joinGroup("Guard",id), leaveGroup(id), disbandGroup("Guard")` — Replace roster, join, leave or disband. New groups can receive orders immediately. group("Guard") reads the starting snapshot, or an empty array. New reinforcements are unassigned.
-- `rebuild(ENGINEER, AUTO)` — Select an ID, group, type or ALL. Only engineers respond. Omit AUTO for the same ongoing assignment. Paid sites come first, then distance. A specific site is a one-time order for a destroyed friendly tower. Example function onTowerDestroyed(e) { if (e.ally) rebuild(ENGINEER, e.id); }
+- `towerRules` — At most maxTowers = 4 per side. Each center must be minDistance = 80 through maxDistance = 200 from home, minSpacing = 60 from every other friendly slot (including ruins). Keep radius = 23 clear of walls and inside x 65–1375, y 82–728. Cover blocks gunfire. Use clearLine to assess firing lanes.
+- `setTowerLayout(points)` — Only in onMatchStarted. Supply exactly four {x,y} objects in myTowerSites order. First valid layout wins. The whole layout is checked together, swaps allowed. Invalid layouts leave the default unchanged. Free, visible to both sides next round. No moving live towers afterward. Mirror x offsets with side === 0 ? 1 : -1.
+- `canPlaceTower(id,x,y)` — Boolean for one friendly slot against the other current positions at the opening or after destruction before payment. Costs 50 operations. Orders take effect after callbacks.
+- `findTowerSite(id), findTowerSite(id,x,y)` — Returns {x,y} or null for the same eligible slots. Without coordinates seeks a different site toward the front. With coordinates tries that point first, then searches nearby candidates. Does not reserve land. Costs 2500 operations.
+- `rebuild(ENGINEER, id, x, y)` — Choose a new position for a destroyed friendly slot before payment. Invalid coordinates are ignored. Conflicting placements are resolved in order among winning tasks. Once paid the position is locked until completion. Example function onTowerDestroyed(e) { if (e.ally) { const p = findTowerSite(e.id); if (p) rebuild(ENGINEER, e.id, p.x, p.y); } }
+- `rebuild(ENGINEER, AUTO)` — Select an ID, group, type or ALL. Only engineers respond. Omit AUTO for the same ongoing assignment. Paid sites come first, then distance. AUTO seeks a new position once per loss, falling back to the old position. An ID alone reuses the current position as a one-time order. Example function onTowerDestroyed(e) { if (e.ally) rebuild(ENGINEER, e.id); }
 - `Rebuild orders` — Other movement orders or holdPosition(ENGINEER) interrupt work. Reissue rebuild to resume. Order new recruits separately. Friendly rebuildId is the target site ID or 0. quote(ENGINEER) includes rebuildRange, rebuildCost and rebuildTime in solo seconds.
-- `myTowerSites` — Four friendly site snapshots with id, i, x, y, maxHp, destroyed, paid, workers, progress (0–1), remaining (solo seconds), cost, range, seconds and count (completed rebuilds). Attack workers to interrupt construction. Sites cannot be targeted.
+- `myTowerSites` — Four friendly site snapshots with id, i, x, y, maxHp, destroyed, planned (destination chosen), paid, workers, progress (0–1), remaining (solo seconds), cost, range, seconds and count (completed rebuilds). Attack workers to interrupt construction. Sites cannot be targeted.
 - `attack(ALL,BASE), defend(GUNNER,MID,TOP)` — First argument for tactical orders is ALL, role, own ID or group name. Target TOP, MID, BOTTOM, BASE or ENEMY. Optional third argument filters spawn lane. Attack pushes after capture, defense stays. BASE means enemy for attack and home for defense.
 - `advance(ALL,x,y), retreat(ALL), moveTo(id,x,y), holdPosition(id), retreatUnit(id), resupply(id)` — Rally, pull back, move precisely, hold, return or refill. Orders persist.
 - `attackUnit(id,targetId), follow(id,allyId), setFormation(ids,LINE)` — Focus a visible target, follow a friendly unit or arrange by ordered IDs. Shapes LINE, COLUMN, WEDGE and SPREAD.
@@ -231,9 +236,9 @@ Bases at (165,405) and (1275,405). Posts A / TOP, B / MID and C / BOTTOM at x=72
 - `frontX, frontY` — Numbers. Coordinates of the friendly soldier furthest along the attack axis, falling back to the friendly base.
 - `deployReady, enemyNearBase` — Booleans. Space for a factory order and a free unit slot, and any visible enemy within 300 of home. Check funds separately.
 - `objectives` — One entry per lane. owner and capturer are 1 for your side, -1 for the opponent and 0 for neutral or inactive. progress is a fraction from 0 to 1.
-- `Globals` — time, tick, side, seed, funds, income, economy, capacity, deployReady, baseHP, enemyBaseHP, units, enemyUnits, posts, enemyPosts, gunners, enemyGunners, carriers, enemyCarriers, engineers, enemyEngineers, lowAmmo, emptyAmmo, cargo, returning, frontX, frontY, enemyNearBase, memory, home, enemyBase, myTowers, enemyTowers, myUnits, enemies, objectives, terrain, myTowerSites, queue, factory, contacts, unitLimit. Read directly. time is seconds. 30 ticks per second. side 0 starts left, 1 right. capacity is free slots, unitLimit is total cap. seed identifies terrain. Enemy unit counts only include visible soldiers.
+- `Globals` — time, tick, side, seed, funds, income, economy, capacity, deployReady, baseHP, enemyBaseHP, units, enemyUnits, posts, enemyPosts, gunners, enemyGunners, carriers, enemyCarriers, engineers, enemyEngineers, lowAmmo, emptyAmmo, cargo, returning, frontX, frontY, enemyNearBase, memory, home, enemyBase, myTowers, enemyTowers, myUnits, enemies, objectives, terrain, towerRules, myTowerSites, queue, factory, contacts, unitLimit. Read directly. time is seconds. 30 ticks per second. side 0 starts left, 1 right. capacity is free slots, unitLimit is total cap. seed identifies terrain. Enemy unit counts only include visible soldiers.
 - `Coordinates` — Map 1440 × 810, origin top left. Movement x 65–1375, y 82–728. terrain is an array of polygons with {x,y} vertices. objectives contains lane,x,y,owner,capturer,progress. queue holds model,lane,remaining.
-- `myUnits, enemies, home, enemyBase, myTowers, enemyTowers` — Unit fields id,type,model,lane,x,y,vx,vy,hp,maxHp,speed,armor,damage,vision,range,minRange,reloadTime,cooldown,ammo,maxAmmo,cargo,maxCargo,direction,aim,fireMode,targetId. Angular values in radians. Base protected, tower reloading and reloadLeft are public.
+- `myUnits, enemies, home, enemyBase, myTowers, enemyTowers` — Unit fields id,type,model,lane,x,y,vx,vy,hp,maxHp,speed,armor,damage,vision,range,minRange,reloadTime,cooldown,ammo,maxAmmo,cargo,maxCargo,direction,aim,fireMode,targetId. Angular values in radians. Base protected is always false. Tower reloading and reloadLeft are public.
 - `Your units` — rebuildId, group, stance, coverMode, coverPoint, mission, missionTarget, missionY, returning, supplyId, action. Actions · MARCH, CAPTURE, GUARD, ENGAGE, COVER, HIDDEN, PEEK, FLANK, SIEGE, BREACH, DIRECT, AMBUSH, ESCORT, DELIVER, REFILL, RETURN, LOAD, PISTOL, REBUILD, APPROACH, WAIT_FUNDS, STANDBY
 - `contacts` — Last observed id,type,x,y,vx,vy,hp,time for unseen enemies up to 12 s. No confirmed kill. Vision is shared. Base radar reaches 300 through cover.
 - `byId(id), nearest(u,array), distance(a,b)` — Use coordinates for distance. Missing lookups return null.
@@ -528,7 +533,7 @@ function onUnitDeployed(e) {
 
 ## Independent example · Adaptive opening and factory
 
-This example retakes mid after losing the last post and budgets for one unpaid site when production is sustainable. Construction uses engineers, independently of the factory.
+This example places four towers, assigns automatic relocation to engineers, retakes mid after losing the last post and budgets for one unpaid site when production is sustainable. Construction uses engineers, independently of the factory.
 
 ```js
 muster(GUNNER, TOP, floor(unitLimit * 0.29));
@@ -539,6 +544,13 @@ muster(SUPPLY, MID, floor(unitLimit / 30));
 muster(SUPPLY, BOTTOM, floor(unitLimit / 30));
 muster(ENGINEER, MID, floor(unitLimit / 30));
 function onMatchStarted() {
+  const f = side === 0 ? 1 : -1;
+  setTowerLayout([
+    {x: home.x + f * 108, y: home.y - 60},
+    {x: home.x + f * 108, y: home.y + 60},
+    {x: home.x - f * 50, y: home.y - 110},
+    {x: home.x - f * 50, y: home.y + 110}
+  ]);
   rebuild(ENGINEER, AUTO);
   attack(GUNNER, TOP, TOP);
   attack(GUNNER, BOTTOM, BOTTOM);

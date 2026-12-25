@@ -1,12 +1,14 @@
 # AI Strategy Arena · Command Front | Game mechanics
 
-Game v3.0.0 · Strategy API v5 · 73 system events plus custom signals.
+Game v3.1.0 · Strategy API v5 · 73 system events plus custom signals.
 
 [Strategy API](STRATEGY.en.md) · [中文](MECHANICS.md)
 
 ## 01  What wins a match?
 
-**Break the defenses**　Eliminate all four enemy towers, then destroy the base. Reloading preserves protection. Once exposed, the base remains vulnerable after reconstruction. There is no time limit. Only simultaneous destruction is a draw. An early stop leaves the match unresolved.
+**Destroy the enemy base**　Attack directly or take out the most dangerous towers first. Towers provide covering fire. There is no time limit. Only simultaneous destruction is a draw. An early stop leaves the match unresolved.
+
+**Tower placement**　Choose four positions at the opening with setTowerLayout. Tower centers must be 80–200 from home and at least 60 apart, including ruined sites. Keep a radius of 23 inside the map and clear of cover. Hover over the base to see the yellow limits.
 
 **How to play**　In Match setup, load a template for each side or import two strategy files. Both must use the same force limit. Simulation runs locally in one browser. There is no online matchmaking.
 
@@ -18,7 +20,7 @@ Game v3.0.0 · Strategy API v5 · 73 system events plus custom signals.
 
 **Income**　Income per second is 9 + 7 per post on standard maps, 11 + 7 per post with boosted income and 12 + 9 per post with rapid training. Full production averages 13.33–15 credits/s or 18.33–20 with rapid training. Holding one post sustains production. Losing all posts drains reserves. Income arrives once a second. Keep cash for prepaid orders and rebuilding. Posts also increase damage against the base. Points are for review only.
 
-**Engineers**　Pistol-only engineers cost 24 and have a cross marker. Bases and standing towers cannot be repaired. Order engineers to rebuild at destroyed friendly sites within 64 and clear line of sight. Work starts when 150 credits are available and charges once. One engineer takes 30 seconds, two take 15. Progress survives interruptions. The tower returns with its original ID, full HP and ammo. Repeat after each loss.
+**Engineers**　Pistol-only engineers cost 24 and have a cross marker. Bases and standing towers cannot be repaired. After a loss use rebuild(ENGINEER, AUTO) for automatic relocation or rebuild(ENGINEER, id, x, y) to choose a site. Payment locks the position. Engineers must be within 64 with clear line of sight. Work starts when 150 credits are available and charges once. One engineer takes 30 seconds, two take 15. Progress survives interruptions. The tower returns with its original ID, full HP and ammo. Repeat after each loss.
 
 **Budget utilization**　Compare spending against the opening budget plus income. Post-opening utilization compares reinforcement and rebuilding costs against funds left after the initial roster plus income. A dash means no funds were available. Spending more does not guarantee victory.
 
@@ -36,7 +38,7 @@ Game v3.0.0 · Strategy API v5 · 73 system events plus custom signals.
 
 **Continuous production**　Income per second is 9 + 7 per post on standard maps, 11 + 7 per post with boosted income and 12 + 9 per post with rapid training. Full production averages 13.33–15 credits/s or 18.33–20 with rapid training. Holding one post sustains production. Losing all posts drains reserves. Income arrives once a second. Keep cash for prepaid orders and rebuilding.
 
-**Reconstruction**　Bases and standing towers cannot be repaired. Order engineers to rebuild at destroyed friendly sites within 64 and clear line of sight. Work starts when 150 credits are available and charges once. One engineer takes 30 seconds, two take 15. Progress survives interruptions. The tower returns with its original ID, full HP and ammo. Repeat after each loss.
+**Reconstruction**　Bases and standing towers cannot be repaired. After a loss, engineers can rebuild on a new site within 64 and clear line of sight. Work starts when 150 credits are available and charges once. One engineer takes 30 seconds, two take 15. Progress survives interruptions. The tower returns with its original ID, full HP and ammo. Repeat after each loss.
 
 **Read the dots**　Cyan and orange are gunners. Green and yellow are suppliers. Fill shows remaining MG rounds or cargo. A hollow dot is empty. Firing flashes preserve the fill level. Hover for pistol ammo.
 
@@ -44,9 +46,9 @@ Game v3.0.0 · Strategy API v5 · 73 system events plus custom signals.
 
 **Reloading**　Empty cargo or pistol sends a supplier home. An empty gunner looks within 185 for a supplier, returning if none is found or after 4 s. Stay within 96 of home for 1.5 s to reload and resume orders. Returning units do not shoot. Posts do not supply ammo.
 
-**Base**　Base HP 2,400 or 4,000 for large. Once all four towers are down, the base stays exposed even after rebuilding. Attack orders redirect to towers until the base is exposed. Subtract 1 armor, multiply by min(1, 0.58 + 0.2 × owned posts) and round to the nearest integer, minimum 1.
+**Base**　Base HP 3,150 or 5,250 for large. Vulnerable from the start. attack(GUNNER, BASE) pushes past towers and prioritizes the base in range. attackUnit(id, enemyBase.id) focuses it exclusively. Towers keep firing. Subtract 1 armor, multiply by min(1, 0.58 + 0.2 × owned posts) and round to the nearest integer, minimum 1.
 
-**MG tower · FORT**　Fixed, public, HP 300 or 500 for large. Range 202. Six rounds per 0.6 s burst, 6 damage each, 36 per magazine. Automatic reload takes 3 s. No field supplies required.
+**MG tower · FORT**　Public and stationary while alive. HP 390 or 650 for large. Cover blocks shots in both directions. Range 202. Six rounds per 0.6 s burst, 6 damage each, 36 per magazine. Automatic reload takes 3 s. No field supplies required.
 
 **Variation**　Automatic stride varies by up to 2.5%, positioning by 4 per axis, first burst by up to 2 ticks. Target choices can vary. Weapon stats and precise orders stay fixed.
 
@@ -167,7 +169,7 @@ Shared fields　`kind, domain, time, deliveredAt, chainId, depth`
 |---|---|---|---|---|
 | Base alert | `onBaseThreatDetected` | 0.6 s | First visible enemy within 300 of home. | id, ally |
 | All clear | `onBaseThreatCleared` | 0.6 s | No visible enemies remain within 300 of home. | id, ally |
-| Base exposed | `onBaseExposed` | 0.6 s | Either side lost its last tower. That base can now take damage. | id, ally |
+| Last tower lost | `onBaseExposed` | 0.6 s | Either side lost its last tower. Bases are always vulnerable. | id, ally |
 | Base hit | `onBaseDamaged` | 0.6 s | Total hits on your base this round. | id, ally, count, damage |
 | Critical base HP | `onBaseHealthLow` | 0.6 s | Your base reached 30% HP or less. | id, ally |
 
@@ -178,11 +180,11 @@ Shared fields　`kind, domain, time, deliveredAt, chainId, depth`
 | Tower hit | `onTowerDamaged` | 0.6 s | Hits and damage to one friendly tower in a round. | id, ally, count, damage |
 | Tower reloading | `onTowerReloadStarted` | 0.6 s | Magazine empty. The tower cannot fire while reloading. | id, ally |
 | Tower ready | `onTowerReloaded` | 0.6 s | Reload complete. | id, ally |
-| Tower destroyed | `onTowerDestroyed` | 0.6 s | This tower left the active roster. Use e.id to rebuild a friendly tower on its original site. | id, ally |
-| Construction started | `onTowerRebuildStarted` | 0.6 s | Your side paid once. workers counts the engineers on site. | id, ally, workers |
-| Construction paused | `onTowerRebuildPaused` | 0.6 s | No friendly workers remain active. progress is retained (0–1). | id, ally, progress |
-| Construction resumed | `onTowerRebuildResumed` | 0.6 s | Friendly workers returned to a paid site. | id, ally, workers, progress |
-| Tower rebuilt | `onTowerRebuilt` | 0.6 s | A tower on either side has returned with its original ID, full HP and a full magazine. | id, ally |
+| Tower destroyed | `onTowerDestroyed` | 0.6 s | Use e.id for a friendly rebuild. x,y mark the destroyed tower. | id, ally, x, y |
+| Construction started | `onTowerRebuildStarted` | 0.6 s | Your side paid once. workers counts the engineers on site. | id, ally, x, y, workers |
+| Construction paused | `onTowerRebuildPaused` | 0.6 s | No friendly workers remain active. progress is retained (0–1). | id, ally, x, y, progress |
+| Construction resumed | `onTowerRebuildResumed` | 0.6 s | Friendly workers returned to a paid site. | id, ally, x, y, workers, progress |
+| Tower rebuilt | `onTowerRebuilt` | 0.6 s | A tower on either side has returned with its original ID, full HP and a full magazine. x,y mark its new position. | id, ally, x, y |
 
 ### Contacts · Enemy (4)
 
