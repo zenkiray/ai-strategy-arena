@@ -1,6 +1,6 @@
 # AI Strategy Arena · Strategy reference v7
 
-Game v5.1.4 · Strategy API v7
+Game v5.1.5 · Strategy API v7
 
 [Game mechanics](MECHANICS.en.md)
 
@@ -339,6 +339,7 @@ function decide(context) {
 - `quote(GUNNER)` — deployReady checks free queue space and population, not funds. quote returns cost, buildTime, hp, pace, damage, range, vision, ammo, reloadTime and more. Read deployReady and check funds before ordering.
 - `createGroup` — Name, size, optional role (default ALL), optional spawn lane. Keeps eligible members and fills from unassigned soldiers. One group per soldier. Name 1–24 characters, trimmed, no reserved names.
 - `setGroup / joinGroup / leaveGroup / disbandGroup` — Replace roster, join, leave or disband. New groups can receive orders immediately. group("Guard") reads the starting snapshot, or an empty array. New reinforcements are unassigned.
+- `context.battlefield.casualties` — After SETUP, also available as getCommandState().casualties. Friendly troops only. total and byType (GUNNER, SUPPLY, ENGINEER, SCOUT) count deaths since the start. last10s.lost and last10s.reinforced count deaths and completed reinforcements in (time − 10, time], including partial opening windows. Excludes buildings, starting troops from reinforcement counts and pending orders. last10s.byLane (TOP, MID, BOTTOM) counts deaths where they occurred, regardless of assigned route.
 - `context.battlefield.construction` — After SETUP, the same project list is available as getCommandState().construction. Friendly sites only, paused first. Rows contain type (FACTORY or FORT), x, y, optional id, status, progressPct (0–100), assigned (engineers tasked) and workers (actually building). Completed or destroyed projects leave this list. Check battlefield.factories, towers and towerSites for structures.
 - `Construction status` — Before payment expect EN_ROUTE, RESUPPLYING or WAITING_FUNDS with cost and any fundingGap. BUILDING includes etaSeconds at the current worker count. PAUSED means paid and zero workers. Read pausedSeconds and reason (NO_ENGINEERS, UNASSIGNED, RESUPPLYING or NOT_IN_POSITION). Check again on command.review.
 - `Resuming work` — If offered, project.resume is an optional ready-to-return command for one engineer. You may choose a different crew. Resume FACTORY with buildFactory at the exact original x,y or FORT with rebuild and towerId. Paid progress is retained. ALL orders can redirect builders, so target combat types or groups to keep workers on site.

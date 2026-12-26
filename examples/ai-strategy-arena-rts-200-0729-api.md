@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front · API v7
 
-Game v5.1.4
+Game v5.1.5
 
 Write a complete legal strategy for one side in the restricted JavaScript dialect below. It must work on either side. Deliver a downloadable UTF-8 file named `ai-strategy-arena-rts-200-0729-strategy.js`.
 Keep API identifiers in English. Follow the player’s language for custom names, messages, tactical orders and notes. Chinese is allowed in these values.
@@ -11,6 +11,7 @@ Capture a post by holding it alone for one second. Scouts neither capture nor co
 Earn 9 credits per second plus 7 per owned post. Training is sequential.
 On this map, holding 0 / 1 / 2 / 3 posts earns 9 / 16 / 23 / 30 credits per second. Base production costs up to 15 per second. One post covers the base rate. Three online factories consume 30 credits per second at full utilization. Keep the prepaid queue supplied.
 Choose between explicit produce orders and setProductionPlan for sustained reinforcement. Check context.economy.productionPlan and use a fresh planId only when changing plans. Reserve construction funds. Cancel a plan separately from prepaid orders.
+Compare context.battlefield.casualties.last10s.byLane with post control and getStrategicReport(10).structureDamage. Replacements can hide costly attacks. Consider when to regroup, resupply, change lanes or press on.
 Plan the first capture, defense of the last post and recovery after losing it. Check economy.canSustain and income - quote(type).costPerSecond. Recheck ownership in match.incomeChanged. Check deployReady and cash before ordering and reserve funds for planned rebuilds.
 Treat factories as high-value targets. Compare the 450-credit investment and 90 worker-seconds against losses, idle capacity and post security. Check factory.activeCount, myFactories, enemyFactories and economy.canSustain on reviews. Choose legal, defensible positions, protect builders, consider expanding from four to six towers, and plan for lost production. Factory events describe training orders. Poll the state table for buildings.
 Destroy the enemy base to win. There is no time limit. Simultaneous destruction is a draw.
@@ -319,6 +320,7 @@ Use different entry and exit thresholds and a cooldown to avoid oscillation. Tes
 - `quote(GUNNER)` — deployReady checks free queue space and population, not funds. quote returns cost, buildTime, hp, pace, damage, range, vision, ammo, reloadTime and more. Read deployReady and check funds before ordering.
 - `createGroup` — Name, size, optional role (default ALL), optional spawn lane. Keeps eligible members and fills from unassigned soldiers. One group per soldier. Name 1–24 characters, trimmed, no reserved names.
 - `setGroup / joinGroup / leaveGroup / disbandGroup` — Replace roster, join, leave or disband. New groups can receive orders immediately. group("Guard") reads the starting snapshot, or an empty array. New reinforcements are unassigned.
+- `context.battlefield.casualties` — After SETUP, also available as getCommandState().casualties. Friendly troops only. total and byType (GUNNER, SUPPLY, ENGINEER, SCOUT) count deaths since the start. last10s.lost and last10s.reinforced count deaths and completed reinforcements in (time − 10, time], including partial opening windows. Excludes buildings, starting troops from reinforcement counts and pending orders. last10s.byLane (TOP, MID, BOTTOM) counts deaths where they occurred, regardless of assigned route.
 - `context.battlefield.construction` — After SETUP, the same project list is available as getCommandState().construction. Friendly sites only, paused first. Rows contain type (FACTORY or FORT), x, y, optional id, status, progressPct (0–100), assigned (engineers tasked) and workers (actually building). Completed or destroyed projects leave this list. Check battlefield.factories, towers and towerSites for structures.
 - `Construction status` — Before payment expect EN_ROUTE, RESUPPLYING or WAITING_FUNDS with cost and any fundingGap. BUILDING includes etaSeconds at the current worker count. PAUSED means paid and zero workers. Read pausedSeconds and reason (NO_ENGINEERS, UNASSIGNED, RESUPPLYING or NOT_IN_POSITION). Check again on command.review.
 - `Resuming work` — If offered, project.resume is an optional ready-to-return command for one engineer. You may choose a different crew. Resume FACTORY with buildFactory at the exact original x,y or FORT with rebuild and towerId. Paid progress is retained. ALL orders can redirect builders, so target combat types or groups to keep workers on site.

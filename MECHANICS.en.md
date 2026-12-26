@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front | Game mechanics
 
-Game v5.1.4 · Strategy API v7 · 79 system events plus custom signals.
+Game v5.1.5 · Strategy API v7 · 79 system events plus custom signals.
 
 [Strategy API](STRATEGY.en.md) · [中文](MECHANICS.md)
 
@@ -23,6 +23,8 @@ Game v5.1.4 · Strategy API v7 · 79 system events plus custom signals.
 ## 02  Territory and resources
 
 **A, B and C**　Hold the top, middle or bottom post uncontested for one second. A contested or empty post resets capture progress. The old owner keeps earning until ownership changes.
+
+**Troop losses**　Both scripts and models see friendly deaths by type since the start, plus deaths by location and reinforcements over the last 10 seconds. If five gunners fall and five troops arrive, strength looks unchanged. Check what the attack gained before sending another wave.
 
 **Model context**　The model sees each visible unit, shared mission profiles, custom memory, the active goal and changes over the last 10, 30 and 60 seconds as they become available. Optional construction orders use positions checked against terrain and current vision. The model decides if and where to build.
 

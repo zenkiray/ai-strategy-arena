@@ -41,6 +41,7 @@ const Mechanics=(()=>{
     ]],
     ['02  Territory and resources',[
       ['A, B and C','Hold the top, middle or bottom post uncontested for one second. A contested or empty post resets capture progress. The old owner keeps earning until ownership changes.'],
+      ['Troop losses','Both scripts and models see friendly deaths by type since the start, plus deaths by location and reinforcements over the last 10 seconds. If five gunners fall and five troops arrive, strength looks unchanged. Check what the attack gained before sending another wave.'],
       ['Model context','The model sees each visible unit, shared mission profiles, custom memory, the active goal and changes over the last 10, 30 and 60 seconds as they become available. Optional construction orders use positions checked against terrain and current vision. The model decides if and where to build.'],
       ['Budget review','By default command.review samples funds, income, free population, queued troops and idle time every 5 seconds. The latest context.economy accompanies each decision. In live model requests, maxQueueNow lists how many of each type could enter the queue if chosen alone. All types share one budget and queue.'],
       ['Production plans','The order label shows the plan ID. Scripts and models can repeat a mix of soldiers across lanes. Automatic orders respect reserved funds and stop after a time or count limit. Only paid orders consume resources. Cancelling a plan leaves the prepaid queue intact.'],
@@ -80,6 +81,7 @@ const Mechanics=(()=>{
     ]],
     ['02　据点、收入与兵力',[
       ['A、B、C 有什么用','依次对应上、中、下路据点。侦察兵不计入争夺。只有一方在圈内连续驻留 1 秒才能占领。双方同时在场或全部离开会重置进度。易手前，原占领方仍获得收入。'],
+      ['战损判断','脚本和模型都能看到本方各兵种累计阵亡、最近 10 秒各路阵亡和实际增援总数。例如上路阵亡 5 人，后方补进 5 人，全军人数没变。司令可结合据点得失和建筑伤害，判断下一波是否继续进攻。'],
       ['模型情报','对局时，模型能获得所有可见单位、共用任务表、自定义记忆和当前战略目标。对局时间足够后，逐步提供最近 10、30、60 秒的变化。候选建造指令按照地形和当前视野检查位置，是否建造、在哪里建造由模型决定。'],
       ['资金复核','司令部默认每 5 秒通过 command.review 复核余额、秒收入、空余人口、队列人数和资金闲置时长。每次决策可读最新的 context.economy。在线模型还会收到 maxQueueNow，表示只选某个兵种时当前最多能入队多少人。各兵种共用资金和队列，数量不能相加。'],
       ['持续生产计划','指令中的「生产计划」后面是计划名。脚本和模型都能让兵工厂按兵种和路线循环补兵。每单入队才预付并占用名额，余额不能低于预留资金。达到时间或数量限制即停止追加。取消计划后，已付款的订单仍会生产，可按订单单独取消。'],

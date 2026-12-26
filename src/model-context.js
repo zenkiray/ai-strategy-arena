@@ -1,5 +1,6 @@
 // Only project the caller's fog-filtered snapshot. No simulation or credentials.
 const ModelContext=(()=>{
+  const {laneIndex}=typeof FieldIntel==='undefined'?require('./intel.js'):FieldIntel;
   const pick=(row,keys)=>Object.fromEntries(keys.split(' ').filter(k=>row[k]!==undefined).map(k=>[k,row[k]]));
   function table(rows,fields){
     const columns=fields.split(' ');
@@ -43,7 +44,7 @@ const ModelContext=(()=>{
   }
   function battle(c){
     const b=c.battlefield;
-    return {construction:b.construction?.length?b.construction:undefined,
+    return {casualties:b.casualties,construction:b.construction?.length?b.construction:undefined,
       base:building(b.base),phase:b.phase||undefined,enemyNearBase:b.enemyNearBase,
       objectives:b.objectives,towers:b.towers.map(building),factories:b.factories.map(building),
       towerSites:b.towerSites.filter(t=>t.destroyed).map(t=>pick(t,'id x y workers paid progress')),
@@ -103,14 +104,14 @@ const ModelContext=(()=>{
     const fort=c.battlefield.towers[0]||towers[0];
     if(fort)rules.tower=pick(fort,'range damage maxAmmo');
     const fronts=lanes.map((lane,i)=>{
-      const inLane=u=>(u.y<293.5?0:u.y>516.5?2:1)===i;
+      const inLane=u=>laneIndex(u.y)===i;
       const own=c.units.filter(inLane),visible=enemies.filter(inLane);
       return {lane:lane.lane,allies:own.length,empty:own.filter(u=>u.type==='GUNNER'&&!u.ammo).length,
         visible:visible.length,enemyLowAmmo:visible.filter(u=>u.ammo<=r.units[u.type].ammo/4).length,trailUntil:lane.trailUntil>time?lane.trailUntil:undefined};
     });
     return {...data,requestId,urgent,tick,time,goal,memory,battlefield:battle(c),economy:budget(c),fronts,
       trends:trends?.length?table(trends,'seconds fundsDelta postsDelta baseHPDelta lost reinforced structureDamage'):undefined,
-      groups:c.groups.length?table(c.groups,'name size gunners carriers engineers scouts hp ammo'):undefined,
+      groups:c.groups.length?table(c.groups,'name size gunners carriers engineers scouts hp ammo losses'):undefined,
       units:roster(c.units),intel:{enemyBase:building(enemyBase),towers:towers.map(building),factories:factories.map(building),
         enemies:table(enemies,'id type x y hp ammo cargo'),
         contacts:contacts.length?table(contacts,'id type x y time'):undefined,
@@ -141,6 +142,7 @@ const ModelContext=(()=>{
           'Orders persist. Example {"action":"attack","type":"GUNNER","target":"BASE"}. attack/defend targets: lane, ENEMY or BASE (theirs/ours). attackUnit needs visible targetId. Post owner 1 yours, 0 neutral, -1 enemy. Contacts stale. Profile indices start at 0.',
           'Check trends, income/s and freeSlots. maxQueueNow shows alternatives sharing one prepaid queue. {"action":"produce","type":"ENGINEER","lane":"MID"} or {"action":"setProductionPlan","planId":"p1","cycle":[{"type":"GUNNER","lane":"MID","count":3}],"reserve":0,"maxCount":9,"duration":20}. New planId replaces old. Times in seconds.',
           prices+' Construction optional. Use ENGINEER, pay on arrival. battlefield.sites offers alternative orders, custom x,y allowed. '+tower.maxTowers+' tower slots within '+tower.minDistance+'-'+tower.maxDistance+' of home. rebuild destroyed towerId. '+factory.maxFactories+' factories raise training capacity to fullIncome. Spacing '+tower.minSpacing+'. Accepted orders may still need funds. Verify workers/progress.',
+          ...(c.battlefield.casualties?.last10s.lost?['Reinforcements can mask losses. Compare casualties.last10s.byLane (death location) with post control and structureDamage. If repeated losses gain little, consider regrouping, resupply or a different route.']:[]),
           ...(projects.length?['Check battlefield.construction before new builds. ALL or ENGINEER orders can pull builders off site. Use GUNNER or unitId to keep crews working.']:[]),
           ...(projects.some(p=>p.status==='PAUSED')?['PAUSED = paid, zero workers. Consider resume orders, or assign an engineer: buildFactory at the SAME x,y, rebuild by towerId for FORT. No second fee. Train an ENGINEER if needed.']:[]),
           'Use one selector field: type, group or unitId (unitIds allowed for setFormation). ALL skips scouts. Stance BALANCED/ASSAULT/CAUTIOUS/MANUAL, cover AUTO/PREFER/OFF, fire AUTO/HOLD/RETURN_FIRE, formation LINE/COLUMN/WEDGE/SPREAD. Optional priority 0-100, lease seconds. setMemory persists intent. requires references earlier successful id.'

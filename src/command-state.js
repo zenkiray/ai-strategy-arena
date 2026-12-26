@@ -3,6 +3,7 @@
 const CommandState=(()=>{
   const Support=typeof GroupSupport==='undefined'?require('./group-support.js'):GroupSupport;
   const {hz}=typeof EventCatalog==='undefined'?require('./event-catalog.js'):EventCatalog;
+  const {laneIndex}=typeof FieldIntel==='undefined'?require('./intel.js'):FieldIntel;
   const radius=220;
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const fresh=()=>({lastHitAt:null,hitX:null,hitY:null,hits:0,damage:0,losses:0});
@@ -116,10 +117,40 @@ const CommandState=(()=>{
     }
     rows.sort((a,b)=>(b.status==='PAUSED')-(a.status==='PAUSED'));
   }
+  // Count friendly events before decision batches can be coalesced or trimmed.
+  // A replacement can arrive in the same observation as a death.
+  class Casualties {
+    constructor(types){
+      this.total=0;
+      this.byType=Object.fromEntries(types.map(type=>[type,0]));
+      this.recent=[];
+    }
+    observe(e){
+      for(const v of e.events){
+        if(v.kind==='deploy'){
+          this.recent.push({tick:Math.round(v.time*hz)});
+        }else if(v.kind==='boom'&&Object.hasOwn(this.byType,v.type)){
+          this.total++;
+          this.byType[v.type]++;
+          this.recent.push({tick:Math.round(v.time*hz),lane:e.objectives[laneIndex(v.y)].lane});
+        }
+      }
+      let expired=0;
+      while(this.recent[expired]?.tick<=e.tick-10*hz)expired++;
+      if(expired)this.recent.splice(0,expired);
+    }
+    snapshot(){
+      const byLane={TOP:0,MID:0,BOTTOM:0};
+      let lost=0;
+      for(const v of this.recent)if(v.lane){byLane[v.lane]++;lost++;}
+      return {total:this.total,byType:{...this.byType},last10s:{lost,reinforced:this.recent.length-lost,byLane}};
+    }
+  }
   const collectors=[soldiers,defense,groups,construction];
   class State {
     static commands=Support.commands;
-    constructor(){
+    constructor(types){
+      this.casualties=new Casualties(types);
       this.support=new Support();
       this.history=new Map();
       this.pausedAt=new Map();
@@ -136,6 +167,7 @@ const CommandState=(()=>{
     apply(tick,units){this.support.apply(tick,units,this.history);}
     observe(e,names){
       this.table=null;
+      this.casualties.observe(e);
       // Sample even between requests, so a long decision interval does not reset the clock.
       const paused=new Map();
       for(const f of e.myFactories)if(!f.online&&!f.workers)paused.set(f.id,this.pausedAt.get(f.id)??e.tick);
@@ -171,7 +203,7 @@ const CommandState=(()=>{
     read(e,sensors){
       if(this.table)return this.table;
       // Use the interpreter's allowlist. Never expose internal events or another side's state.
-      const table={};
+      const table={casualties:this.casualties.snapshot()};
       for(const key of sensors)if(key!=='memory')table[key]=e[key];
       for(const collect of collectors)collect(table,this);
       return this.table=table;

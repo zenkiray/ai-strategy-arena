@@ -2,6 +2,18 @@
 
 [AI 弈场 · AI Strategy Arena](README.md)
 
+## v5.1.5 · 2026-12-26
+
+**中文**
+
+- 司令部从开局就能看到本方累计阵亡、分兵种阵亡、最近 10 秒各路阵亡和实际增援。模型和脚本共享战损数据，阵亡按实际位置归类。
+- 模型收到兵团累计阵亡数，近期有伤亡时会收到评估进攻收益的提示。是否继续进攻由司令决定。
+
+**English**
+
+- Model and script commanders see cumulative friendly deaths by type, plus deaths by location and reinforcements over the last 10 seconds, starting with the opening moments.
+- Models also receive group loss counts and a reminder to weigh recent losses against gains. Commanders decide whether to keep attacking.
+
 ## v5.1.4 · 2026-12-26
 
 **中文**

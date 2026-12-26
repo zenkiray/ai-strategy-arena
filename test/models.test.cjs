@@ -330,3 +330,47 @@ test('paused projects surface every review and resume with distinct workers and 
   assert.equal(s.players[0].activeFactories,1);assert.equal(s.forts.filter(f=>f.i===0).length,5);
   RTS.close(s);
 });
+
+test('reinforcements do not hide losses in model requests, even before the first trend',async t=>{
+  const requests=[];
+  t.mock.method(global,'fetch',async(_,opts)=>{
+    const {messages}=JSON.parse(opts.body);
+    const c=JSON.parse(messages[1].content);
+    requests.push({c,prompt:messages[0].content});
+    if(c.phase!=='START')return reply([]);
+    const hold={action:'holdPosition',type:'ALL'};
+    return reply(c.side?[hold]:[hold,{...plan,cycle:[{type:'GUNNER',lane:'MID',count:1}],maxCount:3}]);
+  });
+  const pair=[model(),model()];
+  for(const m of pair)m.opening=DecisionRuntime.deployment([{...roster[0],count:5}]);
+  const s=RTS.create(map,pair,0,120);
+  const step=async n=>{while(s.tick<n){tick(s,s.tick+6);await flush();}};
+  await step(12);
+  const own=s.units.filter(u=>!u.i);
+  const kill=target=>s.shells.push({type:'GUNNER',spec:{damage:9999},i:1,at:s.tick+1,target,end:{x:target.x,y:target.y}});
+  for(const [i,y] of [180,190,600].entries()){
+    await step(12+30*i);
+    Object.assign(own[i],{x:305,y});
+    kill(own[i]);
+  }
+  kill(s.forts.find(f=>!f.i));
+  await step(456);
+  const at=(time,side=0)=>requests.find(r=>r.c.time===time&&r.c.side===side);
+  const first=at(5).c;
+  assert.equal(first.units.rows.length,at(0).c.units.rows.length);
+  assert.equal(first.battlefield.towers.length,3);
+  assert.equal(first.trends,undefined);
+  assert.deepEqual(first.battlefield.casualties,{
+    total:3,byType:{GUNNER:3,SUPPLY:0,SCOUT:0,ENGINEER:0},
+    last10s:{lost:3,reinforced:3,byLane:{TOP:2,MID:0,BOTTOM:1}}
+  });
+  assert.match(at(5).prompt,/casualties.last10s.byLane/);
+  assert.equal(at(5,1).c.battlefield.casualties.total,0);
+  assert.doesNotMatch(at(5,1).prompt,/casualties.last10s.byLane/);
+  const trends=at(10).c.trends;
+  for(const k of ['lost','reinforced'])assert.equal(trends.rows[0][trends.columns.indexOf(k)],3);
+  const later=at(15).c.battlefield.casualties;
+  assert.equal(later.total,3);
+  assert.deepEqual(later.last10s,{lost:0,reinforced:0,byLane:{TOP:0,MID:0,BOTTOM:0}});
+  RTS.close(s);
+});

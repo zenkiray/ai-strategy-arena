@@ -4,6 +4,7 @@ const DecisionRuntime=(()=>{
   const contract=typeof DecisionContract==='undefined'?require('./decision-contract.js'):DecisionContract;
   const catalog=typeof EventCatalog==='undefined'?require('./event-catalog.js'):EventCatalog;
   const {hz}=catalog;
+  const {laneIndex}=typeof FieldIntel==='undefined'?require('./intel.js'):FieldIntel;
   const fault=reason=>{throw Error(reason);};
   const clone=value=>JSON.parse(JSON.stringify(value));
   const rosterTypes=['GUNNER','SUPPLY','ENGINEER','SCOUT'];
@@ -92,11 +93,11 @@ const DecisionRuntime=(()=>{
   function context(s,i,e,job,p){
     const state=p.commandState.read(e,Commander.sensors);
     const lanes=e.recon.map((r,j)=>({...r,owner:e.objectives[j].owner,
-      visibleTowers:e.enemyTowers.filter(t=>(t.y<293.5?0:t.y>516.5?2:1)===j).length}));
+      visibleTowers:e.enemyTowers.filter(t=>laneIndex(t.y)===j).length}));
     return {phase:job.phase,requestId:job.id,urgent:job.urgent,tick:s.tick,time:e.time,side:i,seed:e.seed,
       rules:p.decisions.rules,terrain:e.terrain,events:job.batch.events,
       battlefield:{base:{...e.home,underAttack:p.decisions.attackUntil>s.tick},
-        defense:state.defense,objectives:e.objectives,towers:e.myTowers,towerSites:e.myTowerSites,
+        casualties:state.casualties,defense:state.defense,objectives:e.objectives,towers:e.myTowers,towerSites:e.myTowerSites,
         factories:e.myFactories,construction:state.construction,enemyNearBase:e.enemyNearBase,phase:p.phase,posts:e.posts,enemyPosts:e.enemyPosts},
       economy:{...e.economy,productionPlan:e.productionPlan,funds:e.funds,freeSlots:e.capacity,queue:e.queue,factory:e.factory,deployReady:e.deployReady},
       intel:{lanes,enemies:e.enemies,enemyBase:e.enemyBase,towers:e.enemyTowers,factories:e.enemyFactories,

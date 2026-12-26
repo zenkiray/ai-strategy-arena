@@ -30,6 +30,8 @@ Both scripts run in one browser. Each visitor has a separate local library. Ther
 
 **Model input**　Each request sends system rules, optional tactics and a side-specific snapshot. Repeated assignments share zero-based `units.profiles` entries. Frequent events are counted with up to 12 key events in detail. Models get up to 32 pending receipts, nonduplicated entries from the latest 8 receipts, custom memory and completed 10, 30 and 60 second trends.
 
+**Troop losses**　`battlefield.casualties` reports friendly deaths since the start by type. Its rolling 10-second window counts deaths by location and total reinforcements, even in the opening seconds. Compare losses with post control and damage to enemy structures before sending another wave. Scripts read the same data at `context.battlefield.casualties`.
+
 **Construction decisions**　The default roster is full and has no engineers. Muster them before play or train them as slots open. `battlefield.sites` provides example orders checked against terrain and current visibility. Models can choose other coordinates or skip construction. Work is charged when engineers arrive and begin building. Check `battlefield.construction` for progress and stalled work. Orders to ALL can pull engineers off a project. Use the optional `resume` order to continue a paid site for free using its exact factory coordinates or tower ID.
 
 **Disable thinking**　Auto detects the DeepSeek and Alibaba Cloud DashScope hosts and sends `{"thinking":{"type":"disabled"}}` or `{"enable_thinking":false}` respectively. On other hosts, choose the preset supported by your provider. Some models do not support disabling reasoning. A successful connection alone cannot confirm the setting.

@@ -202,3 +202,24 @@ test('async decisions that arrive during pause or after victory cannot change th
   assert.equal(s.players[0].decisions.completed.length,0);
   assert.deepEqual(rows(s).map(r=>r.reason||r.status),['accepted','WRONG_PHASE']);
 });
+
+test('offline casualties use actual position and expire at exactly ten seconds without resetting totals',()=>{
+  const program=BattleOps.compile(`function decide(c){
+    if(c.phase==="SETUP")return [{action:"muster",type:"SUPPLY",lane:"TOP",count:2}];
+    if(c.phase==="START")return [{action:"holdPosition",type:"ALL"},{action:"every",name:"observe",seconds:1}];
+    const loss=c.battlefield.casualties;
+    return [{action:"setMemory",key:"total",value:loss.total},
+      {action:"setMemory",key:"supply",value:getCommandState().casualties.byType.SUPPLY},
+      {action:"setMemory",key:"mid",value:loss.last10s.byLane.MID}];
+  }`);
+  const s=RTS.create(map,[program,program],0,120);
+  to(s,29);
+  const target=s.units.find(u=>!u.i);
+  Object.assign(target,{x:300,y:405});
+  s.shells.push({type:'GUNNER',spec:{damage:9999},i:1,at:30,target,end:{x:300,y:405}});
+  to(s,330);
+  assert.deepEqual({...s.players[0].memory},{total:1,supply:1,mid:1});
+  assert.deepEqual({...s.players[1].memory},{total:0,supply:0,mid:0});
+  to(s,331);
+  assert.deepEqual({...s.players[0].memory},{total:1,supply:1,mid:0});
+});

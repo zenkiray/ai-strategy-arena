@@ -133,7 +133,7 @@ const BattleOps=(()=>{
     s.factories=[];s.forts=[];s.intel=[new Set(),new Set()];s.profile=new Map();
     s.players.forEach((p,i)=>{
       Object.assign(p.stats,{damageReceived:0,damageDealt:0,structureDamage:0,enemyRebuiltHP:0});
-      Object.assign(p,{observer:new recon.Observer(),bus:s.programs[i].createBus(),commandState:new State(),serial:0,memory:Object.create(null),queue:[],lastOrderId:0,contacts:new Map(),inbox:[],random:s.map.seed+12481,phase:'',
+      Object.assign(p,{observer:new recon.Observer(),bus:s.programs[i].createBus(),commandState:new State(models),serial:0,memory:Object.create(null),queue:[],lastOrderId:0,contacts:new Map(),inbox:[],random:s.map.seed+12481,phase:'',
         factorySerial:0,activeFactories:0,fullIncome:s.rule.income+3*s.rule.postIncome,
         factoryRules:Object.freeze({...industry.rules,hp:s.rule.limit>limit?3000:1800}),
         groups:new Set(),metrics:{factorySpent:0,factoriesBuilt:0,factoriesDestroyed:0,factoriesDemolished:0,coverUses:0,facilities:0,towerLoads:0,deliveries:0,supplyRuns:0,flanks:0,depotLoads:0,gunnerLoads:0,pistolLoads:0,
