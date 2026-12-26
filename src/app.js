@@ -305,10 +305,10 @@
       <small class="fundNote">已用资金 / 可用资金。开局后只算增援与重建，分母扣除开局配兵费用。</small>
       <table>${stats}</table>
       <div class="insights">${r.teams.map((v,i)=>`<p>${teamName(i)}${esc(v.advice[0]||'查看详细战报以分析策略。')}</p>`).join('')}</div>
-      <small>导出包含事件决策链、对局时间线、双方统计与指令行号，不含策略源码。</small>`,
+      <small>JSON 按时间汇总司令指令、执行结果和关键战况，便于模型复盘。HTML 保留详细事件与曲线。</small>`,
       btn('again','新一局')+btn('rematch','同图再战')+btn('replay',svg('play')+'回放')+btn('json','导出 JSON')+btn('html',svg('download')+'导出 HTML 战报','primary'));
     const name='ai-strategy-arena-'+game.id+'-'+seedText(room.seed)+'-'+r.behaviorSeed;
-    $('json').onclick=()=>download(name+'.json',JSON.stringify(r,null,2),'application/json');
+    $('json').onclick=()=>download(name+'.json',BattleReportJSON.stringify(r),'application/json');
     $('html').onclick=()=>download(name+'.html',game.report.html(r),'text/html');
     $('replay').onclick=()=>{close();room.phase='replay';seekReplay(0,true);};
     $('again').onclick=()=>fresh();

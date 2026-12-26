@@ -20,7 +20,7 @@ const manualEventsZh={
   onFactoryCancelled:["取消订单","成功取消本方订单。refund 为实际退款，active 表示取消前正在训练。"],
   onFactoryReady:["可开工","空闲且有名额和最低兵价时首次触发，条件恢复后再次触发。"],
   Command:"司令部",
-  onCommandReview:["战略复核","按 interval 周期触发，首轮在一个周期后。window 为已有样本覆盖的秒数。"],
+  onCommandReview:["战略复核","按 interval 周期复核。window 为采样时长，funds 为预付后余额，income 为每秒收入，freeSlots 为扣除排队后的空余人口，queued 为排队数，idleSeconds 为达到阈值后的资金闲置秒数。最新状态见 context.economy。"],
   onCommandStalemate:["战局僵持","据点未易手、无塔被毁且双方建筑合计耐久未出现足够的新低。"],
   onCommandFrontStalled:["战线受阻","窗口内己方前沿推进不超过 advance 的四分之一，当前双方人数均达 minForce。"],
   onCommandBreakthrough:["战线突破","窗口内己方前沿推进达到 advance，当前人数达 minForce。"],

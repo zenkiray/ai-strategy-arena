@@ -97,7 +97,8 @@ const CommandMonitor=(()=>{
       const {interval,window}=this.config;
       this.nextReview=env.tick+interval*hz;
       const r=this.history.report(window);
-      this.publish(K.CommandReview,{interval,window:r.window});
+      this.publish(K.CommandReview,{interval,window:r.window,funds:env.funds,income:env.income,
+        freeSlots:env.capacity,queued:env.queue.length,idleSeconds:r.idleSeconds});
       this.assess(r);
     }
     assess(r){

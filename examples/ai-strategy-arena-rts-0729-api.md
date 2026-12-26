@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front · API v7
 
-Game v5.1.1
+Game v5.1.2
 
 Write a complete legal strategy for one side in the restricted JavaScript dialect below. It must work on either side. Deliver a downloadable UTF-8 file named `ai-strategy-arena-rts-0729-strategy.js`.
 Keep API identifiers in English. Follow the player’s language for custom names, messages, tactical orders and notes. Chinese is allowed in these values.
@@ -51,7 +51,7 @@ Use different entry and exit thresholds and a cooldown to avoid oscillation. Tes
 
 ### Command · Command (15)
 
-- `command.review` — Command review · Immediate. Runs after each interval. window is the actual sampled duration available. data · interval: number, window: number
+- `command.review` — Command review · Immediate. Periodic budget snapshot. window is the sampled duration. funds excludes prepaid orders, income is per second, freeSlots excludes queued troops and idleSeconds tracks unused funds above the configured threshold. Read context.economy for current values. data · interval: number, window: number, funds: number, income: number, freeSlots: number, queued: number, idleSeconds: number
 - `command.stalemate` — Stalemate · 0.6 s. No post changed hands, tower fell or combined building HP reached a meaningful new low. data · seconds: number
 - `command.frontStalled` — Stalled front · 0.6 s. Advance at most one quarter of the threshold, with minForce on both sides in this lane. data · lane: string, allies: number, enemies: number, progress: number
 - `command.breakthrough` — Breakthrough · 0.6 s. The friendly front advanced by at least advance, with minForce allies now present. data · lane: string, allies: number, enemies: number, progress: number

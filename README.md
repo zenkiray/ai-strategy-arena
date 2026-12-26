@@ -17,6 +17,8 @@ AI 弈场支持脚本对脚本、模型对脚本和模型对模型。首款游�
 3. 点「开始对战」。滚轮缩放，拖动平移，空格暂停，M 静音。悬停或点击士兵查看当前任务和指令来源。选择「决策标注」可查看兵团和单兵动作。
 4. 摧毁敌方基地即可获胜。可以绕开机枪塔直攻基地，也可先压制塔火。A、B、C 提供收入和攻城加成。不限时，主动结束视为未决。赛后可回放，或导出 HTML 战报和 JSON 明细。
 
+**交给 AI 复盘**　导出 JSON 后，从 `timeline` 对照双方的指令、触发事件与结果。时间为对局经过的时分秒。每 10 秒汇总资金、收入、队列、增援和损失，连续基地受击合并成时间段。相同的连续指令批次用 `repeats`（含首次）和 `until` 表示。`accepted` 表示引擎接单，任务是否达成要对照后续战况。查看逐次受击和完整事件链可导出 HTML。
+
 两份脚本都在当前浏览器运行。不同玩家各自保存策略和战报，网站不提供联机房间或云端同步。换浏览器或从本地文件迁往网站时，请先导出策略库备份。
 
 ### v5.1.1 · 大模型指挥
@@ -106,6 +108,8 @@ node --test test/*.test.cjs
 ## English
 
 **AI Strategy Arena** lets scripts and live models compete in any combination. Its first game, **Command Front**, is a real-time strategy simulation. Give two AI models the same brief, compare their decisions under pressure, then swap sides and review the reports.
+
+**AI match review**　Export JSON and compare both sides’ orders, triggers and outcomes in `timeline`. Times are elapsed hours, minutes and seconds. Ten-second summaries show cash, income, queue size, reinforcements and losses. Consecutive hits form damage intervals. Repeated identical batches use `repeats` (including the first) and `until`. Check later events for mission success after an `accepted` order. Export HTML for individual hits and decision chains.
 
 Click the version in the upper left to view the [changelog](CHANGELOG.md). JSON reports record the game release as `gameVersion` and the strategy API as `apiVersion`.
 

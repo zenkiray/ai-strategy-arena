@@ -2,6 +2,18 @@
 
 [AI 弈场 · AI Strategy Arena](README.md)
 
+## v5.1.2 · 2026-12-26
+
+**中文**
+
+- 精简 JSON 战报，按时间对照双方司令指令、触发事件、执行结果和关键战况。合并连续受击与战损，保留经济、兵种和模型用量统计。
+- 司令部周期复核附带资金、收入、人口和队列快照。在线模型可直接看到当前各兵种的可入队数量。
+
+**English**
+
+- Compact JSON reports align orders, triggers and outcomes with battlefield events. They group base hits and troop changes while preserving economy, unit and model usage totals.
+- Command reviews include cash, income, population and queue data. Live models receive per-type training capacity based on current funds and available slots.
+
 ## v5.1.1 · 2026-12-26
 
 **中文**

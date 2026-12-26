@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front | Game mechanics
 
-Game v5.1.1 · Strategy API v7 · 79 system events plus custom signals.
+Game v5.1.2 · Strategy API v7 · 79 system events plus custom signals.
 
 [Strategy API](STRATEGY.en.md) · [中文](MECHANICS.md)
 
@@ -24,7 +24,9 @@ Game v5.1.1 · Strategy API v7 · 79 system events plus custom signals.
 
 **A, B and C**　Hold the top, middle or bottom post uncontested for one second. A contested or empty post resets capture progress. The old owner keeps earning until ownership changes.
 
-**Production plans**　Scripts and models can repeat a mix of soldiers across lanes. Automatic orders respect reserved funds and stop after a time or count limit. Only paid orders consume resources. Cancelling a plan leaves the prepaid queue intact.
+**Budget review**　By default command.review samples funds, income, free population, queued troops and idle time every 5 seconds. The latest context.economy accompanies each decision. In live model requests, maxQueueNow lists how many of each type could enter the queue if chosen alone. All types share one budget and queue.
+
+**Production plans**　The order label shows the plan ID. Scripts and models can repeat a mix of soldiers across lanes. Automatic orders respect reserved funds and stop after a time or count limit. Only paid orders consume resources. Cancelling a plan leaves the prepaid queue intact.
 
 **Income**　Income per second is 9 + 7 per post on standard maps, 11 + 7 per post with boosted income and 12 + 9 per post with rapid training. With no field factories, full production averages 13.33–15 credits/s or 18.33–20 with rapid training. One post sustains the base rate. Losing all posts drains reserves. Income arrives once a second. Keep cash for prepaid orders and rebuilding. Posts also increase damage against the base. Points are for review only.
 
@@ -76,7 +78,7 @@ Game v5.1.1 · Strategy API v7 · 79 system events plus custom signals.
 
 **Information**　Gunners see 212 units, suppliers and engineers 152. Allies share vision. The base radar sees through cover out to 300. A lost contact is retained for 12 seconds, with no live updates.
 
-**Spectating**　Use Orders and hover or pin a unit to inspect its mission, action and source. Zoom with the wheel or pinch. Read the decision chains in a report to see which callback issued an order.
+**Spectating**　Use Orders and hover or pin a unit to inspect its mission, action and source. Zoom with the wheel or pinch. Use the HTML report to inspect decision chains. The compact JSON timeline aligns orders, results and key events with ten-second summaries of funds and troop changes.
 
 ## 05  When do events arrive?
 
@@ -138,7 +140,7 @@ Shared fields　`id, kind, observedTick, chainId, depth, data`
 
 | Event | Event kind | Delay | Trigger | Fields |
 |---|---|---|---|---|
-| Command review | `command.review` | Immediate | Runs after each interval. window is the actual sampled duration available. | interval, window |
+| Command review | `command.review` | Immediate | Periodic budget snapshot. window is the sampled duration. funds excludes prepaid orders, income is per second, freeSlots excludes queued troops and idleSeconds tracks unused funds above the configured threshold. Read context.economy for current values. | interval, window, funds, income, freeSlots, queued, idleSeconds |
 | Stalemate | `command.stalemate` | 0.6 s | No post changed hands, tower fell or combined building HP reached a meaningful new low. | seconds |
 | Stalled front | `command.frontStalled` | 0.6 s | Advance at most one quarter of the threshold, with minForce on both sides in this lane. | lane, allies, enemies, progress |
 | Breakthrough | `command.breakthrough` | 0.6 s | The friendly front advanced by at least advance, with minForce allies now present. | lane, allies, enemies, progress |

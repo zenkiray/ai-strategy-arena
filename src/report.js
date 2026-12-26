@@ -84,7 +84,7 @@ const BattleReport = (() => {
     const counters = names.map(() => ({ shots:0, launches:0, guidedHits:0, guidedDamage:0 }));
     const curve = [{tick:0, seconds:0, scores:[0, 0]}];
     const baseCurve = [{tick:0,seconds:0,hp:opening.bases.map(b=>b.hp)}];
-    const timeline = [], byType = [];
+    const timeline = [], byType = [], budgets = [];
     let both50Ticks = 0;
     teams.forEach((team, i) => {
       counters[i].peak = opening.players[i].units;
@@ -102,9 +102,10 @@ const BattleReport = (() => {
       const at = seconds(frame.tick),lanes=routeNames();
       const values = frame.players.map(p => p.score);
       const previous = curve[curve.length - 1].scores;
-      const event = (i, type, detail, line) => {
+      const event = (i, type, detail, line, fact) => {
         const entry = { tick:frame.tick, seconds:at, team:names[i], type, detail, scores:values };
         if (line > 0 && line <= teams[i].lineCount) entry.line = line;
+        if (fact) entry.fact = {side:i, ...fact};
         timeline.push(entry);
       };
       if (frame.players.every(p => p.units >= 50)) both50Ticks++;
@@ -115,6 +116,9 @@ const BattleReport = (() => {
           lines.set(line, (lines.get(line) || 0) + 1);
         }
       });
+      if (state.v2 && frame.tick % (10*hz) === 0) {
+        budgets.push({tick:frame.tick,teams:frame.players.map(({funds,income,queue,units})=>({funds,income,queued:queue,units}))});
+      }
       const kills = [0, 0];
       for (const e of frame.events) {
         const i = e.i, c = counters[i], line = frame.players[i].line;
@@ -128,15 +132,17 @@ const BattleReport = (() => {
         }
         if(e.type==='FACTORY'){
           const label={factoryStarted:'兵工厂开工',factoryOnline:'兵工厂投产',factoryDemolished:'兵工厂拆除',boom:'兵工厂被摧毁'}[e.kind];
-          if(label)event(i,label,'#'+e.id+' ('+Math.round(e.point.x)+', '+Math.round(e.point.y)+')');
+          if(label)event(i,label,'#'+e.id+' ('+Math.round(e.point.x)+', '+Math.round(e.point.y)+')',null,
+            {event:e.kind==='boom'?'factoryDestroyed':e.kind,id:e.id,x:Math.round(e.point.x),y:Math.round(e.point.y)});
         }
-        if(e.kind==='boom'&&e.type==='FORT')event(i,'机枪塔被摧毁','机枪塔 #'+e.id);
+        if(e.kind==='boom'&&e.type==='FORT')event(i,'机枪塔被摧毁','机枪塔 #'+e.id,null,{event:'towerDestroyed',id:e.id});
         if(e.kind==='RebuildStarted'||e.kind==='Rebuilt'){
           const label='机枪塔 #'+e.id+' ('+Math.round(e.point.x)+', '+Math.round(e.point.y)+')';
-          if(e.kind==='RebuildStarted')event(i,'开始重建',label+' · −'+BattleOps.construction.cost);
-          else event(i,'重建完成',label);
+          const site={id:e.id,x:Math.round(e.point.x),y:Math.round(e.point.y)};
+          if(e.kind==='RebuildStarted')event(i,'开始重建',label+' · −'+BattleOps.construction.cost,null,{event:'towerStarted',...site});
+          else event(i,'重建完成',label,null,{event:'towerBuilt',...site});
         }
-        if(e.kind==='exposed')event(i,'最后一座塔被毁','所有机枪塔已被摧毁');
+        if(e.kind==='exposed')event(i,'最后一座塔被毁','所有机枪塔已被摧毁',null,{event:'allTowersLost'});
         if(e.kind==='phase')event(i,'策略切换',e.label,e.line);
         if(e.kind==='restock')event(i,'基地装填',BattleOps.book[e.type].name+' #'+e.id+' 补满弹药');
         const unit = byType[i].get(e.model||e.type);
@@ -147,11 +153,11 @@ const BattleReport = (() => {
           const label = unit.name + ' #' + e.id;
           if (e.kind === 'deploy') {
             unit.deployed++;
-            event(i, '部署', lanes[e.lane] + ' · ' + label, e.line);
+            event(i, '部署', lanes[e.lane] + ' · ' + label, e.line, {event:'deployed',type:unit.type});
           } else {
             unit.lost++;
             kills[1-i]++;
-            event(i, '损失', label + ' 阵亡，' + names[1-i] + ' +' + rule.kill, e.line);
+            event(i, '损失', label + ' 阵亡，' + names[1-i] + ' +' + rule.kill, e.line, {event:'lost',type:unit.type});
           }
         }
       }
@@ -159,7 +165,8 @@ const BattleReport = (() => {
         frame.posts.forEach(({lane, owner}, j) => {
           if (owner !== owners[j] && owner >= 0) {
             const before = owners[j] < 0 ? '中立' : names[owners[j]];
-            event(owner, '占领', lanes[lane] + '据点 · ' + before + ' → ' + names[owner]);
+            event(owner, '占领', lanes[lane] + '据点 · ' + before + ' → ' + names[owner],null,
+              {event:'postCaptured',lane,previousOwner:owners[j]});
           }
           owners[j] = owner;
         });
@@ -265,7 +272,7 @@ const BattleReport = (() => {
     return {
       game, gameVersion, title:'AI 弈场 · AI Strategy Arena',apiVersion:state.programs?.[0]?.apiVersion,mode:'指令前线 · RTS 步兵战场',seed,behaviorSeed:state.behaviorSeed??0,
       rule:{...(state.v2?BattleOps.rules(seed,state.rule.limit):rule),objective:RTS.objective,limitSeconds:null},hz,ticks:tick,durationSeconds:seconds(tick),
-      both50Seconds:seconds(both50Ticks),baseCurve,
+      both50Seconds:seconds(both50Ticks),baseCurve,budgets,
       winner:!fallen.length?'未决':winner < 0 ? '平局' : names[winner], reason, teams, curve, timeline,
       notes:[
         'baseCurve 记录双方基地剩余耐久。scores 和 score 为复盘积分，不用于判胜。数组依次为蓝方、橙方。',

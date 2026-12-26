@@ -65,9 +65,12 @@ try {
     const json=JSON.parse(await readFile(await save('#json'),'utf8')), html=await save('#html');
     assert.equal(json.game,id);
     assert.equal(json.seed,729);assert.equal(json.behaviorSeed,246802);
-    assert(json.teams.every(t=>t.events.decisions.length && t.events.counts['match.started']===1));
+    assert(json.teams.every(t=>t.decisions.accepted>0 && t.events.counts['match.started']===1));
+    assert(!json.baseCurve && !json.curve && json.teams.every(t=>!t.decisions.history));
+    for(const side of ['blue','orange'])assert(json.timeline.some(r=>r.side===side && r.orders?.length));
+    assert(json.timeline.some(r=>r.event==='baseDestroyed'));
     assert((await readFile(html,'utf8')).includes('事件决策链'));
-    assert(json.timeline.length>10 && json.teams.every(s=>s.activeLines.length));
+    assert(json.timeline.length>10 && json.timeline.some(r=>r.orders?.some(o=>o.line>0)));
     console.log(id,json.winner,json.teams.map(s=>s.score),'timeline',json.timeline.length,'rAF/s',fps);
     const tab=await browser.newPage();
     await tab.goto('file://'+html);assert((await tab.innerText('main')).includes(json.winner));await tab.close();

@@ -167,3 +167,41 @@ test('malformed or reserved model parameters are rejected before sending or coun
   }
   assert.equal(fetch.mock.callCount(),0);assert.equal(usage.requests,0);
 });
+
+test('quiet model turns get fresh review funds and per-type queue capacity without extra calls',async t=>{
+  const calls=[];
+  t.mock.method(global,'fetch',async(_,o)=>{
+    calls.push(JSON.parse(JSON.parse(o.body).messages.at(-1).content));
+    return reply([]);
+  });
+  const m=model();
+  m.opening=DecisionRuntime.deployment(roster);
+  const s=RTS.create(map,[m,script([{action:'holdPosition',type:'ALL'}])],0,120);
+  for(let n=0;n<52;n++){tick(s,s.tick+6);await flush();}
+  assert.equal(calls.length,3);
+  assert.deepEqual(calls.map(c=>c.tick),[0,150,300]);
+  for(const c of calls.slice(1)){
+    const review=c.events.find(e=>e.kind==='command.review');
+    const {funds,income,freeSlots,queued}=review.data;
+    assert.equal(funds,c.economy.funds);
+    assert.equal(income,c.economy.income);
+    assert.equal(freeSlots,c.rules.unitLimit-c.units.rows.length-queued);
+    assert.equal(queued,0);
+    assert.equal(c.economy.maxQueueNow.GUNNER,4);
+  }
+  assert.ok(calls[2].economy.funds>calls[1].economy.funds);
+  const c=calls[2];
+  const ctx={...c,units:[],groups:[],intel:{enemies:[],contacts:[],lanes:[]},
+    events:c.events.concat(Array.from({length:30},(_,id)=>({id:1000+id,kind:'unit.damaged'})))};
+  ctx.economy.funds=33;
+  ctx.economy.factory.freeSlots=2;
+  const snapshot=ModelContext.compact(ctx);
+  assert.equal(snapshot.events.length,24);
+  assert.ok(snapshot.events.some(e=>e.kind==='command.review'));
+  for(const [type,spec] of Object.entries(c.rules.units)){
+    assert.equal(snapshot.economy.maxQueueNow[type],Math.min(2,Math.floor(33/spec.cost)));
+  }
+  ctx.economy.freeSlots=0;
+  assert.equal(ModelContext.compact(ctx).economy.maxQueueNow.GUNNER,0);
+  RTS.close(s);
+});

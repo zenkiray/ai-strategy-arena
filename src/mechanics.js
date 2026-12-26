@@ -41,7 +41,8 @@ const Mechanics=(()=>{
     ]],
     ['02  Territory and resources',[
       ['A, B and C','Hold the top, middle or bottom post uncontested for one second. A contested or empty post resets capture progress. The old owner keeps earning until ownership changes.'],
-      ['Production plans','Scripts and models can repeat a mix of soldiers across lanes. Automatic orders respect reserved funds and stop after a time or count limit. Only paid orders consume resources. Cancelling a plan leaves the prepaid queue intact.'],
+      ['Budget review','By default command.review samples funds, income, free population, queued troops and idle time every 5 seconds. The latest context.economy accompanies each decision. In live model requests, maxQueueNow lists how many of each type could enter the queue if chosen alone. All types share one budget and queue.'],
+      ['Production plans','The order label shows the plan ID. Scripts and models can repeat a mix of soldiers across lanes. Automatic orders respect reserved funds and stop after a time or count limit. Only paid orders consume resources. Cancelling a plan leaves the prepaid queue intact.'],
       ['Income','Income per second is 9 + 7 per post on standard maps, 11 + 7 per post with boosted income and 12 + 9 per post with rapid training. With no field factories, full production averages 13.33–15 credits/s or 18.33–20 with rapid training. One post sustains the base rate. Losing all posts drains reserves. Income arrives once a second. Keep cash for prepaid orders and rebuilding. Posts also increase damage against the base. Points are for review only.'],
       ['Engineers','Pistol-only engineers cost 24 and have a cross marker. Bases and standing towers cannot be repaired. After a loss use rebuild for automatic relocation or rebuild to choose a site. Payment locks the position. Engineers must be within 64 with clear line of sight. Work starts when 150 credits are available and charges once. One engineer takes 30 seconds, two take 15. Progress survives interruptions. The tower returns with its original ID, full HP and ammo. Repeat after each loss.'],
       ['Budget utilization','Compare spending against the opening budget plus income. Post-opening utilization compares reinforcement and building costs against funds left after the initial roster plus income. A dash means no funds were available. Spending more does not guarantee victory.'],
@@ -54,7 +55,7 @@ const Mechanics=(()=>{
       ['Commander','Orders persist until replaced. Per-unit orders normally beat group orders, which beat team orders. Movement, logistics, stance, fire, cover and formation compete separately. resupply requests smart replenishment. returnToBase forces a full reload at home. Both resume the latest mission afterward.'],
       ['Soldiers','Gunners can shoot on the move. They choose targets, avoid fire and peek if they can reach cover and a firing position. Cover only blocks intersecting rays. Suppliers prioritize deliveries.'],
       ['Information','Gunners see 212 units, suppliers and engineers 152. Allies share vision. The base radar sees through cover out to 300. A lost contact is retained for 12 seconds, with no live updates.'],
-      ['Spectating','Use Orders and hover or pin a unit to inspect its mission, action and source. Zoom with the wheel or pinch. Read the decision chains in a report to see which callback issued an order.']
+      ['Spectating','Use Orders and hover or pin a unit to inspect its mission, action and source. Zoom with the wheel or pinch. Use the HTML report to inspect decision chains. The compact JSON timeline aligns orders, results and key events with ten-second summaries of funds and troop changes.']
     ]],
     ['05  When do events arrive?',[
       ['Detection','Combat runs at 30 ticks per second. Both players receive their own snapshots every 0.2 seconds. Events reflect earlier observations. The delay in the table starts at detection.'],
@@ -77,7 +78,8 @@ const Mechanics=(()=>{
     ]],
     ['02　据点、收入与兵力',[
       ['A、B、C 有什么用','依次对应上、中、下路据点。侦察兵不计入争夺。只有一方在圈内连续驻留 1 秒才能占领。双方同时在场或全部离开会重置进度。易手前，原占领方仍获得收入。'],
-      ['持续生产计划','脚本和模型都能让兵工厂按兵种和路线循环补兵。每单入队才预付并占用名额，余额不能低于预留资金。达到时间或数量限制即停止追加。取消计划后，已付款的订单仍会生产，可按订单单独取消。'],
+      ['资金复核','司令部默认每 5 秒通过 command.review 复核余额、秒收入、空余人口、队列人数和资金闲置时长。每次决策可读最新的 context.economy。在线模型还会收到 maxQueueNow，表示只选某个兵种时当前最多能入队多少人。各兵种共用资金和队列，数量不能相加。'],
+      ['持续生产计划','指令中的「生产计划」后面是计划名。脚本和模型都能让兵工厂按兵种和路线循环补兵。每单入队才预付并占用名额，余额不能低于预留资金。达到时间或数量限制即停止追加。取消计划后，已付款的订单仍会生产，可按订单单独取消。'],
       ['资金与攻城','常规、加速补给、快速动员的每秒收入分别为 9 + 7 × 据点数、11 + 7 × 据点数、12 + 9 × 据点数。没有增建兵工厂时，满产每秒平均消耗 13.33–15，快速动员为 18.33–20。零据点消耗储备，占一处可维持基础满产。每秒结算，订单预付，需另留排队和重建资金。据点还能提高对基地的伤害。积分仅供复盘。'],
       ['工兵与重建','工兵造价 24，配手枪，用十字标记。基地和存活的机枪塔均不能维修。塔被毁后，rebuild 让工兵自动另选位置，也可用 rebuild 指定新址。开工后锁定位置。施工时工兵与塔址的距离不超过 64 且无遮挡。开工一次扣 150，余额不足等待。单人需 30 秒，人数翻倍耗时减半。无人施工时保留进度，复工免费。完工后原编号机枪塔满血满弹，被毁可再次重建，次数不限。'],
       ['经济利用率','总支出 ÷（开局预算＋新增收入）。开局后资金利用率只看（增援开销＋重建开销＋兵工厂开销）÷（开局余额＋新增收入）。无可用资金时显示横线。高利用率只说明投入比例高，还要结合战损和重建次数判断效果。'],
@@ -90,7 +92,7 @@ const Mechanics=(()=>{
       ['指挥层','指令持续生效。默认单兵指令优先于兵团，兵团优先于全军或兵种。移动、补给、姿态、开火、掩体和队形各自判断冲突。'],
       ['单兵层','机枪兵可边走边打。自主行动时会分配目标，受威胁时寻找能挡住来火且有探身射界的位置。掩体只挡穿过它的射线，侧翼仍可命中。补给兵优先送弹。'],
       ['情报层','侦察兵视野 240，机枪兵视野 212，补给兵和工兵 152。友军共享所见，基地 300 范围内的雷达能穿透掩体。失联后保留 12 秒旧情报，期间看不到实时位置。'],
-      ['观战与复盘','打开决策标注，悬停或点击士兵可看任务、当前动作和来源。滚轮或双指缩放。战报里的决策链可追查触发事件与指令行号。']
+      ['观战与复盘','打开决策标注，悬停或点击士兵可看任务、当前动作和来源。滚轮或双指缩放。HTML 战报可追查事件与指令行号。精简 JSON 按时间列出双方调令、执行结果和战场大事，每 10 秒汇总资金与兵力变化。']
     ]],
     ['05　从观察到下令',[
       ['何时收到消息','战斗每秒模拟 30 帧。双方每 0.2 秒基于同一时刻各自可见的快照决策。下表的延时从检测到变化的那一轮开始。收到通知时战况可能已变。'],

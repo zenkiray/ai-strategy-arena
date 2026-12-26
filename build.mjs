@@ -34,7 +34,7 @@ function reloadResources(){
 reloadResources();`;
 const js=['"use strict";','/* '+read('vendor/acorn.LICENSE')+' */','const soundClips='+JSON.stringify(clips),
   'const Releases='+JSON.stringify(releases),'const GameVersion=Releases[0].version',
-  locale,core,bundle(['terrain','units','editor','paint','camera','order-panel','report','sound','library','map-pool']),resources,...['model-client','model-context','model-provider','model-ui'].map(source),bundle(['app'])].join('\n;\n');
+  locale,core,bundle(['terrain','units','editor','paint','camera','order-panel','report','sound','library','map-pool']),resources,...['report-json','model-client','model-context','model-provider','model-ui'].map(source),bundle(['app'])].join('\n;\n');
 new Script(js,{filename:'index.html'});
 const html=page.replace('/* ARENA_CSS */',()=>read('ui.css')).replace('/* ARENA_JS */',()=>js.replace(/<\/script/gi,'<\\/script'));
 let reference;

@@ -91,7 +91,7 @@ function scenario(side=0){
   const m=new Monitor((kind,data)=>fired.push({kind,...catalog.project(kind,data)}));
   m.configure({interval:3,window:3,cooldown:3,minForce:1,advance:50,stalemate:5,idleSeconds:1},0,1);
   const unit=(x,y=405)=>({x,y,hp:160,maxHp:160,type:'GUNNER',ammo:48,damage:4,reloadTime:.8});
-  const env={side,home:{x:side?1275:165},enemyBase:{x:side?165:1275,y:405,id:2},funds:1000,deployReady:true,
+  const env={side,home:{x:side?1275:165},enemyBase:{x:side?165:1275,y:405,id:2},funds:1000,income:9,capacity:118,deployReady:true,
     baseHP:2400,enemyBaseHP:2400,posts:0,gunners:2,lowAmmo:0,queue:[],objectives:['TOP','MID','BOTTOM'].map(lane=>({lane,owner:0})),
     myUnits:[unit(350),unit(390)],enemies:[unit(495)],myTowers:[{hp:300}],enemyTowers:[{hp:300}]};
   const stats={spent:500,initial:2,built:0,damageDealt:0,damageReceived:0,structureDamage:0};

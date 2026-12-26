@@ -1,6 +1,6 @@
 # AI Strategy Arena · Strategy reference v7
 
-Game v5.1.1 · Strategy API v7
+Game v5.1.2 · Strategy API v7
 
 [Game mechanics](MECHANICS.en.md)
 
@@ -71,7 +71,7 @@ function decide(context) {
 
 ### Command · Command (15)
 
-- `command.review` — Command review · Immediate. Runs after each interval. window is the actual sampled duration available. data · interval: number, window: number
+- `command.review` — Command review · Immediate. Periodic budget snapshot. window is the sampled duration. funds excludes prepaid orders, income is per second, freeSlots excludes queued troops and idleSeconds tracks unused funds above the configured threshold. Read context.economy for current values. data · interval: number, window: number, funds: number, income: number, freeSlots: number, queued: number, idleSeconds: number
 - `command.stalemate` — Stalemate · 0.6 s. No post changed hands, tower fell or combined building HP reached a meaningful new low. data · seconds: number
 - `command.frontStalled` — Stalled front · 0.6 s. Advance at most one quarter of the threshold, with minForce on both sides in this lane. data · lane: string, allies: number, enemies: number, progress: number
 - `command.breakthrough` — Breakthrough · 0.6 s. The friendly front advanced by at least advance, with minForce allies now present. data · lane: string, allies: number, enemies: number, progress: number

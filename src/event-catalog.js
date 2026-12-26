@@ -50,7 +50,7 @@ const EventCatalog=(()=>{
   const front={lane:'string',allies:'number',enemies:'number'},ratio={ratio:'number'};
   const siege={dealt:'number',net:'number',window:'number'};
   define('Command','Command',3,{},[
-    ['Review','Command review','Runs after each interval. window is the actual sampled duration available.',{interval:'number',window:'number'},0],
+    ['Review','Command review','Periodic budget snapshot. window is the sampled duration. funds excludes prepaid orders, income is per second, freeSlots excludes queued troops and idleSeconds tracks unused funds above the configured threshold. Read context.economy for current values.',{interval:'number',window:'number',funds:'number',income:'number',freeSlots:'number',queued:'number',idleSeconds:'number'},0],
     ['Stalemate','Stalemate','No post changed hands, tower fell or combined building HP reached a meaningful new low.',{seconds:'number'}],
     ['FrontStalled','Stalled front','Advance at most one quarter of the threshold, with minForce on both sides in this lane.',{...front,progress:'number'}],
     ['Breakthrough','Breakthrough','The friendly front advanced by at least advance, with minForce allies now present.',{...front,progress:'number'}],
