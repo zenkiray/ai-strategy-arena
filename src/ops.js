@@ -1,5 +1,6 @@
 // Production, tactical orders and observation for the RTS programming arena.
 const BattleOps=(()=>{
+  const decision=typeof DecisionRuntime==='undefined'?require('./decision.js'):DecisionRuntime;
   const recon=typeof Recon==='undefined'?require('./recon.js'):Recon;
   const industry=typeof FieldIndustry==='undefined'?require('./industry.js'):FieldIndustry;
   const State=typeof CommandState==='undefined'?require('./command-state.js'):CommandState;
@@ -31,19 +32,27 @@ const BattleOps=(()=>{
   const point=(x,y)=>({x,y});
   const bad=(line,msg)=>{throw Object.assign(Error(msg),{line});};
   const bounded=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function provider(decide,timeout=10){
+    if(typeof decide!=='function'||!Number.isFinite(timeout)||timeout<=0)throw Error('Invalid decision provider');
+    return Commander.program({provider:decide,timeout,book});
+  }
   function compile(source){
     const program=Commander.compile(source);
     program.book=book;
-    for(const row of program.roster){
-      if(!models.includes(row.type))bad(row.line,'仅支持 GUNNER、SUPPLY、ENGINEER 和 SCOUT');
-    }
-    // Preflight both sizes so an upload remains playable when the limit changes.
-    for(const size of [limit,maxLimit])roster(program,rules(0,size));
+    // No script is run against an opponent during preflight.
+    const map=Geo.battlefield(729);
+    try{
+      for(const n of [limit,maxLimit])for(const side of [0,1]){
+        const rule=rules(map.seed,n);
+        const start=decision.setup(program,map,rule,side);
+        roster(start,rule);
+      }
+    }catch(err){err.line??=1;throw err;}
     return program;
   }
-
-  function roster(program,rule){
-    const custom=program.roster;
+  function roster(program,rule,side=0,map){
+    const custom=program.roster??program.opening?.roster??decision.setup(program,
+      map??Geo.battlefield(rule.seed),rule,side).roster;
     const rows=[];
     let total=0,cost=0,adaptive=false;
     for(const row of custom.length?custom:opening(rule.limit===maxLimit)){
@@ -84,7 +93,7 @@ const BattleOps=(()=>{
     // Use actual rounded training ticks, including accelerated mobilization.
     const peak=Math.max(...Object.values(book).map(spec=>spec.cost*hz/factory.duration({rule},spec)));
     const standard=rule.mod===2?12:9;
-    rule.maxSpendPerSecond=peak;
+    rule.seed=seed;rule.maxSpendPerSecond=peak;
     rule.income=standard+(rule.mod===1?2:0);
     rule.postIncome=Math.floor(peak)+1-standard;
     rule.limit=unitLimit;rule.budget=unitLimit===maxLimit?maxBudget:budget;
@@ -132,17 +141,24 @@ const BattleOps=(()=>{
       b.hp=b.maxHp=Math.round(3150*scale);
       b.spec={type:'BASE',name:'基地',hp:b.hp,radius:48,armor:1,vision:300,damage:0,range:0,reload:0};
       construction.init(s,i,tower,scale);
+      p.decisions=s.programs[i].createScheduler?.(s,i)??new decision.Scheduler(s,i);
+      p.tape=[];p.history=[];p.cursor=0;
+
     });
   }
   // Visibility is shared by ALL scripts including legacy orders and automatic
   // target selection. Observe at the same instant for both sides.
-  function observe(s){
+  function refresh(s){
     s.identities=new Map();
     const army=[[],[]];
     for(const u of [...s.units,...s.forts,...s.factories,...s.bases]){
       army[u.i].push(u);s.identities.set(u.id,u);
     }
     s.sides=army;
+  }
+  function observe(s){
+    refresh(s);
+    const army=s.sides;
     for(const i of [0,1]){
       const observer=s.players[i].observer,seen=s.intel[i];
       seen.clear();
@@ -260,17 +276,59 @@ const BattleOps=(()=>{
       return point(1440-q.x,q.y);
     };
   }
+  function prepare(programs,map,rule){
+    return Promise.all(programs.map((program,i)=>decision.prepare(program,map,rule,i)));
+  }
+  function deploy(s,i){
+    const program=s.programs[i],p=s.players[i];
+    let start=program.opening;
+    if(program.provider&&!start)throw Error('Use RTS.createAsync for providers');
+    // Resolve both armies before spawning. No match-specific data on a reusable script.
+    try{
+      start??=program.roster?{roster:program.roster}:decision.setup(program,s.map,s.rule,i);
+      const plan=roster(start,s.rule);
+      if(start.layout&&!construction.layout(s,i,start.layout))throw Error('INVALID_LAYOUT');
+      p.opening=start;
+      if(start.error)p.setupError=start.error;
+      return plan;
+    }catch(err){
+      p.setupError=err.message;p.opening={roster:[]};
+      return roster(p.opening,s.rule);
+    }
+  }
   function plan(s,i,base,endResult){
-    const p=s.players[i];
+    const p=s.players[i],end=endResult!==undefined;
     p.commandState.begin(s.tick,s.sides[i]);
-    const e=snapshot(s,i,base);
+    const e=p.observation=snapshot(s,i,base);
     p.commandState.observe(e,p.groups);
+    if(p.playback)return [];
     p.bus.prepare(p,e,endResult);
-    const result=s.programs[i](e,query(s,i,e),p.bus);
-    if(endResult!==undefined)p.bus.feed.commit(s.tick);
-    p.memory=result.memory;
-    const m=p.metrics;m.steps+=result.ops;m.maxSteps=Math.max(m.maxSteps,result.ops);m.decisions++;m.orders+=result.orders.length;
-    return result.orders;
+    p.decisions.collect(s,i,e,query(s,i,e),end);
+    return p.decisions.take(s.tick);
+  }
+  function ready(s){
+    return s.players.some(p=>p.playback?p.playback[p.cursor]?.tick===s.tick:
+      p.decisions.completed.length||[...p.decisions.pending.values()].some(j=>j.deadline<=s.tick));
+  }
+  function commit(s,i,packets){
+    const p=s.players[i];
+    p.bus.now=s.tick;
+    if(p.playback){
+      while(p.playback[p.cursor]?.tick===s.tick){
+        const o=p.playback[p.cursor++];
+        if(o.name==='setMemory')p.memory[o.args[0]]=o.args[1];
+        else if(o.name==='deleteMemory')delete p.memory[o.args[0]];
+        else if(['note','setCommandGoal','cancelCommandGoal'].includes(o.name)){
+          p.bus.feed.message(0,o.name,o.args);p.bus.feed.commit(s.tick);
+        }else orders(s,i,[{...o,args:o.args.slice(),version:o.source.origin,
+          eligible:o.members?u=>o.members.includes(u.id):undefined}]);
+      }
+    }else{
+      for(const packet of packets??p.decisions.take(s.tick)){
+        p.decisions.apply(s,i,packet,list=>orders(s,i,list));
+      }
+    }
+    p.commandState.apply(s.tick,s.sides[i].filter(u=>u.lane));
   }
   function orders(s,i,commands){
     const p=s.players[i],ownUnits=s.sides[i].filter(u=>u.lane),book=s.programs[i].book;
@@ -284,6 +342,7 @@ const BattleOps=(()=>{
       const prior=ranks[channel],a=o.args[0],stamp=o.source.origin;
       const level=o.rank??(typeof a==='number'?60:p.groups.has(a)?40:20);
       const key=u.id+'-'+channel;
+      if(o.version!==undefined&&prior&&prior.stamp>stamp){o.stale=true;return false;}
       if(prior&&(prior.until>s.tick&&level<prior.level||stamp<prior.stamp&&level<=prior.level))return false;
       if(channel==='task'&&o.name==='rebuild'&&o.args.length===4&&!previousTasks.has(u)){
         previousTasks.set(u,{order:u.order,decision:u.decision,rank:prior});
@@ -298,6 +357,7 @@ const BattleOps=(()=>{
         if(channel==='supply')u.ai.request={name:o.name,decision};
         else u.decision=decision;
       }
+      (o.affected??=[]).push(u.id);
       winners.set(key,o);
       return true;
     }
@@ -336,7 +396,13 @@ const BattleOps=(()=>{
       // Membership is per player and applied in source order. A soldier has
       // at most one group. A member's standing mission survives regrouping.
       if(['createGroup','setGroup','joinGroup','disbandGroup','leaveGroup'].includes(name)){
-        const move=(u,value)=>{if(u&&u.group!==value){accepted.add(order);u.group=value;u.formation=null;}};
+        const move=(u,value)=>{
+          if(u&&u.group!==value){
+            accepted.add(order);
+            (order.changed??=[]).push({id:u.id,from:u.group||'',to:value});
+            u.group=value;u.formation=null;
+          }
+        };
         if(name==='leaveGroup'){
           if(!Number.isInteger(a))error();
           move(lookup(a),'');continue;
@@ -349,6 +415,8 @@ const BattleOps=(()=>{
           p.groups.delete(a);p.bus.disband(a);p.commandState.disband(a);continue;
         }
         if(!p.groups.has(a)&&p.groups.size>=s.rule.limit)bad(line,'分组数量不能超过人数上限');
+        if(name==='joinGroup'&&!lookup(b))continue;
+        if(!p.groups.has(a))accepted.add(order);
         p.groups.add(a);
         if(name==='joinGroup'){
           if(!Number.isInteger(b))error();
@@ -368,11 +436,10 @@ const BattleOps=(()=>{
             if(needed&&match(u))needed--;
             else move(u,'');
           }
-          for(const u of ownUnits)if(needed&&!u.group&&match(u)){move(u,a);needed--;}
+          for(const u of ownUnits)if(needed&&!u.group&&match(u)&&(!order.eligible||order.eligible(u))){move(u,a);needed--;}
         }
         continue;
       }
-      p.line=line;
       let selected;
       if(Number.isInteger(a))selected=[lookup(a)].filter(Boolean);
       else if(name==='setFormation'&&Array.isArray(a))selected=[...new Set(a)].map(lookup).filter(Boolean);
@@ -380,6 +447,8 @@ const BattleOps=(()=>{
       else if(validModel(a))selected=ownUnits.filter(u=>u.type===a);
       else if(p.groups.has(a))selected=ownUnits.filter(u=>u.group===a);
       else error();
+      if(order.targets)selected=selected.filter(u=>order.targets.includes(u.id));
+      if(order.eligible){selected=selected.filter(order.eligible);delete order.eligible;}
       if(name==='autoScout')selected=selected.filter(u=>u.type==='SCOUT');
       // Logistics temporarily overrides movement without replacing the mission.
       if(name==='resupply'||name==='returnToBase'){
@@ -453,7 +522,7 @@ const BattleOps=(()=>{
         u.order=name==='holdPosition'?{...order,at:point(u.x,u.y)}:order;
       }
     }
-    p.commandState.apply(s.tick,ownUnits);
+
     for(const o of winners.values())counts.set(o,(counts.get(o)||0)+1);
     // Only winning tasks may reserve a site. Recheck spacing against other
     // orders accepted in this decision and lock one destination per slot.
@@ -475,6 +544,11 @@ const BattleOps=(()=>{
     }
     p.bus.feed.commit(s.tick,commands,counts,accepted);
     for(const [o,count] of counts)p.bus.trace(o.source,o.name+'('+o.args.map(a=>Array.isArray(a)?'名单':a).join(', ')+') × '+count,o.line);
+    const o=commands[0];
+    if(!o)return {count:0};
+    const count=counts.get(o)||(accepted.has(o)?1:0);
+    if(count)p.line=o.line;
+    return {count,targets:o.affected};
   }
   function assign(s,u){
     const {name,args,at}=u.order,[,b,c]=args,d=u.dest,ally=s.bases[u.i],v=s.identities.get(b);
@@ -517,6 +591,6 @@ const BattleOps=(()=>{
     const gap=f.shape==='SPREAD'?31:15;
     u.dest.x=bounded(u.dest.x-side*row*gap,65,1375);u.dest.y=bounded(u.dest.y+col*gap,82,728);
   }
-  return {tower,allocateId,price,compile,rules,init,observe,plan,orders,factory,construction,industry,production:factory.advance,assign,formation,period,models,book,opening,roster,limit,budget};
+  return {refresh,prepare,provider,deploy,ready,commit,tower,allocateId,price,compile,rules,init,observe,plan,orders,factory,construction,industry,production:factory.advance,assign,formation,period,models,book,opening,roster,limit,budget};
 })();
 if(typeof module!=='undefined')module.exports=BattleOps;

@@ -2,12 +2,13 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 for(const [key,file] of Object.entries({acorn:'vendor/acorn',Geo:'geometry',Commander:'commander',UnitAI:'brain',RTS:'rts',BattleOps:'ops'}))
   global[key]=require('../src/'+file+'.js');
+const scenarioProgram=require('./scenario.cjs');
 
 const idle='muster(GUNNER,MID,1);function onMatchStarted(){holdPosition(ALL);setFireMode(ALL,HOLD)}';
 function scenario({orders='',handlers='',guns=1,packs=1,walls=[]}={}){
   const src='muster(GUNNER,MID,'+guns+');muster(SUPPLY,MID,'+packs+');'+
     'function onMatchStarted(){setFireMode(ALL,HOLD);holdPosition(ALL);'+orders+'}'+handlers;
-  const s=RTS.create({seed:729,walls,clearance:12},[src,idle].map(BattleOps.compile),0,120);
+  const s=RTS.create({seed:729,walls,clearance:12},[src,idle].map(scenarioProgram),0,120);
   const troops=s.units.filter(u=>!u.i);
   troops.forEach((u,j)=>Object.assign(u,{x:650+j*20,y:405}));
   return {s,troops,p:s.players[0],run(n){while(n-->0)RTS.step(s);}};

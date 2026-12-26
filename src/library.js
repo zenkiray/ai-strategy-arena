@@ -1,8 +1,8 @@
 // Persist source text and selections only. All imports pass the same compiler
 // as new uploads. IDs stay stable when strategies are renamed or reordered.
 const StrategyLibrary=(()=>{
-  // The stored text format is independent of the match API version.
-  const key='ai-strategy-arena.rts.library.events.v5';
+  const previousKey='ai-strategy-arena.rts.library.events.v5';
+  const key='ai-strategy-arena.rts.library.decide.v7';
   const defaults=['VECTOR','EMBER'];
   function validateTeams(names){
     if(!Array.isArray(names)||names.length!==2||names.some(n=>typeof n!=='string'||!n.trim()||n.length>12||/[\x00-\x1f]/.test(n)))
@@ -58,6 +58,11 @@ const StrategyLibrary=(()=>{
     }
     try{
       const raw=storage.getItem(key);
+      if(raw===null&&storage.getItem(previousKey)){
+        const old=JSON.parse(storage.getItem(previousKey));
+        teams=validateTeams(old.teams);
+        warning='API v7 · 旧策略保留在原库，请用 decide(context) 重写。';
+      }
       if(raw!==null){
         const data=parse(raw);
         items=data.records;teams=data.names;picks=data.selected;previous=raw;

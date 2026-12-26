@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front | Game mechanics
 
-Game v4.0.0 · Strategy API v6 · 79 system events plus custom signals.
+Game v5.0.0 · Strategy API v7 · 79 system events plus custom signals.
 
 [Strategy API](STRATEGY.en.md) · [中文](MECHANICS.md)
 
@@ -20,7 +20,7 @@ Game v4.0.0 · Strategy API v6 · 79 system events plus custom signals.
 
 **Income**　Income per second is 9 + 7 per post on standard maps, 11 + 7 per post with boosted income and 12 + 9 per post with rapid training. With no field factories, full production averages 13.33–15 credits/s or 18.33–20 with rapid training. One post sustains the base rate. Losing all posts drains reserves. Income arrives once a second. Keep cash for prepaid orders and rebuilding. Posts also increase damage against the base. Points are for review only.
 
-**Engineers**　Pistol-only engineers cost 24 and have a cross marker. Bases and standing towers cannot be repaired. After a loss use rebuild(ENGINEER, AUTO) for automatic relocation or rebuild(ENGINEER, id, x, y) to choose a site. Payment locks the position. Engineers must be within 64 with clear line of sight. Work starts when 150 credits are available and charges once. One engineer takes 30 seconds, two take 15. Progress survives interruptions. The tower returns with its original ID, full HP and ammo. Repeat after each loss.
+**Engineers**　Pistol-only engineers cost 24 and have a cross marker. Bases and standing towers cannot be repaired. After a loss use rebuild for automatic relocation or rebuild to choose a site. Payment locks the position. Engineers must be within 64 with clear line of sight. Work starts when 150 credits are available and charges once. One engineer takes 30 seconds, two take 15. Progress survives interruptions. The tower returns with its original ID, full HP and ammo. Repeat after each loss.
 
 **Budget utilization**　Compare spending against the opening budget plus income. Post-opening utilization compares reinforcement and building costs against funds left after the initial roster plus income. A dash means no funds were available. Spending more does not guarantee victory.
 
@@ -54,7 +54,7 @@ Game v4.0.0 · Strategy API v6 · 79 system events plus custom signals.
 
 **Reloading**　Empty cargo or pistol sends a supplier home. An empty gunner searches within 185, weighing travel direction, stock, cooldown, recent fire and cover. Without a supplier it heads home and keeps looking. After 4 s of pursuit it continues home but can still accept deliveries. A delivery bringing ammo to 24 or more ends the trip. Forced returns and units already loading cannot accept deliveries. Stay within 96 of home for 1.5 s to reload. Returning units do not shoot. Posts do not supply ammo.
 
-**Base**　Base HP 3,150 or 5,250 for large. Vulnerable from the start. attack(GUNNER, BASE) pushes past towers and prioritizes the base in range. attackUnit(id, enemyBase.id) needs current sight. Use attack(GUNNER, BASE) to approach unseen coordinates. Towers keep firing. Subtract 1 armor, multiply by min(1, 0.58 + 0.2 × owned posts) and round to the nearest integer, minimum 1.
+**Base**　Base HP 3,150 or 5,250 for large. Vulnerable from the start. A gunner attack targeting BASE pushes past towers and prioritizes the base in range. attackUnit needs current sight. Use {action:"attack",type:"GUNNER",target:"BASE"} to approach unseen coordinates. Towers keep firing. Subtract 1 armor, multiply by min(1, 0.58 + 0.2 × owned posts) and round to the nearest integer, minimum 1.
 
 **MG tower · FORT**　Visible only within allied sight and stationary while alive. HP 1,440 in standard matches or 2,400 in large matches, including rebuilt towers. Destroying a full tower takes 360 or 600 gunner hits respectively. Cover blocks shots in both directions. Range 220. Fires 8 rounds every 0.6 s, 2 ticks apart, 8 damage each. A full magazine holds 120 rounds. When empty the tower stops shooting for 4 s to reload automatically. No field supplies required.
 
@@ -62,7 +62,7 @@ Game v4.0.0 · Strategy API v6 · 79 system events plus custom signals.
 
 ## 04  Who makes the decisions?
 
-**Commander**　Orders persist until replaced. Per-unit orders normally beat group orders, which beat team orders. Script priority can override this. Movement, logistics, stance, fire, cover and formation compete separately. resupply(id) requests smart replenishment. returnToBase(id) forces a full reload at home. Both resume the latest mission afterward.
+**Commander**　Orders persist until replaced. Per-unit orders normally beat group orders, which beat team orders. Movement, logistics, stance, fire, cover and formation compete separately. resupply requests smart replenishment. returnToBase forces a full reload at home. Both resume the latest mission afterward.
 
 **Soldiers**　Gunners can shoot on the move. They choose targets, avoid fire and peek if they can reach cover and a firing position. Cover only blocks intersecting rays. Suppliers prioritize deliveries.
 
@@ -78,11 +78,13 @@ Game v4.0.0 · Strategy API v6 · 79 system events plus custom signals.
 
 **Thresholds**　Default low-ammo warning above 30%, recovery at or below 10%. Loss threshold 50% since the last alert. Rally requires 80% within 90 of the group center. A group can change these thresholds.
 
-**Timer warnings**　A one-off after or at stays on its original chain. Repeating the same task this way eventually reaches the depth limit. Schedule every once for recurring checks at intervals of at least one second. For production, listen for onFactoryReady and onFactoryCompleted. Warnings identify the task and calling line.
+**One entrypoint**　decide(context) receives visible events in context.events. SETUP chooses the roster and four tower positions, START supplies deployed IDs, BATTLE delivers events, END accepts notes. Return an ordered array or [] to wait.
 
-**Filtering**　Only declared handlers run. Disbanded groups, canceled zone watches and invalid recipients suppress stale deliveries. Signals are not recursive calls. A chain allows 12 levels and 64 children.
+**Concurrency**　Ordinary events are batched. The first hit in a burst against home, a low base HP warning and loss of the last tower can start an urgent decision in parallel. Combat continues. A newer defense can supersede a late attack while valid production still goes through.
 
-**Review**　A chain ID links direct signals and follow-ups. New observations and periodic timer firings start independent chains. Reports list subscribed calls and key actions, not every simulation tick.
+**History**　context.history keeps 64 recent receipts. context.results reports new outcomes. Use setMemory with requires to remember a plan after an order succeeds. Reports include reasons for skipped and rejected orders. Replays use the commands committed in the original match.
+
+**Timers**　Use every for repeating jobs of at least one second. Chaining after or at repeatedly reaches the depth limit of 12. Use factory.ready and factory.completed to recruit.
 
 ## 06  Command reviews
 
@@ -90,7 +92,7 @@ Game v4.0.0 · Strategy API v6 · 79 system events plus custom signals.
 
 **When to act**　Adaptive command reviews the battle every 5 seconds. Strategies can choose 3–10 seconds. They can still recruit after the last soldier dies, redirect a stalled wing or disrupt enemy reconstruction.
 
-**Relief and reserves**　Group tactics checks the vanguard every second. Nearby reserves can send a detachment and resume their latest mission after relief. Adaptive command checks time spent ready at home and can release part of a quiet garrison. These are decisions in the sample scripts.
+**Relief and reserves**　Group tactics checks the flanks during reviews. Nearby reserves can send a detachment and resume their latest mission after relief. Adaptive command checks time spent ready at home and can release part of a quiet garrison. These are decisions in the sample scripts.
 
 **What the commander sees**　getCommandState() combines friendly status, recent hits, group losses, available gunners, relief progress, base safety, production and visible threats. The strategy chooses its thresholds. No hidden attacker positions are disclosed.
 
@@ -102,152 +104,152 @@ Game v4.0.0 · Strategy API v6 · 79 system events plus custom signals.
 
 The delay starts at detection. Fields are in addition to the shared event envelope.
 
-Shared fields　`kind, domain, time, deliveredAt, chainId, depth`
+Shared fields　`id, kind, observedTick, chainId, depth, data`
 
 ### Match · Match (5)
 
-| Event | Handler | Delay | Trigger | Fields |
+| Event | Event kind | Delay | Trigger | Fields |
 |---|---|---|---|---|
-| Opening | `onMatchStarted` | Immediate | Runs once at time zero. Opening troops are in myUnits and do not produce deployment callbacks. | — |
-| Phase change | `onMatchPhaseChanged` | 0.2 s | Your phase label changed. name is the new phase. | name |
-| Income changed | `onMatchIncomeChanged` | 0.2 s | Fires once when your income rate changes. previous and income are the old and new rates, posts is the new count and canSustain indicates sustainable full production. | previous, income, posts, canSustain |
-| Funds available | `onMatchFundsReached` | 0.2 s | First sample at or above the watchFunds threshold, then on upward crossings. | funds |
-| Match over | `onMatchEnded` | Immediate | Base destroyed. result is 1 for a win, 0 for a draw or −1 for a loss. Manual stops do not count. | result |
+| Opening | `match.started` | Immediate | Runs once at time zero. Opening troops are in context.units and do not produce deployment events. | — |
+| Phase change | `match.phaseChanged` | 0.2 s | Your phase label changed. name is the new phase. | name |
+| Income changed | `match.incomeChanged` | 0.2 s | Fires once when your income rate changes. previous and income are the old and new rates, posts is the new count and canSustain indicates sustainable full production. | previous, income, posts, canSustain |
+| Funds available | `match.fundsReached` | 0.2 s | First sample at or above the watchFunds threshold, then on upward crossings. | funds |
+| Match over | `match.ended` | Immediate | Base destroyed. result is 1 for a win, 0 for a draw or −1 for a loss. Manual stops do not count. | result |
 
 ### Factory · Factory (5)
 
-| Event | Handler | Delay | Trigger | Fields |
+| Event | Event kind | Delay | Trigger | Fields |
 |---|---|---|---|---|
-| Order accepted | `onFactoryQueued` | 0.2 s | Paid and reserved a slot. position is one-based at acceptance. | orderId, type, lane, cost, buildTime, position |
-| Training started | `onFactoryStarted` | 0.2 s | This order reached the front. buildTime includes the map modifier in seconds. | orderId, type, lane, cost, buildTime |
-| Training complete | `onFactoryCompleted` | Immediate | The recruit is on the field. Use id to issue orders immediately. Opening troops are excluded. | orderId, type, lane, cost, buildTime, id |
-| Order cancelled | `onFactoryCancelled` | 0.2 s | refund is the amount returned. active indicates whether training had begun. | orderId, type, lane, cost, buildTime, refund, active |
-| Ready to train | `onFactoryReady` | Immediate | First idle sample with a free unit slot and funds for the cheapest soldier. Rearms when the condition clears. | funds, capacity |
+| Order accepted | `factory.queued` | 0.2 s | Paid and reserved a slot. position is one-based at acceptance. | orderId, type, lane, cost, buildTime, position |
+| Training started | `factory.started` | 0.2 s | This order reached the front. buildTime includes the map modifier in seconds. | orderId, type, lane, cost, buildTime |
+| Training complete | `factory.completed` | Immediate | The recruit is on the field. Use id to issue orders immediately. Opening troops are excluded. | orderId, type, lane, cost, buildTime, id |
+| Order cancelled | `factory.cancelled` | 0.2 s | refund is the amount returned. active indicates whether training had begun. | orderId, type, lane, cost, buildTime, refund, active |
+| Ready to train | `factory.ready` | Immediate | First idle sample with a free unit slot and funds for the cheapest soldier. Rearms when the condition clears. | funds, capacity |
 
 ### Command · Command (15)
 
-| Event | Handler | Delay | Trigger | Fields |
+| Event | Event kind | Delay | Trigger | Fields |
 |---|---|---|---|---|
-| Command review | `onCommandReview` | Immediate | Runs after each interval. window is the actual sampled duration available. | interval, window |
-| Stalemate | `onCommandStalemate` | 0.6 s | No post changed hands, tower fell or combined building HP reached a meaningful new low. | seconds |
-| Stalled front | `onCommandFrontStalled` | 0.6 s | Advance at most one quarter of the threshold, with minForce on both sides in this lane. | lane, allies, enemies, progress |
-| Breakthrough | `onCommandBreakthrough` | 0.6 s | The friendly front advanced by at least advance, with minForce allies now present. | lane, allies, enemies, progress |
-| Advantage gained | `onCommandAdvantageGained` | 0.6 s | Power ratio reaches advantage against at least minForce visible enemies. | ratio |
-| Advantage lost | `onCommandAdvantageLost` | 0.6 s | After a lead, power ratio falls to 1 or below with enough enemies visible. Lost contact alone does not count. | ratio |
-| Army depleted | `onCommandArmyDepleted` | 0.6 s | No living friendly soldiers. queued counts trainees. Canceled if troops arrive before delivery. | funds, queued |
-| Idle funds | `onCommandFundsIdle` | 0.6 s | Enough credits and capacity but no new order for idleSeconds. | funds, seconds |
-| High attrition | `onCommandAttritionHigh` | 0.6 s | Losses divided by initial strength plus arrivals in this window reach attrition. | ratio, casualties, window |
-| Supply crisis | `onCommandSupplyCrisis` | 0.6 s | The fraction of low-ammo gunners reaches supply. | ratio |
-| Ineffective siege | `onCommandSiegeIneffective` | 0.6 s | Damage reaches the threshold or a siege lasts at least half the window, yet net HP loss falls short. | dealt, net, window |
-| Rebuild pressure | `onCommandRebuildPressure` | 0.6 s | Building damage reaches damage and enemy rebuilt HP covers at least rebuildRatio of that damage. | dealt, net, window, enemyRebuiltHP |
-| Weak defense | `onCommandDefenseWeak` | 0.6 s | At least minForce visible enemies in the lane within 360 horizontal units of home. Enemy lane power exceeds allied power times advantage. | lane, allies, enemies |
-| Local opportunity | `onCommandOpportunity` | 0.6 s | At least minForce allies with a lane ratio at or above advantage. No inferred safety without visible enemy firepower. | lane, allies, enemies, ratio |
-| Missed objective | `onCommandStrategyFailed` | 0.6 s | The goal never reached target by its deadline. actual is the value at expiry. Replacing or canceling a goal invalidates pending notices. | name, metric, lane, target, actual |
+| Command review | `command.review` | Immediate | Runs after each interval. window is the actual sampled duration available. | interval, window |
+| Stalemate | `command.stalemate` | 0.6 s | No post changed hands, tower fell or combined building HP reached a meaningful new low. | seconds |
+| Stalled front | `command.frontStalled` | 0.6 s | Advance at most one quarter of the threshold, with minForce on both sides in this lane. | lane, allies, enemies, progress |
+| Breakthrough | `command.breakthrough` | 0.6 s | The friendly front advanced by at least advance, with minForce allies now present. | lane, allies, enemies, progress |
+| Advantage gained | `command.advantageGained` | 0.6 s | Power ratio reaches advantage against at least minForce visible enemies. | ratio |
+| Advantage lost | `command.advantageLost` | 0.6 s | After a lead, power ratio falls to 1 or below with enough enemies visible. Lost contact alone does not count. | ratio |
+| Army depleted | `command.armyDepleted` | 0.6 s | No living friendly soldiers. queued counts trainees. Canceled if troops arrive before delivery. | funds, queued |
+| Idle funds | `command.fundsIdle` | 0.6 s | Enough credits and capacity but no new order for idleSeconds. | funds, seconds |
+| High attrition | `command.attritionHigh` | 0.6 s | Losses divided by initial strength plus arrivals in this window reach attrition. | ratio, casualties, window |
+| Supply crisis | `command.supplyCrisis` | 0.6 s | The fraction of low-ammo gunners reaches supply. | ratio |
+| Ineffective siege | `command.siegeIneffective` | 0.6 s | Damage reaches the threshold or a siege lasts at least half the window, yet net HP loss falls short. | dealt, net, window |
+| Rebuild pressure | `command.rebuildPressure` | 0.6 s | Building damage reaches damage and enemy rebuilt HP covers at least rebuildRatio of that damage. | dealt, net, window, enemyRebuiltHP |
+| Weak defense | `command.defenseWeak` | 0.6 s | At least minForce visible enemies in the lane within 360 horizontal units of home. Enemy lane power exceeds allied power times advantage. | lane, allies, enemies |
+| Local opportunity | `command.opportunity` | 0.6 s | At least minForce allies with a lane ratio at or above advantage. No inferred safety without visible enemy firepower. | lane, allies, enemies, ratio |
+| Missed objective | `command.strategyFailed` | 0.6 s | The goal never reached target by its deadline. actual is the value at expiry. Replacing or canceling a goal invalidates pending notices. | name, metric, lane, target, actual |
 
 ### Soldiers · Unit (15)
 
-| Event | Handler | Delay | Trigger | Fields |
+| Event | Event kind | Delay | Trigger | Fields |
 |---|---|---|---|---|
-| Reinforcement | `onUnitDeployed` | 0.2 s | A newly trained unit has entered its spawn lane. | id, type, group, lane |
-| Under fire | `onUnitDamaged` | 0.2 s | Hits on one soldier in a decision round are combined into count and total damage. | id, type, group, count, damage |
-| Low HP | `onUnitHealthLow` | 0.2 s | HP fell to 30% or less. | id, type, group |
-| Unit lost | `onUnitDied` | 0.2 s | Last known group before death. byId can already return null. | id, type, group |
-| Low ammo | `onUnitAmmoLow` | 0.2 s | Weapon ammo fell to half, 24 MG or 6 pistol rounds. | id, type, group |
-| Empty weapon | `onUnitAmmoDepleted` | 0.2 s | The weapon ran dry. A supplier carries separate MG cargo. | id, type, group |
-| Ammo received | `onUnitSupplyReceived` | 0.2 s | This gunner received amount rounds from supplier ID from. | id, type, group, from, amount |
-| Delivery complete | `onUnitSupplyDelivered` | 0.2 s | This supplier delivered amount rounds to gunner ID to. | id, type, group, to, amount |
-| Cargo empty | `onUnitCargoDepleted` | 0.2 s | The supplier has no MG ammunition left. | id, type, group |
-| In cover | `onUnitCoverReached` | 0.2 s | Reached a position blocking an incoming line of fire. x and y are observed coordinates. | id, type, group, x, y |
-| Peeking | `onUnitPeekStarted` | 0.2 s | Moving to x and y for a firing angle. A shot is not guaranteed. | id, type, group, x, y |
-| Returning | `onUnitReturnStarted` | 0.2 s | Heading back to base for ammo. | id, type, group |
-| Reloaded | `onUnitRestocked` | 0.2 s | Finished reloading at home. | id, type, group |
-| Arrived | `onUnitArrived` | 0.2 s | Entered a radius of 18 for moveTo or 65 for advance. x and y are order coordinates. | id, type, group, x, y |
-| Stuck | `onUnitMovementBlocked` | 0.2 s | Moved at most 6 over 2 seconds while still far from goal. Returns and deliberate hiding are excluded. | id, type, group, x, y |
+| Reinforcement | `unit.deployed` | 0.2 s | A newly trained unit has entered its spawn lane. | id, type, group, lane |
+| Under fire | `unit.damaged` | 0.2 s | Hits on one soldier in a decision round are combined into count and total damage. | id, type, group, count, damage |
+| Low HP | `unit.healthLow` | 0.2 s | HP fell to 30% or less. | id, type, group |
+| Unit lost | `unit.died` | 0.2 s | Last known group before death. byId can already return null. | id, type, group |
+| Low ammo | `unit.ammoLow` | 0.2 s | Weapon ammo fell to half, 24 MG or 6 pistol rounds. | id, type, group |
+| Empty weapon | `unit.ammoDepleted` | 0.2 s | The weapon ran dry. A supplier carries separate MG cargo. | id, type, group |
+| Ammo received | `unit.supplyReceived` | 0.2 s | This gunner received amount rounds from supplier ID from. | id, type, group, from, amount |
+| Delivery complete | `unit.supplyDelivered` | 0.2 s | This supplier delivered amount rounds to gunner ID to. | id, type, group, to, amount |
+| Cargo empty | `unit.cargoDepleted` | 0.2 s | The supplier has no MG ammunition left. | id, type, group |
+| In cover | `unit.coverReached` | 0.2 s | Reached a position blocking an incoming line of fire. x and y are observed coordinates. | id, type, group, x, y |
+| Peeking | `unit.peekStarted` | 0.2 s | Moving to x and y for a firing angle. A shot is not guaranteed. | id, type, group, x, y |
+| Returning | `unit.returnStarted` | 0.2 s | Heading back to base for ammo. | id, type, group |
+| Reloaded | `unit.restocked` | 0.2 s | Finished reloading at home. | id, type, group |
+| Arrived | `unit.arrived` | 0.2 s | Entered a radius of 18 for moveTo or 65 for advance. x and y are order coordinates. | id, type, group, x, y |
+| Stuck | `unit.movementBlocked` | 0.2 s | Moved at most 6 over 2 seconds while still far from goal. Returns and deliberate hiding are excluded. | id, type, group, x, y |
 
 ### Groups · Group (8)
 
-| Event | Handler | Delay | Trigger | Fields |
+| Event | Event kind | Delay | Trigger | Fields |
 |---|---|---|---|---|
-| Group formed | `onGroupCreated` | 0.4 s | The group was first observed. | group, size, gunners, lowAmmo, ratio |
-| Member joined | `onGroupMemberJoined` | 0.4 s | One notice per new member, including initial members. | group, size, gunners, lowAmmo, ratio, id |
-| Member left | `onGroupMemberLeft` | 0.4 s | dead marks a death. Disbanding does not generate individual departures. | group, size, gunners, lowAmmo, ratio, id, dead |
-| Rallied | `onGroupRallied` | 0.4 s | The required share reached the rally radius around the group center x and y. | group, size, gunners, lowAmmo, ratio, x, y |
-| Heavy losses | `onGroupLossThresholdReached` | 0.4 s | Accumulated deaths reached the configured ratio. lost resets after the alert. | group, size, gunners, lowAmmo, ratio, lost |
-| Group short on ammo | `onGroupAmmoLow` | 0.4 s | The ratio exceeded the low threshold. Recovery rearms this notification. | group, size, gunners, lowAmmo, ratio |
-| Supply restored | `onGroupAmmoRecovered` | 0.4 s | The ratio fell to or below the recovery line with survivors present. | group, size, gunners, lowAmmo, ratio |
-| Group wiped out | `onGroupWipedOut` | 0.4 s | All remaining members died. Transfers or disbanding do not count. | group, size, gunners, lowAmmo, ratio |
+| Group formed | `group.created` | 0.4 s | The group was first observed. | group, size, gunners, lowAmmo, ratio |
+| Member joined | `group.memberJoined` | 0.4 s | One notice per new member, including initial members. | group, size, gunners, lowAmmo, ratio, id |
+| Member left | `group.memberLeft` | 0.4 s | dead marks a death. Disbanding does not generate individual departures. | group, size, gunners, lowAmmo, ratio, id, dead |
+| Rallied | `group.rallied` | 0.4 s | The required share reached the rally radius around the group center x and y. | group, size, gunners, lowAmmo, ratio, x, y |
+| Heavy losses | `group.lossThresholdReached` | 0.4 s | Accumulated deaths reached the configured ratio. lost resets after the alert. | group, size, gunners, lowAmmo, ratio, lost |
+| Group short on ammo | `group.ammoLow` | 0.4 s | The ratio exceeded the low threshold. Recovery rearms this notification. | group, size, gunners, lowAmmo, ratio |
+| Supply restored | `group.ammoRecovered` | 0.4 s | The ratio fell to or below the recovery line with survivors present. | group, size, gunners, lowAmmo, ratio |
+| Group wiped out | `group.wipedOut` | 0.4 s | All remaining members died. Transfers or disbanding do not count. | group, size, gunners, lowAmmo, ratio |
 
 ### Bases · Base (5)
 
-| Event | Handler | Delay | Trigger | Fields |
+| Event | Event kind | Delay | Trigger | Fields |
 |---|---|---|---|---|
-| Base alert | `onBaseThreatDetected` | 0.6 s | First visible enemy within 300 of home. | id, ally |
-| All clear | `onBaseThreatCleared` | 0.6 s | No visible enemies remain within 300 of home. | id, ally |
-| Last tower lost | `onBaseExposed` | 0.6 s | Your side lost its last tower. Bases are always vulnerable. | id, ally |
-| Base hit | `onBaseDamaged` | 0.6 s | Total hits on your base this round. | id, ally, count, damage |
-| Critical base HP | `onBaseHealthLow` | 0.6 s | Your base reached 30% HP or less. | id, ally |
+| Base alert | `base.threatDetected` | 0.6 s | First visible enemy within 300 of home. | id, ally |
+| All clear | `base.threatCleared` | 0.6 s | No visible enemies remain within 300 of home. | id, ally |
+| Last tower lost | `base.exposed` | Immediate | Your side lost its last tower. Bases are always vulnerable. | id, ally |
+| Base hit | `base.damaged` | Immediate | Total hits on your base this round. | id, ally, count, damage |
+| Critical base HP | `base.healthLow` | Immediate | Your base reached 30% HP or less. | id, ally |
 
 ### Towers · Tower (8)
 
-| Event | Handler | Delay | Trigger | Fields |
+| Event | Event kind | Delay | Trigger | Fields |
 |---|---|---|---|---|
-| Tower hit | `onTowerDamaged` | 0.6 s | Hits and damage to one friendly tower in a round. | id, ally, count, damage |
-| Tower reloading | `onTowerReloadStarted` | 0.6 s | Magazine empty. The tower cannot fire while reloading. | id, ally |
-| Tower ready | `onTowerReloaded` | 0.6 s | Reload complete. | id, ally |
-| Tower destroyed | `onTowerDestroyed` | 0.6 s | Use e.id for a friendly rebuild. x,y mark the destroyed tower. | id, ally, x, y |
-| Construction started | `onTowerRebuildStarted` | 0.6 s | Your side paid once. workers counts the engineers on site. | id, ally, x, y, workers |
-| Construction paused | `onTowerRebuildPaused` | 0.6 s | No friendly workers remain active. progress is retained (0–1). | id, ally, x, y, progress |
-| Construction resumed | `onTowerRebuildResumed` | 0.6 s | Friendly workers returned to a paid site. | id, ally, x, y, workers, progress |
-| Tower rebuilt | `onTowerRebuilt` | 0.6 s | A friendly or observed enemy tower has returned with its original ID, full HP and a full magazine. x,y mark its new position. | id, ally, x, y |
+| Tower hit | `tower.damaged` | 0.6 s | Hits and damage to one friendly tower in a round. | id, ally, count, damage |
+| Tower reloading | `tower.reloadStarted` | 0.6 s | Magazine empty. The tower cannot fire while reloading. | id, ally |
+| Tower ready | `tower.reloaded` | 0.6 s | Reload complete. | id, ally |
+| Tower destroyed | `tower.destroyed` | 0.6 s | Use e.data.id for a friendly rebuild. x,y mark the destroyed tower. | id, ally, x, y |
+| Construction started | `tower.rebuildStarted` | 0.6 s | Your side paid once. workers counts the engineers on site. | id, ally, x, y, workers |
+| Construction paused | `tower.rebuildPaused` | 0.6 s | No friendly workers remain active. progress is retained (0–1). | id, ally, x, y, progress |
+| Construction resumed | `tower.rebuildResumed` | 0.6 s | Friendly workers returned to a paid site. | id, ally, x, y, workers, progress |
+| Tower rebuilt | `tower.rebuilt` | 0.6 s | A friendly or observed enemy tower has returned with its original ID, full HP and a full magazine. x,y mark its new position. | id, ally, x, y |
 
 ### Reconnaissance · Recon (6)
 
-| Event | Handler | Delay | Trigger | Fields |
+| Event | Event kind | Delay | Trigger | Fields |
 |---|---|---|---|---|
-| Sector report | `onReconUpdated` | 0.6 s | Scout presence, tracked IDs, low-ammo count or trail coverage changed. At most one report per lane per round. | lane, count, ids, structureIds, ammo, maxAmmo, lowAmmo, scouts, trailUntil, observedAt |
-| Structure sighted | `onReconStructureFound` | 0.6 s | A scout or trail gained sight of a building. | id, x, y, type, hp |
-| Troops concentrated | `onReconClusterFormed` | 0.6 s | At least five troops tracked in one lane, on upward crossing. | lane, count, ids, structureIds, ammo, maxAmmo, lowAmmo, scouts, trailUntil, observedAt |
-| Low ammunition | `onReconAmmoLow` | 0.6 s | A tracked soldier or tower first seen at or below 25% ammunition or crossing that threshold. | id, x, y, type, ammo, maxAmmo |
-| Trail expired | `onReconTrailExpired` | 0.6 s | Last trail sample originating in this lane expired. Other sensors can remain. | lane, count, ids, structureIds, ammo, maxAmmo, lowAmmo, scouts, trailUntil, observedAt |
-| Scout down | `onReconScoutLost` | 0.6 s | A friendly scout was killed. | id, x, y |
+| Sector report | `recon.updated` | 0.6 s | Scout presence, tracked IDs, low-ammo count or trail coverage changed. At most one report per lane per round. | lane, count, ids, structureIds, ammo, maxAmmo, lowAmmo, scouts, trailUntil, observedAt |
+| Structure sighted | `recon.structureFound` | 0.6 s | A scout or trail gained sight of a building. | id, x, y, type, hp |
+| Troops concentrated | `recon.clusterFormed` | 0.6 s | At least five troops tracked in one lane, on upward crossing. | lane, count, ids, structureIds, ammo, maxAmmo, lowAmmo, scouts, trailUntil, observedAt |
+| Low ammunition | `recon.ammoLow` | 0.6 s | A tracked soldier or tower first seen at or below 25% ammunition or crossing that threshold. | id, x, y, type, ammo, maxAmmo |
+| Trail expired | `recon.trailExpired` | 0.6 s | Last trail sample originating in this lane expired. Other sensors can remain. | lane, count, ids, structureIds, ammo, maxAmmo, lowAmmo, scouts, trailUntil, observedAt |
+| Scout down | `recon.scoutLost` | 0.6 s | A friendly scout was killed. | id, x, y |
 
 ### Contacts · Enemy (4)
 
-| Event | Handler | Delay | Trigger | Fields |
+| Event | Event kind | Delay | Trigger | Fields |
 |---|---|---|---|---|
-| Enemy sighted | `onEnemySpotted` | 0.8 s | First sighting or first sighting after intel expired. | id, x, y, type |
-| Contact lost | `onEnemyLost` | 0.8 s | Last observed position. Loss of vision does not confirm a kill. | id, x, y, type |
-| Contact restored | `onEnemyRediscovered` | 0.8 s | Regained sight before intel expired. | id, x, y, type |
-| Intel expired | `onEnemyIntelExpired` | 0.8 s | Still unseen more than 12 seconds since last sighting. | id, x, y, type |
+| Enemy sighted | `enemy.spotted` | 0.8 s | First sighting or first sighting after intel expired. | id, x, y, type |
+| Contact lost | `enemy.lost` | 0.8 s | Last observed position. Loss of vision does not confirm a kill. | id, x, y, type |
+| Contact restored | `enemy.rediscovered` | 0.8 s | Regained sight before intel expired. | id, x, y, type |
+| Intel expired | `enemy.intelExpired` | 0.8 s | Still unseen more than 12 seconds since last sighting. | id, x, y, type |
 
 ### Watch zones · Area (4)
 
-| Event | Handler | Delay | Trigger | Fields |
+| Event | Event kind | Delay | Trigger | Fields |
 |---|---|---|---|---|
-| Zone entry | `onAreaEntered` | 0.8 s | ids lists newly visible enemies inside the area. | name, x, y, radius, threshold, count, ids |
-| Zone exit | `onAreaExited` | 0.8 s | ids lists known departures. lost lists contacts no longer visible. | name, x, y, radius, threshold, count, ids, lost |
-| Concentration detected | `onAreaClusterFormed` | 0.8 s | Count reached the threshold. ids lists all visible enemies in the area. | name, x, y, radius, threshold, count, ids |
-| Concentration dispersed | `onAreaClusterDispersed` | 0.8 s | Count fell below the threshold. ids contains remaining visible enemies. | name, x, y, radius, threshold, count, ids |
+| Zone entry | `area.entered` | 0.8 s | ids lists newly visible enemies inside the area. | name, x, y, radius, threshold, count, ids |
+| Zone exit | `area.exited` | 0.8 s | ids lists known departures. lost lists contacts no longer visible. | name, x, y, radius, threshold, count, ids, lost |
+| Concentration detected | `area.clusterFormed` | 0.8 s | Count reached the threshold. ids lists all visible enemies in the area. | name, x, y, radius, threshold, count, ids |
+| Concentration dispersed | `area.clusterDispersed` | 0.8 s | Count fell below the threshold. ids contains remaining visible enemies. | name, x, y, radius, threshold, count, ids |
 
 ### Posts · Post (3)
 
-| Event | Handler | Delay | Trigger | Fields |
+| Event | Event kind | Delay | Trigger | Fields |
 |---|---|---|---|---|
-| Capture started | `onPostCaptureStarted` | 0.8 s | capturer identifies the side making progress. | lane, x, y, owner, capturer, progress |
-| Capture interrupted | `onPostCaptureInterrupted` | 0.8 s | capturer identifies the interrupted side. | lane, x, y, owner, capturer, progress |
-| Post captured | `onPostOwnerChanged` | 0.8 s | previous and owner identify the old and new owners. | lane, x, y, owner, capturer, progress, previous |
+| Capture started | `post.captureStarted` | 0.8 s | capturer identifies the side making progress. | lane, x, y, owner, capturer, progress |
+| Capture interrupted | `post.captureInterrupted` | 0.8 s | capturer identifies the interrupted side. | lane, x, y, owner, capturer, progress |
+| Post captured | `post.ownerChanged` | 0.8 s | previous and owner identify the old and new owners. | lane, x, y, owner, capturer, progress, previous |
 
 ### Timers · Timer (1)
 
-| Event | Handler | Delay | Trigger | Fields |
+| Event | Event kind | Delay | Trigger | Fields |
 |---|---|---|---|---|
-| Timer | `onTimerFired` | Immediate | Runs when a scheduled task is due. Branch on name. | name |
+| Timer | `timer.fired` | Immediate | Runs when a scheduled task is due. Branch on name. | name |
 
 ### Signals · Signal (1)
 
-| Event | Handler | Delay | Trigger | Fields |
+| Event | Event kind | Delay | Trigger | Fields |
 |---|---|---|---|---|
-| Command signal | `onSignalReceived` | 0.2 s | Sent by emit. target identifies the recipient. data defaults to null. A longer delay can be specified. | target, name, data |
+| Command signal | `signal.received` | 0.2 s | Sent by emit. target identifies the recipient. data defaults to null. A longer delay can be specified. | target, name, data |
 
 ## Review checklist
 

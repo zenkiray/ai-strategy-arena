@@ -3,13 +3,14 @@ const assert=require('node:assert/strict');
 for(const [key,file] of Object.entries({acorn:'vendor/acorn',Geo:'geometry',Commander:'commander',UnitAI:'brain',RTS:'rts',BattleOps:'ops',Tactics:'tactics'})){
   global[key]=require('../src/'+file+'.js');
 }
+const scenarioProgram=require('./scenario.cjs');
 const wall={mirror:-1,points:[{x:680,y:375},{x:736,y:375},{x:736,y:442},{x:680,y:442}]};
 const one='muster(GUNNER,MID,1);';
 const enemy=one+'function onMatchStarted(){holdPosition(ALL)}';
 function match(orders,handlers='',walls=[wall],muster=one){
   const map={seed:729,clearance:12,walls};
   const script=muster+'function onMatchStarted(){'+orders+'}'+handlers;
-  const s=RTS.create(map,[script,enemy].map(BattleOps.compile),0);
+  const s=RTS.create(map,[script,enemy].map(scenarioProgram),0);
   const [u,v]=s.units;
   Object.assign(u,{x:650,y:350});Object.assign(v,{x:785,y:350});
   return {s,u,v,m:s.players[0].memory};
@@ -79,7 +80,7 @@ test('couriers hide without a firing position and empty cargo takes priority',()
   assert.equal(u.action,'RETURN');assert.equal(u.ai.hide,null);
 });
 test('bundled cover strategy uses terrain in a full match and switches to assault',()=>{
-  const s=RTS.create(Geo.battlefield(729),[Tactics.cover,Tactics.line].map(BattleOps.compile),0);
+  const s=RTS.create(Geo.battlefield(729),[Tactics.cover,Tactics.line].map(scenarioProgram),0);
   let shots=0;
   while(!s.done&&s.tick<915){
     RTS.step(s);

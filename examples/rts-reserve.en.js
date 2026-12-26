@@ -1,55 +1,54 @@
-// Secure three lanes and counterattack. Keep mid ready to intercept.
-function onMatchStarted() {
-  createGroup("First", unitLimit, ALL, TOP);
-  createGroup("Second", unitLimit, ALL, MID);
-  createGroup("Third", unitLimit, ALL, BOTTOM);
-  phase("Three-lane defense");
-  defend(ALL, TOP, TOP);
-  defend(ALL, MID, MID);
-  defend(ALL, BOTTOM, BOTTOM);
-  at("Sortie", 26);
-  at("Push", 42);
-  every("Reinforce", 1.4);
-}
-function strike() {
-  if (enemyNearBase || memory.push) return;
-  phase("Mid counter");
-  memory.push = true;
-  attack(ALL, BASE, MID);
-  attack(ALL, BASE, TOP);
-}
-function onTimerFired(e) {
-  if (e.name === "Sortie") strike();
-  if (e.name === "Reinforce" && deployReady) {
-    deploy(carriers < unitLimit / 12 || emptyAmmo > 4 ? SUPPLY : GUNNER, enemyNearBase ? MID : TOP);
+// Three-lane defense
+function decide(context) {
+  if (context.phase === "SETUP") return [];
+  if (context.phase === "END") return [];
+  const out = [];
+  const start = context.phase === "START";
+  const field = context.battlefield;
+  const eco = context.economy;
+  const n = context.rules.unitLimit;
+  const danger = field.base.underAttack || field.enemyNearBase;
+  let review = false;
+  let carriers = 0;
+  let guns = 0;
+  for (const u of context.units) {
+    if (u.type === "SUPPLY") carriers++;
+    if (u.type === "GUNNER") guns++;
   }
-  if (e.name === "Push") {
-    phase("Advance");
-    memory.push = true;
-    setStance(GUNNER, ASSAULT);
-    attack(ALL, BASE);
+  const push = context.time >= 26 || field.posts >= 2;
+  if (start) {
+    out.push({action:"createGroup", group:"North", count:n, type:"ALL", lane:"TOP"});
+    out.push({action:"createGroup", group:"Center", count:n, type:"ALL", lane:"MID"});
+    out.push({action:"createGroup", group:"South", count:n, type:"ALL", lane:"BOTTOM"});
+    out.push({action:"phase", name:"Three-lane defense"});
+    out.push({action:"defend", type:"ALL", lane:"TOP", target:"TOP"});
+    out.push({action:"defend", type:"ALL", lane:"MID", target:"MID"});
+    out.push({action:"defend", type:"ALL", lane:"BOTTOM", target:"BOTTOM"});
   }
-}
-function onPostOwnerChanged(e) {
-  if (posts >= 2) strike();
-}
-function onBaseThreatDetected() {
-  if (enemyNearBase) {
-    priority(90, 3);
-    phase("Intercept");
-    defend(ALL, ENEMY, MID);
+  for (const e of context.events) {
+    if (e.kind === "command.review" || e.kind === "command.stalemate") review = true;
+    if (e.kind !== "unit.deployed" || e.data.type === "SCOUT") continue;
+    const unit = e.data;
+    if (push && unit.type === "GUNNER") out.push({action:"setStance", unitId:unit.id, stance:"ASSAULT"});
+    const group = unit.lane === "MID" ? "Center" : unit.lane === "TOP" ? "North" : "South";
+    out.push({action:"joinGroup", group:group, unitId:unit.id});
+    out.push({action:"attack", unitId:unit.id, target:push ? "BASE" : unit.lane});
   }
-}
-function onBaseThreatCleared() {
-  priority(90);
-  if (memory.push) attack(ALL, BASE);
-  else defend(ALL, MID, MID);
-}
-function onUnitDeployed(e) {
-  if (e.type === SCOUT) return;
-  joinGroup(e.lane === TOP ? "First" : e.lane === MID ? "Second" : "Third", e.id);
-  if (memory.push && e.type === GUNNER) setStance(e.id, ASSAULT);
-  if (enemyNearBase) defend(e.id, ENEMY);
-  else if (memory.push) attack(e.id, BASE);
-  else defend(e.id, e.lane);
+  const mode = danger ? "Relief" : push ? "Siege" : "Hold";
+  if (!start && mode !== context.memory.mode) {
+    out.push({action:"phase", name:mode});
+    if (danger) out.push({action:"defend", group:"Center", target:"ENEMY"});
+    else if (push) {
+      out.push({action:"setStance", type:"GUNNER", stance:"ASSAULT"});
+      out.push({action:"attack", type:"ALL", target:"BASE"});
+    } else out.push({action:"defend", group:"Center", target:"MID"});
+  }
+  if (mode !== context.memory.mode) out.push({action:"setMemory", key:"mode", value:mode});
+
+  const type = carriers * 10 < guns ? "SUPPLY" : "GUNNER";
+  const reserve = 0;
+  if (review && eco.freeSlots && !eco.queue.length && eco.funds >= reserve + context.rules.units[type].cost) {
+    out.push({action:"produce", type:type, lane:danger ? "MID" : field.objectives[0].owner === 1 ? "BOTTOM" : "TOP", ifQueueEmpty:true});
+  }
+  return out;
 }

@@ -1,99 +1,81 @@
-function onMatchStarted() {
-  watchCommand({interval: 5, window: 15, stalemate: 25, cooldown: 15});
-  createGroup("Mobile reserve", floor(unitLimit / 4), GUNNER, MID);
-  attack(ALL, TOP, TOP);
-  attack(ALL, BOTTOM, BOTTOM);
-  defend(ALL, MID, MID);
-  setCommandGoal("Secure posts", "POSTS", 2, 25);
-  every("Reinforce", 1);
-}
-function train() {
-  if (!deployReady || queue.length >= 2) return;
-  const support = gunners >= 8 && carriers * 9 < gunners;
-  if (enemyNearBase && !engineers && !factory.busy && funds >= quote(ENGINEER).cost + 15) {
-    produce(ENGINEER, MID);
-    return;
+// Adaptive command
+function decide(context) {
+  if (context.phase === "SETUP") return [];
+  if (context.phase === "END") return [];
+  const out = [];
+  const start = context.phase === "START";
+  const field = context.battlefield;
+  const eco = context.economy;
+  const n = context.rules.unitLimit;
+  const danger = field.base.underAttack || field.enemyNearBase;
+  let review = false;
+  let carriers = 0;
+  let guns = 0;
+  for (const u of context.units) {
+    if (u.type === "SUPPLY") carriers++;
+    if (u.type === "GUNNER") guns++;
   }
-  produce(support && funds >= quote(SUPPLY).cost ? SUPPLY : GUNNER, memory.wing ?? MID);
-}
-function onTimerFired(e) {
-  if (e.name === "Reinforce") train();
-}
-function releaseGarrison(r) {
-  const s = getCommandState();
-  if (s.defense.safeSeconds < 12 || time < (memory.next ?? 0)) return false;
-  const idle = [];
-  for (const u of s.myUnits) {
-    if (u.ready && u.idleHomeSeconds >= 10) idle.push(u.id);
+  const push = context.time >= 48 || field.posts >= 2;
+  if (start) {
+    out.push({action:"createGroup", group:"North", count:n, type:"ALL", lane:"TOP"});
+    out.push({action:"createGroup", group:"Center", count:n, type:"ALL", lane:"MID"});
+    out.push({action:"createGroup", group:"South", count:n, type:"ALL", lane:"BOTTOM"});
+    out.push({action:"phase", name:"Adaptive command"});
+    out.push({action:"attack", type:"ALL", lane:"TOP", target:"TOP"});
+    out.push({action:"defend", type:"ALL", lane:"MID", target:"MID"});
+    out.push({action:"attack", type:"ALL", lane:"BOTTOM", target:"BOTTOM"});
   }
-  if (idle.length < max(6, ceil(gunners / 3))) return false;
-  const route = r.fronts.TOP.enemyPower < r.fronts.BOTTOM.enemyPower ? TOP : BOTTOM;
-  const count = floor(idle.length * 2 / 3);
-  note("Release " + count + " from home via " + route);
-  priority(65, 5);
-  for (let j = 0; j < count; j++) attack(idle[j], posts >= 2 ? BASE : route);
-  memory.next = time + 15;
-  memory.wing = route;
-  return true;
-}
-function onCommandReview() {
-  const r = getStrategicReport();
-  if (units === 0 || r.idleFunds > 0) train();
-  if (enemyNearBase || gunners < 6) return;
-  if (r.supplyPressure >= 0.6) {
-    note("Ammo low, ease pressure");
-    setStance(GUNNER, CAUTIOUS);
-    memory.push = false;
-  } else if (!releaseGarrison(r) && !memory.push && (posts >= 2 || r.enemyTowerNetDamage > 0)) {
-    memory.push = true;
-    phase("Siege");
-    setStance(GUNNER, ASSAULT);
-    attack(GUNNER, BASE);
-    attack(SUPPLY, BASE);
-    setCommandGoal("Siege progress", "DAMAGE", 120, 20);
+  for (const e of context.events) {
+    if (e.kind === "command.review" || e.kind === "command.stalemate") review = true;
+    if (e.kind !== "unit.deployed" || e.data.type === "SCOUT") continue;
+    const unit = e.data;
+    if (push && unit.type === "GUNNER") out.push({action:"setStance", unitId:unit.id, stance:"ASSAULT"});
+    const group = unit.lane === "MID" ? "Center" : unit.lane === "TOP" ? "North" : "South";
+    out.push({action:"joinGroup", group:group, unitId:unit.id});
+    out.push({action:"attack", unitId:unit.id, target:push ? "BASE" : unit.lane});
   }
-}
-function redirect() {
-  if (enemyNearBase || gunners < 6 || time < (memory.next ?? 0)) return;
-  const r = getStrategicReport(15);
-  const north = r.fronts.TOP;
-  const south = r.fronts.BOTTOM;
-  const weak = north.enemyPower < south.enemyPower ? TOP : BOTTOM;
-  const lane = memory.wing === weak ? (weak === TOP ? BOTTOM : TOP) : weak;
-  memory.wing = lane;
-  memory.next = time + 15;
-  memory.push = false;
-  note("Shift reserve to " + lane);
-  priority(65, 8);
-  createGroup("Mobile reserve", floor(gunners / 3), GUNNER);
-  attack("Mobile reserve", lane);
-  attack(SUPPLY, lane, MID);
-  setCommandGoal("Flank advance", "ADVANCE", 90, 18, lane);
-}
-function onCommandStrategyFailed(e) {
-  note(e.name + " " + e.actual + "/" + e.target);
-  redirect();
-}
-function onCommandStalemate() { redirect(); }
-function onCommandArmyDepleted() { train(); }
-function onCommandRebuildPressure() {
-  if (enemyNearBase || !enemyTowers.length) return;
-  let target = enemyTowers[0];
-  for (const t of enemyTowers) if (t.hp < target.hp) target = t;
-  note("Focus the weakest tower");
-  priority(75, 6);
-  attackUnit("Mobile reserve", target.id);
-}
-function onBaseThreatDetected() {
-  priority(95, 4);
-  defend("Mobile reserve", ENEMY);
-}
-function onBaseThreatCleared() {
-  if (!enemyNearBase) attack("Mobile reserve", memory.wing ?? BASE);
-}
-function onUnitDeployed(e) {
-  if (e.type === SCOUT) return;
-  if (e.type === ENGINEER) rebuild(e.id, AUTO);
-  else if (enemyNearBase) defend(e.id, ENEMY);
-  else attack(e.id, memory.push ? BASE : (memory.wing ?? MID));
+  const mode = danger ? "Relief" : push ? "Siege" : "Hold";
+  if (!start && mode !== context.memory.mode) {
+    out.push({action:"phase", name:mode});
+    if (danger) out.push({action:"defend", group:"Center", target:"ENEMY"});
+    else if (push) {
+      out.push({action:"setStance", type:"GUNNER", stance:"ASSAULT"});
+      out.push({action:"attack", type:"ALL", target:"BASE"});
+    } else out.push({action:"defend", group:"Center", target:"MID"});
+  }
+  if (mode !== context.memory.mode) out.push({action:"setMemory", key:"mode", value:mode});
+  if (start) {
+    out.push({action:"watchCommand", options:{interval:4, stalemate:16}});
+    out.push({action:"setCommandGoal", name:"Capture", metric:"POSTS", target:2, seconds:20});
+  }
+  if (review && !danger && !push) {
+    const idle = [];
+    let waiting = false;
+    for (const u of context.units) {
+      if (u.ready && u.idleHomeSeconds > 0) waiting = true;
+      if (u.ready && u.idleHomeSeconds >= 10) idle.push(u.id);
+    }
+    const report = getStrategicReport(12);
+    const north = report.fronts.TOP;
+    const south = report.fronts.BOTTOM;
+    let wing = north.enemyPower < south.enemyPower ? "TOP" : "BOTTOM";
+    if (report.stalemateSeconds >= 16 && wing === context.memory.lastWing) {
+      wing = wing === "TOP" ? "BOTTOM" : "TOP";
+    }
+    if (waiting) {
+      for (let k = 0; k < floor(idle.length * 2 / 3); k++) {
+        out.push({action:"attack", unitId:idle[k], target:wing});
+      }
+    } else if (wing !== context.memory.lastWing) {
+      out.push({id:"shift", action:"attack", group:"Center", target:wing});
+      out.push({action:"setMemory", key:"lastWing", value:wing, requires:"shift"});
+      out.push({action:"note", text:"Redirect reserve to " + wing});
+    }
+  }
+  const type = carriers * 10 < guns ? "SUPPLY" : "GUNNER";
+  const reserve = 0;
+  if (eco.freeSlots && !eco.queue.length && eco.funds >= reserve + context.rules.units[type].cost) {
+    out.push({action:"produce", type:type, lane:danger ? "MID" : field.objectives[0].owner === 1 ? "BOTTOM" : "TOP", ifQueueEmpty:true});
+  }
+  return out;
 }

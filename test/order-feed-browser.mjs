@@ -17,7 +17,7 @@ try{
   }
   await p.click('#start');
   for(const i of [0,1]){
-    const code='muster(GUNNER,MID,1);function onMatchStarted(){holdPosition(ALL);for(let j=0;j<24;j++)note("Team'+i+'-"+j);every("Check",1)}function onTimerFired(){note("<b>Check</b> "+time)}';
+    const code='function decide(c){if(c.phase==="SETUP")return [{action:"muster",type:"GUNNER",lane:"MID",count:1}];const out=[];if(c.phase==="START"){out.push({action:"holdPosition",type:"ALL"});for(let j=0;j<24;j++)out.push({action:"note",text:"Team'+i+'-"+j});out.push({action:"every",name:"Check",seconds:1})}for(const e of c.events)if(e.kind==="timer.fired")out.push({action:"note",text:"<b>Check</b> "+c.time});return out}';
     await p.setInputFiles('.upload.p'+i+' input[type=file]',{name:'team'+i+'.js',mimeType:'text/javascript',buffer:Buffer.from(code)});
     await p.waitForSelector('.upload.p'+i+' .valid');
   }

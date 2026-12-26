@@ -19,7 +19,10 @@ try{
   await p.selectOption('#templates',{label:'工事防卫'});
   assert.match(await p.innerText('#check'),/1432/);
   await p.click('#storeCode');
-  await p.setInputFiles('.upload.p1 input[type=file]',fileURLToPath(new URL('../examples/rts-siege.js',import.meta.url)));
+  // A bounded siege wave breaks a tower and leaves a window for reconstruction.
+  const wave=(await readFile(new URL('../examples/rts-siege.js',import.meta.url),'utf8'))
+    .replace('if (eco.freeSlots','if (context.time < 30 && eco.freeSlots');
+  await p.setInputFiles('.upload.p1 input[type=file]',{name:'wave.js',mimeType:'text/javascript',buffer:Buffer.from(wave)});
   await p.click('#launch');
   await p.waitForSelector('#json',{timeout:150000});
   await p.screenshot({path:join(dir,'report.png')});

@@ -54,7 +54,7 @@ try {
     assert((await p.innerText('#guideContent')).includes(id==='rts'?'enemyNearBase':'canBounce'));
     await shot(id+'-ref');
     await p.click('[data-page="4"]');
-    assert.match(await p.innerText('#guideContent'),/onGroupAmmoLow/);
+    assert.match(await p.innerText('#guideContent'),/group\.ammoLow/);
     await shot('events');
     await p.click('[data-page="2"]');
     assert.match(await p.innerText('#guideContent'),/JavaScript/);

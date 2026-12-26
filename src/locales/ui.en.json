@@ -1,4 +1,9 @@
 {
+  "事件目录": "Event directory",
+  "秒。补兵可检查": " s. Recruit using ",
+  "旧策略保留在原库，请用": "Previous strategies remain in the old library. Rewrite with ",
+  "重写。": ".",
+  "只能改写自建对象、数组": "Only locally created objects and arrays are writable",
   "侦察兵": "Scout",
   "自主侦察": "Patrol",
   "隐蔽撤离": "Evade",
@@ -305,7 +310,7 @@
   "掩体推进": "Cover advance",
   "中文": "中文",
   "搜索事件": "Filter events",
-  "搜索事件名、说明或字段": "Search handlers, descriptions or fields",
+  "搜索事件名、说明或字段": "Search events, descriptions or fields",
   "机制手册": "Mechanics",
   "下载手册": "Download manual",
   "未找到匹配事件": "No matches"

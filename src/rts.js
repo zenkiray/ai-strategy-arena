@@ -128,6 +128,24 @@ const RTS = (() => {
     }
     return null;
   }
+  async function createAsync(map,programs,behaviorSeed=0,unitLimit){
+    const prepared=await BattleOps.prepare(programs,map,BattleOps.rules(map.seed,unitLimit));
+    return create(map,prepared,behaviorSeed,unitLimit);
+  }
+  function recording(s){
+    return {apiVersion:Commander.catalog.version,gameVersion:typeof GameVersion==='undefined'?null:GameVersion,
+      seed:s.map.seed,behaviorSeed:s.behaviorSeed,limit:s.rule.limit,
+      sides:s.players.map(p=>({opening:p.opening,commands:p.tape}))};
+  }
+  function replay(map,tape){
+    if(tape.apiVersion!==Commander.catalog.version||tape.seed!==map.seed||
+       typeof GameVersion!=='undefined'&&tape.gameVersion!==GameVersion)throw Error('REPLAY_MISMATCH');
+    const programs=tape.sides.map(row=>({...BattleOps.provider(()=>{throw Error('Replay cannot invoke a provider');}),opening:row.opening}));
+    const s=create(map,programs,tape.behaviorSeed,tape.limit);
+    s.players.forEach((p,i)=>p.playback=tape.sides[i].commands);
+    return s;
+  }
+  function close(s){if(s?.v2)for(const p of s.players)p.decisions.clear();}
   function create(map,programs,behaviorSeed=0,unitLimit) {
     const s = {
       map,programs,behaviorSeed,tick:0,nextId:1,rule:rules(map.seed),done:false,winner:-1,
@@ -146,7 +164,7 @@ const RTS = (() => {
     s.bases = [make(s,0,'BASE',165,405),make(s,1,'BASE',1275,405)];
     if(s.v2)BattleOps.init(s);
     for (const i of [0,1]) {
-      try { stage(s,i,roster(programs[i],s.rule)); }
+      try { stage(s,i,s.v2?BattleOps.deploy(s,i):roster(programs[i],s.rule)); }
       catch(err) { err.side=i;throw err; }
     }
     return s;
@@ -191,11 +209,11 @@ const RTS = (() => {
       const p = s.players[i];
       if(s.v2){
         try {
-          BattleOps.orders(s,i,orders);
+          BattleOps.commit(s,i,orders);
           if(!s.tick&&p.layoutSet){
             const troops=s.units.filter(u=>u.i===i);
             if(troops.some(u=>p.sites.some(t=>distance(u,t)<32)))
-              stage(s,i,roster(s.programs[i],s.rule),troops);
+              stage(s,i,BattleOps.roster(p.opening,s.rule),troops);
           }
         }catch(err){err.side=i;throw err;}
       }else {
@@ -616,6 +634,11 @@ const RTS = (() => {
     s.events=[];
     if(s.v2 && s.tick%BattleOps.period===0)BattleOps.production(s,reinforce);
     if (s.tick%(s.v2?BattleOps.period:8)===0) decide(s);
+    else if(s.v2&&BattleOps.ready(s)){
+      // Commit returned commands between observations without delivering more events.
+      BattleOps.refresh(s);
+      for(const i of [0,1])BattleOps.commit(s,i);
+    }
     s.tick++;
     move(s);
     for (const u of s.units) fire(s,u);
@@ -641,7 +664,11 @@ const RTS = (() => {
     if(s.done&&s.v2){
       BattleOps.observe(s);
       for(const i of [0,1]){
-        try{BattleOps.plan(s,i,sense(s,i),s.winner===-1?0:s.winner===i?1:-1);}
+        try{
+          BattleOps.commit(s,i,BattleOps.plan(s,i,sense(s,i),s.winner===-1?0:s.winner===i?1:-1));
+          // A finished match has no later commit boundary, including for END.
+          s.players[i].decisions.clear();
+        }
         catch(err){err.side=i;throw err;}
       }
     }
@@ -699,6 +726,6 @@ const RTS = (() => {
       }))
     };
   }
-  return {create,step,frame,rules,stats,baseStats,hz,get objective(){return objective();},sense,limit,postRadius,budget,roster};
+  return {createAsync,recording,replay,close,create,step,frame,rules,stats,baseStats,hz,get objective(){return objective();},sense,limit,postRadius,budget,roster};
 })();
 if (typeof module !== 'undefined') module.exports = RTS;

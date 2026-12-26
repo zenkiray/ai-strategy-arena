@@ -41,9 +41,9 @@ try{
   await shot('en');
   await click('help');
   await p.click('[data-page="4"]');await p.fill('#eventSearch','supplydelivered');
-  assert.match(await p.innerText('#eventResults'),/onUnitSupplyDelivered/);
-  await p.fill('#eventSearch','CommandStrategyFailed');
-  assert.match(await p.innerText('#eventResults'),/onCommandStrategyFailed/);
+  assert.match(await p.innerText('#eventResults'),/unit\.supplyDelivered/);
+  await p.fill('#eventSearch','command.strategyFailed');
+  assert.match(await p.innerText('#eventResults'),/command\.strategyFailed/);
   await p.fill('#eventSearch','');await shot('events-en');
   await p.click('[data-page="5"]');
   const manual=await download('getManual');
@@ -77,8 +77,8 @@ try{
   const r=JSON.parse(await download('json'));
   assert.equal(r.teams[0].forces.find(u=>u.type==='ENGINEER').initial,4);
   assert.equal(r.teams[0].economy.available,r.teams[0].economy.remaining+r.teams[0].economy.spent);
-  assert.equal(r.apiVersion,6);
-  assert.ok(r.teams.every(t=>t.events.counts.onMatchStarted===1));
+  assert.equal(r.apiVersion,7);
+  assert.ok(r.teams.every(t=>t.events.counts['match.started']===1));
   assert.equal(r.teams[0].name,'先锋');
   const html=await download('html');
   assert.match(html,/Battle report/);

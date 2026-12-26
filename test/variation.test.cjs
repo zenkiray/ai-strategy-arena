@@ -2,10 +2,11 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 for(const [k,m] of Object.entries({acorn:'vendor/acorn',Geo:'geometry',Commander:'commander',RTS:'rts',UnitAI:'brain',BattleOps:'ops',BattleReport:'report'}))
   global[k]=require('../src/'+m+'.js');
+const scenarioProgram=require('./scenario.cjs');
 
 const orders='muster(GUNNER,MID,24);muster(SUPPLY,MID,3);function onMatchStarted(){memory.value=random();attack(ALL,MID)}';
 function create(seed,script=orders){
-  return RTS.create(Geo.battlefield(729),[script,script].map(BattleOps.compile),seed);
+  return RTS.create(Geo.battlefield(729),[script,script].map(scenarioProgram),seed);
 }
 function simulate(seed){
   const s=create(seed),log=[],opening=RTS.frame(s);

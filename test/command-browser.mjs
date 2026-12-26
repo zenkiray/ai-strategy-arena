@@ -12,9 +12,9 @@ try{
   await p.goto(process.env.ARENA_URL||new URL('../index.html',import.meta.url).href);
   await p.click('#seed');await p.fill('#number','0729');await p.fill('#behaviorSeed','1234');await p.click('#apply');
   await p.click('#help');await p.click('[data-page="4"]');
-  await p.fill('#eventSearch','onCommand');
+  await p.fill('#eventSearch','command.');
   const text=await p.innerText('#eventResults');
-  const names=new Set(text.match(/onCommand[A-Z]\w+/g));
+  const names=new Set(text.match(/command\.[a-z]\w+/g));
   assert.equal(names.size,15);
   await p.click('#close');await p.click('#start');
   for(const [i,label] of ['司令部应变','工事防卫'].entries()){
@@ -30,11 +30,11 @@ try{
   };
   const report=JSON.parse(await download('json'));
   assert.equal('v'+report.gameVersion,await p.innerText('#gameVersion'));
-  assert.equal(report.teams[0].events.counts.onCommandReview,1);
-  assert.equal(report.teams[1].events.counts.onCommandReview,undefined);
+  assert.equal(report.teams[0].events.counts['command.review'],1);
+  assert.equal(report.teams[1].events.counts['command.review'],1);
   assert.equal(report.teams[0].events.stopped,0);
   const html=await download('html');
-  assert.match(html,/onCommandReview/);
+  assert.match(html,/command\.review/);
   assert.ok(html.includes('v'+report.gameVersion));
   assert.deepEqual(errors,[]);
   console.log('Command catalog, both templates, scheduled review and report exports OK');

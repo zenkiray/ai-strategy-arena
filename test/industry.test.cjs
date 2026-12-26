@@ -2,10 +2,11 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 for(const [key,file] of Object.entries({acorn:'vendor/acorn',Geo:'geometry',Commander:'commander',UnitAI:'brain',RTS:'rts',BattleOps:'ops',BattleReport:'report'}))
   global[key]=require('../src/'+file+'.js');
+const scenarioProgram=require('./scenario.cjs');
 const idle='muster(GUNNER,MID,1);function onMatchStarted(){holdPosition(ALL);setFireMode(ALL,HOLD)}';
 function game(orders,handlers='',other=idle,n=5,seed=729,size=120){
   const script='muster(ENGINEER,MID,'+n+');function onMatchStarted(){setFireMode(ALL,HOLD);'+orders+'}'+handlers;
-  const s=RTS.create({seed,walls:[],clearance:12},[script,other].map(BattleOps.compile),0,size);
+  const s=RTS.create({seed,walls:[],clearance:12},[script,other].map(scenarioProgram),0,size);
   const workers=s.units.filter(u=>!u.i);
   workers.forEach((u,j)=>Object.assign(u,{x:355+j%3*16,y:390+Math.floor(j/3)*16}));
   const to=t=>{while(s.tick<t&&!s.done)RTS.step(s);return s.players[0];};
@@ -151,7 +152,7 @@ test('all three map economies exactly sustain uninterrupted mixed queues at thre
 test('mirrored site search clears terrain and respects factory and tower footprints in both directions',()=>{
   const industry=BattleOps.industry;
   for(const seed of [729,732,735,301,912]){
-    const s=RTS.create(Geo.battlefield(seed),[idle,idle].map(BattleOps.compile));
+    const s=RTS.create(Geo.battlefield(seed),[idle,idle].map(scenarioProgram));
     const [a,b]=[0,1].map(i=>industry.query(s,i,'findFactorySite',[]));
     assert.equal(a.x+b.x,1440);assert.equal(a.y,b.y);
     for(const wall of s.map.walls){

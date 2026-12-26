@@ -39,11 +39,11 @@ try{
   const body=await p.locator('#dialogBody').boundingBox();
   assert(check.y >= body.y && check.y+check.height<=body.y+body.height+1);
   await shot('editor');await p.click('#back');
-  await upload(0,{name:'large.js',mimeType:'text/plain',buffer:Buffer.from('muster(SUPPLY, TOP, 110);function onMatchStarted(){}')});
+  await upload(0,{name:'large.js',mimeType:'text/plain',buffer:Buffer.from('function decide(context){return context.phase==="SETUP"?[{action:"muster",type:"SUPPLY",lane:"TOP",count:110}]:[]}')});
   await p.waitForSelector('.p0 .planInfo');
   assert.match(await p.innerText('.p0 .planInfo'),/按比例调整.*93 \/ 120.*1488/);
-  await upload(0,{name:'invalid.js',mimeType:'text/plain',buffer:Buffer.from('muster(SUPPLY, TOP, 201);function onMatchStarted(){}')});
-  await p.waitForSelector('.upload .error');assert.match(await p.innerText('.upload .error'),/上限/);
+  await upload(0,{name:'invalid.js',mimeType:'text/plain',buffer:Buffer.from('function decide(context){return context.phase==="SETUP"?[{action:"muster",type:"SUPPLY",lane:"TOP",count:201}]:[]}')});
+  await p.waitForSelector('.upload .error');assert.match(await p.innerText('.upload .error'),/INVALID_ROSTER/);
   await upload(0,script);
   await p.waitForSelector('.p0 .planInfo');assert.match(await p.innerText('.p0 .planInfo'),/1401/);
   assert(await p.isDisabled('#launch'));
@@ -92,7 +92,8 @@ try{
   }
   const report=JSON.parse(await readFile(join(output,'ai-strategy-arena-rts-0729.json'),'utf8'));
   assert(report.both50Seconds>7);
-  assert(report.teams[0].stats['机枪塔命中']>0);
+  assert(report.teams.some(t=>t.stats['机枪塔命中']>0));
+  assert(report.teams.every(t=>t.decisions.accepted>0&&t.decisions.rejected===0));
   const survivor=report.teams.find(t=>t.baseHP>0);
   assert.equal(report.teams.filter(t=>!t.baseHP).length,1);
   assert.equal(report.winner,survivor.name);

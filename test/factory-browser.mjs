@@ -22,14 +22,21 @@ try{
   await p.click('#seed');await p.fill('#number','0729');await p.fill('#behaviorSeed','0');await p.click('#apply');
   await p.click('#start');
   const source=`
-    muster(GUNNER,TOP,unitLimit-10);
-    function onMatchStarted(){produce(ENGINEER,MID);after("second",0.2);after("cancel",0.4)}
-    function onTimerFired(e){
-      if(e.name==="second")produce(SUPPLY,MID);
-      else {cancelProduction(queue[1].id);produce(GUNNER,BOTTOM)}
-    }
-    function onFactoryCompleted(e){if(e.type===ENGINEER)rebuild(e.id,AUTO)}
-    function onFactoryCancelled(e){note("refund "+e.refund)}`;
+    function decide(c){
+      if(c.phase==="SETUP")return [{action:"muster",type:"GUNNER",lane:"TOP",count:c.rules.unitLimit-10}];
+      if(c.phase==="START")return [{action:"produce",type:"ENGINEER",lane:"MID"},{action:"after",name:"second",seconds:0.2},{action:"after",name:"cancel",seconds:0.4}];
+      const out=[];
+      for(const e of c.events){
+        if(e.kind==="timer.fired" && e.data.name==="second")out.push({action:"produce",type:"SUPPLY",lane:"MID"});
+        if(e.kind==="timer.fired" && e.data.name==="cancel"){
+          out.push({action:"cancelProduction",orderId:c.economy.queue[1].id});
+          out.push({action:"produce",type:"GUNNER",lane:"BOTTOM"});
+        }
+        if(e.kind==="factory.completed"&&e.data.type==="ENGINEER")out.push({action:"rebuild",unitId:e.data.id,towerId:"AUTO"});
+        if(e.kind==="factory.cancelled")out.push({action:"note",text:"refund "+e.data.refund});
+      }
+      return out;
+    }`;
   await p.setInputFiles('.upload.p0 input[type=file]',{name:'factory.js',mimeType:'text/javascript',buffer:Buffer.from(source)});
   await p.waitForSelector('.p0 .planInfo');
   await p.click('#write1');await p.selectOption('#templates',{label:'工事防卫'});await p.click('#storeCode');
@@ -55,8 +62,8 @@ try{
   const [file]=await Promise.all([p.waitForEvent('download'),p.click('#json')]);
   const r=JSON.parse(await readFile(await file.path(),'utf8')),team=r.teams[0];
   assert.equal(r.rule.limit,200);
-  assert.equal(team.events.counts.onFactoryCompleted,2);
-  assert.equal(team.events.counts.onFactoryCancelled,1);
+  assert.equal(team.events.counts['factory.completed'],2);
+  assert.equal(team.events.counts['factory.cancelled'],1);
   assert.equal(team.stats['退还资金'],16);
   assert.equal(team.economy.reinforcements,35);
   assert.equal(team.events.stopped,0);

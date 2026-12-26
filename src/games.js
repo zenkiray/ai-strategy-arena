@@ -11,10 +11,12 @@ registerGame({
   timerHint(program){
     if(!program.warnings?.length)return '';
     const calls=program.warnings.map(w=>'L'+w.line+' '+w.api+'('+JSON.stringify(w.task)+')').join(' · ');
-    return '⚠ '+calls+' · 可能自我续约，事件链上限为 12 层。周期任务用 every，最短周期为 1 秒。补兵可监听 onFactoryReady。';
+    return '⚠ '+calls+' · 可能自我续约，事件链上限为 12 层。周期任务用 every，最短周期为 1 秒。补兵可检查 factory.ready。';
   },
-  summary(program,rule){
-    const plan=BattleOps.roster(program,rule);
+  summary(program,rule,side,map){
+    let plan;
+    try{plan=BattleOps.roster(program,rule,side,map);}
+    catch(err){return 'SETUP · '+err.message;}
     const engineers=plan.groups.filter(g=>g.type==='ENGINEER').reduce((n,g)=>n+g.count,0);
     return (plan.adjusted?'按比例调整 · ':'')+'开局 '+plan.total+' / '+rule.limit+' 人 · 工兵 '+engineers+' · 花费 '+plan.cost+' / '+rule.budget+' · 余额 '+(rule.budget-plan.cost);
   },

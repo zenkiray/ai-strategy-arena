@@ -13,7 +13,7 @@ try{
   const chosen=await seed();
   assert.notEqual(first,chosen);
   await p.click('#start');
-  const source='muster(GUNNER,MID,1); function onMatchStarted(){holdPosition(ALL);setFireMode(ALL,HOLD);at("late",121)}function onTimerFired(e){note("passed 120")}';
+  const source='function decide(c){if(c.phase==="SETUP")return [{action:"muster",type:"GUNNER",lane:"MID",count:1}];if(c.phase==="START")return [{action:"holdPosition",type:"ALL"},{action:"setFireMode",type:"ALL",mode:"HOLD"},{action:"at",name:"late",seconds:121}];for(const e of c.events)if(e.kind==="timer.fired")return [{action:"note",text:"passed 120"}];return []}';
   for(const i of [0,1]){
     await p.setInputFiles('#modal input[data-player="'+i+'"]',{name:'idle'+i+'.js',mimeType:'text/javascript',buffer:Buffer.from(source)});
     await p.waitForSelector('.p'+i+' .filedesc .valid');

@@ -1,6 +1,6 @@
 const CodeEditor = (() => {
   const keywords = new Set(['if', 'else', 'let', 'const', 'var', 'function', 'return', 'while', 'for', 'of', 'break', 'continue', 'null', 'true', 'false']);
-  const constants = new Set(Commander.constants);
+  const constants = new Set([...Commander.constants,'context','events','memory','history','results','battlefield','economy','intel','action']);
   const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   const token = /\/\/[^\r\n]*|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[a-zA-Z_$][\w$]*|[&<>"']/g;
 

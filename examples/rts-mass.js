@@ -1,72 +1,54 @@
-// Take both flanks. Recall mid on alert and resume when clear.
-function onMatchStarted() {
-  createGroup("North", unitLimit, ALL, TOP);
-  createGroup("Center", unitLimit, ALL, MID);
-  createGroup("South", unitLimit, ALL, BOTTOM);
-  phase("Flank pressure");
-  attack(ALL, TOP, TOP);
-  defend(ALL, MID, MID);
-  attack(ALL, BOTTOM, BOTTOM);
-  at("Breakout", 32);
-  every("Reinforced", 1);
-}
-function push() {
-  if (memory.push) return;
-  memory.push = true;
-  phase("Siege");
-  setStance(GUNNER, ASSAULT);
-  attack(ALL, BASE);
-  cancel("Breakout");
-}
-function onPostOwnerChanged(e) {
-  if (posts >= 2 && lowAmmo < gunners / 3) push();
-}
-function onTimerFired(e) {
-  if (e.name === "Breakout") push();
-  if (e.name === "Reinforced" && deployReady) {
-    const wing = objectives[0].owner === 1 ? TOP : BOTTOM;
-    deploy(carriers < unitLimit / 10 || cargo < 144 ? SUPPLY : GUNNER, enemyNearBase ? MID : wing);
+// Flank pressure
+function decide(context) {
+  if (context.phase === "SETUP") return [];
+  if (context.phase === "END") return [];
+  const out = [];
+  const start = context.phase === "START";
+  const field = context.battlefield;
+  const eco = context.economy;
+  const n = context.rules.unitLimit;
+  const danger = field.base.underAttack || field.enemyNearBase;
+  let review = false;
+  let carriers = 0;
+  let guns = 0;
+  for (const u of context.units) {
+    if (u.type === "SUPPLY") carriers++;
+    if (u.type === "GUNNER") guns++;
   }
-}
-function onUnitDeployed(e) {
-  if (e.type === SCOUT) return;
-  joinGroup(e.lane === TOP ? "North" : e.lane === MID ? "Center" : "South", e.id);
-  if (memory.push && e.type === GUNNER) setStance(e.id, ASSAULT);
-  if (e.type === ENGINEER) rebuild(e.id, AUTO);
-  else if (enemyNearBase) defend(e.id, ENEMY);
-  else attack(e.id, memory.push ? BASE : e.lane);
-}
-function onBaseThreatDetected() {
-  if (!enemyNearBase) return;
-  phase("Fallback");
-  priority(90, 2);
-  defend(ALL, ENEMY, MID);
-}
-function onBaseThreatCleared() {
-  if (!enemyNearBase) {
-    priority(90);
-    phase(memory.push ? "Siege" : "Flank pressure");
-    if (memory.push) attack(ALL, BASE);
-    else attack(ALL, MID, MID);
+  const push = context.time >= 32 || field.posts >= 2;
+  if (start) {
+    out.push({action:"createGroup", group:"North", count:n, type:"ALL", lane:"TOP"});
+    out.push({action:"createGroup", group:"Center", count:n, type:"ALL", lane:"MID"});
+    out.push({action:"createGroup", group:"South", count:n, type:"ALL", lane:"BOTTOM"});
+    out.push({action:"phase", name:"Flank pressure"});
+    out.push({action:"attack", type:"ALL", lane:"TOP", target:"TOP"});
+    out.push({action:"defend", type:"ALL", lane:"MID", target:"MID"});
+    out.push({action:"attack", type:"ALL", lane:"BOTTOM", target:"BOTTOM"});
   }
-}
-function onCommandStalemate(e) {
-  if (time < 40 || gunners < 6) return;
-  const r = getStrategicReport(15);
-  if (r.enemyTowerNetDamage + r.enemyBaseNetDamage > 0) return;
-  const north = r.fronts.TOP;
-  const south = r.fronts.BOTTOM;
-  const lane = north.enemyPower < south.enemyPower ? TOP : BOTTOM;
-  const next = memory.lastWing === lane ? (lane === TOP ? BOTTOM : TOP) : lane;
-  memory.lastWing = next;
-  note("Break deadlock via " + next);
-  priority(65, 8);
-  let left = floor(gunners / (enemyNearBase ? 3 : 2));
-  for (const u of myUnits) {
-    if (!left) break;
-    if (u.type !== GUNNER || u.returning) continue;
-    attack(u.id, next);
-    left--;
+  for (const e of context.events) {
+    if (e.kind === "command.review" || e.kind === "command.stalemate") review = true;
+    if (e.kind !== "unit.deployed" || e.data.type === "SCOUT") continue;
+    const unit = e.data;
+    if (push && unit.type === "GUNNER") out.push({action:"setStance", unitId:unit.id, stance:"ASSAULT"});
+    const group = unit.lane === "MID" ? "Center" : unit.lane === "TOP" ? "North" : "South";
+    out.push({action:"joinGroup", group:group, unitId:unit.id});
+    out.push({action:"attack", unitId:unit.id, target:push ? "BASE" : unit.lane});
   }
-  attack(SUPPLY, next, MID);
+  const mode = danger ? "Relief" : push ? "Siege" : "Hold";
+  if (!start && mode !== context.memory.mode) {
+    out.push({action:"phase", name:mode});
+    if (danger) out.push({action:"defend", group:"Center", target:"ENEMY"});
+    else if (push) {
+      out.push({action:"setStance", type:"GUNNER", stance:"ASSAULT"});
+      out.push({action:"attack", type:"ALL", target:"BASE"});
+    } else out.push({action:"defend", group:"Center", target:"MID"});
+  }
+  if (mode !== context.memory.mode) out.push({action:"setMemory", key:"mode", value:mode});
+
+  const type = carriers * 10 < guns ? "SUPPLY" : "GUNNER";
+  const reserve = 0;
+  if (eco.freeSlots && !eco.queue.length && eco.funds >= reserve + context.rules.units[type].cost) {
+    out.push({action:"produce", type:type, lane:danger ? "MID" : field.objectives[0].owner === 1 ? "BOTTOM" : "TOP", ifQueueEmpty:true});
+  }
+  return out;
 }

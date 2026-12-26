@@ -17,33 +17,49 @@ AI 弈场让两份策略脚本在同一套规则下对战。首款游戏 **指�
 3. 点「开始对战」。滚轮缩放，拖动平移，空格暂停，M 静音。悬停或点击士兵查看当前任务和指令来源。选择「决策标注」可查看兵团和单兵动作。
 4. 摧毁敌方基地即可获胜。可以绕开机枪塔直攻基地，也可先压制塔火。A、B、C 提供收入和攻城加成。不限时，主动结束视为未决。赛后可回放，或导出 HTML 战报和 JSON 明细。
 
-两份脚本都在当前浏览器运行。不同玩家各自保存策略和战报，网站不提供联机房间或云端同步。换浏览器或从本地文件迁往网站时，请先导出策略库备份。策略 API v6 沿用 v5 本地策略库。敌塔和兵工厂现在需要侦察，旧脚本须先检查目标是否可见。编写新策略时用 `unitLimit` 读取人数上限，使用 `rebuild` 重建机枪塔。
+两份脚本都在当前浏览器运行。不同玩家各自保存策略和战报，网站不提供联机房间或云端同步。换浏览器或从本地文件迁往网站时，请先导出策略库备份。
+
+### v5.0.0 · 策略 API v7
+
+策略只需实现 `decide(context)`。引擎按双方视野分别汇总事件，不用订阅。旧脚本需要重写，新策略库存放在独立的浏览器存储项。打开「编程规则」复制或导出当前地图的英文 AI 提示词。可直接上传[侦察迂回](examples/rts-recon.js)试玩。
+
+```js
+function decide(context) {
+  if (context.phase === "START") return [{action:"attack", type:"ALL", target:"MID"}];
+  if (context.phase === "BATTLE" && context.battlefield.base.underAttack) {
+    return [{action:"defend", type:"GUNNER", target:"BASE"}];
+  }
+  return [];
+}
+```
+
+`SETUP` 可返回编制和塔位，`START` 才能取得单兵编号。战斗中遍历 `context.events`，从 `e.kind` 和 `e.data` 读取事件。紧急决策可以和普通决策并行。引擎逐条校验命令，旧进攻不会覆盖新的回防，仍然合法的补兵可以执行。用 `context.results` 查看回执，用 `setMemory` 记录意图。回放使用已执行命令。
 
 ### 司令部应变
 
-在「准备对战」里编辑策略并载入[司令部应变](examples/rts-headquarters.js)。它每 5 秒评估三路战力，追踪夺点和攻城目标，目标未达成时考虑改道。即使全军覆灭，基地仍能响应征兵请求。原有策略需要声明相应回调才能采用这些行为。
+[司令部应变](examples/rts-headquarters.js)每 4 秒评估战线，遇到僵持时尝试改道，检查长期留守的机枪兵并保留一部分守军。
 
-[分组作战](examples/rts-groups.js)每秒读取 `getCommandState()`，根据受击时间、弹药和基地安全情况决定是否派援兵。`assistGroup("Reserve", "Vanguard", 18, 10)` 最多派出 10 名机枪兵，持续 18 秒。`cancelAssist("Reserve")` 可提前撤回。司令部示例还用 `idleHomeSeconds` 识别长期留守的可用兵力。触发条件、派兵比例和冷却时间都由策略决定。
+[分组作战](examples/rts-groups.js)根据两翼受击时间和附近敌军选择增援方向。`{action:"assistGroup", group:"Center", target:"North", seconds:12, count:10}` 最多派出 10 名机枪兵，持续 12 秒。
 
-控制周期与阈值用 `watchCommand`，读取趋势用 `getStrategicReport`，设定目标用 `setCommandGoal`。在「编程规则 → 事件函数」中搜索 `onCommand` 查看 15 个回调。对局仍然只以摧毁基地判胜。
+控制周期与阈值用 `watchCommand`，读取趋势用 `getStrategicReport`，设定目标用 `setCommandGoal`。在「编程规则 → 事件目录」中搜索 `command.` 查看 15 个事件。对局仍然只以摧毁基地判胜。
 
 **侦察兵** 默认每路 1 名，大规模局每路 2 名。独立探路，沿途留下半径 80、持续 10 秒的视野。侦察兵不占点，也不阻止敌人占点。使用「侦察迂回」示例体验区域情报与目标事件。
 
-两种界面语言共用同一份英文策略规范。函数、事件、参数键和枚举使用规定的英文拼写。兵团名、调令内容、信号、目标、阶段和备注可以用中文，例如 `createGroup("先锋营", 12, GUNNER, TOP)` 和 `attack("先锋营", TOP)`。
+标准字段和枚举统一使用英文，组名、调令、信号、目标及备注支持中文。例如 `{action:"createGroup",group:"先锋营",count:12,type:"GUNNER",lane:"TOP"}`。
 
 ### 工兵与经济复盘
 
-基础产速下持续满产时，无据点会消耗储备，占一处即可收支有余。常规地图持有 0 / 1 / 2 / 3 个据点每秒收入为 9 / 16 / 23 / 30，加速补给为 11 / 18 / 25 / 32，快速动员为 12 / 21 / 30 / 39。每秒到账，订单预付。脚本可监听 `onMatchIncomeChanged(e)`，读取 `economy.canSustain` 和 `economy.reserveSeconds`，用 `quote(type).costPerSecond` 估算不同兵种的开销。
+基础产速下持续满产时，无据点会消耗储备，占一处即可收支有余。常规地图持有 0 / 1 / 2 / 3 个据点每秒收入为 9 / 16 / 23 / 30，加速补给为 11 / 18 / 25 / 32，快速动员为 12 / 21 / 30 / 39。每秒到账，订单预付。脚本可监听 `match.incomeChanged`，读取 `economy.canSustain` 和 `economy.reserveSeconds`，用 `quote(type).costPerSecond` 估算不同兵种的开销。
 
-[工兵示例](examples/rts-engineer.js)演示如何在失点时反攻，收入充足时为重建预留资金。开局在 `onMatchStarted` 中用 `setTowerLayout` 布置四座塔。塔心距基地 80～200，塔位间距至少 60，半径 23 内不能有掩体或越出边界。掩体双向挡弹。塔毁后，`rebuild(ENGINEER, AUTO)` 让工兵自动换址，也可用 `findTowerSite` 搜索并用 `rebuild(ENGINEER, id, x, y)` 指定位置。开工扣 150，单人 30 秒，可多人协作，中断保留进度。重建不限次数。开工后不能换址。存活的塔和基地不可维修。
+[工兵示例](examples/rts-engineer.js)在 `SETUP` 中用 `setTowerLayout` 布置四座塔。塔心距基地 80～200，塔位间距至少 60，半径 23 内不能有掩体或越出边界。掩体双向挡弹。塔毁后，`{action:"rebuild",type:"ENGINEER",towerId:"AUTO"}` 让工兵自动换址，也可用 `findTowerSite` 搜索并用 `rebuild` 指定位置。开工扣 150，单人 30 秒，可多人协作，中断保留进度。重建不限次数。开工后不能换址。存活的塔和基地不可维修。
 
 [工业扩张示例](examples/rts-industry.js)用 `findFactorySite` 选址，派工兵执行 `buildFactory`。开局没有兵工厂，每方最多建 3 座，每座 450 资金、90 工秒，最多 5 人协作。在建和投产工厂都能被攻击。工兵用 `demolishFactory` 到场即拆，不退款。三厂连续满产的开销等于该图全占三据点的总收入。机枪塔开局 4 座，用 `buildTower` 可增建至 6 座。
 
-每方有一条基础生产队列。`produce(ENGINEER, MID)` 预付费用并占用一个名额。含在训者最多四单，只有队首在训练。`cancelProduction(queue[0].id)` 取消队首，按剩余工时退款。取消等待中的订单全额退款。可选用 `onFactoryCompleted(e)` 指挥新兵，`e.id` 为新兵编号。详见[策略 API](STRATEGY.md)。
+每方有一条基础生产队列。`{action:"produce",type:"ENGINEER",lane:"MID"}` 预付费用并占用一个名额。含在训者最多四单，只有队首在训练。`{action:"cancelProduction",orderId:context.economy.queue[0].id}` 取消队首，按剩余工时退款。取消等待中的订单全额退款。可选用 `factory.completed` 指挥新兵，`e.data.id` 为新兵编号。详见[策略 API](STRATEGY.md)。
 
 训练时间保持不变。两种规模的[首波补员对照](examples/production-benchmark.md)列出了出厂数量、最长补员间隔和低余额采样。
 
-[示例战报](examples/rts-engineer.html)中，蓝方新增收入 1,848，其中据点贡献 847。可用总资金 3,348，实际花费 2,856，利用率 85.3%。开局后花费 824 增援、600 重建，共开工 4 次、完工 2 座。开局后利用率为 74.3%。详见 [JSON 明细](examples/rts-engineer.json)。
+[历史示例战报](examples/rts-engineer.html)中，蓝方新增收入 1,848，其中据点贡献 847。可用总资金 3,348，实际花费 2,856，利用率 85.3%。开局后花费 824 增援、600 重建，共开工 4 次、完工 2 座。开局后利用率为 74.3%。详见 [JSON 明细](examples/rts-engineer.json)。
 
 ### 让 AI 参赛
 
@@ -58,7 +74,7 @@ AI 弈场让两份策略脚本在同一套规则下对战。首款游戏 **指�
 | 决策链与战损分析 | [分组作战战报](examples/rts-group-events.html) · [JSON 数据](examples/rts-group-events.json) |
 | 增加事件和维护规则 | [开发指南](CONTRIBUTING.md) |
 
-例如，设地图种子为 `0729`、行为种子为 `0`，用「分组作战」对「三线布防」。在示例战报的第 4 条决策链中，先锋团在第 8.6 秒发出信号，基地在第 8.8 秒调派补给兵。换边评测会在三张地图上各打两局，帮助区分策略、出生侧和地图的影响。
+例如，设地图种子为 `0729`、行为种子为 `0`，用「分组作战」对「三线布防」。在新战报中查看 `group.ammoLow`、`signal.received` 和 `resupply` 的关联。上方链接中的历史战报保留了旧版本的事件格式。换边评测会在三张地图上各打两局，帮助区分策略、出生侧和地图的影响。
 
 ### 开发与发布
 
@@ -85,31 +101,37 @@ Click the version in the upper left to view the [changelog](CHANGELOG.md). JSON 
 3. Start the match. Scroll to zoom, drag to pan, press Space to pause and M to mute. Hover or pin a soldier to inspect its task and the order that caused it. **Orders** toggles tactical labels.
 4. Destroy the enemy base to win. Bypass the towers or suppress their fire first. Posts A, B and C boost income and base damage. There is no time limit. Stopping early leaves the match unresolved. Replay the battle or export HTML and JSON reports.
 
-Both scripts run in one browser. Each visitor has a separate local library. There are no online rooms or cloud sync. Export a backup before changing browsers or moving from a local file to the website. API v6 keeps the v5 local library. Check target visibility in existing scripts before accessing enemy towers or factories. Use `unitLimit` for the room size and `rebuild` for destroyed towers.
+Both scripts run in one browser. Each visitor has a separate local library. There are no online rooms or cloud sync. Export a backup before changing browsers or moving from a local file to the website.
+
+### v5.0.0 · Strategy API v7
+
+Implement `function decide(context)` and return an ordered command array or `[]`. The engine routes all visible events to that function. Rewrite old scripts for the separate v7 library. Upload [Scout flanking](examples/rts-recon.en.js) or export the current map brief from Coding rules. Use English API identifiers and Unicode group names or notes.
+
+Use `SETUP` for the roster and tower layout, `START` for initial orders with real IDs, `BATTLE` for event batches and `END` for notes. Read `context.events`, `context.results` and `context.history`. Return `setMemory` actions to store intent. Urgent decisions can run alongside ordinary requests. The engine validates each action independently and records committed commands for replay. Offline play needs no server. The host adapter supports promises without calling any model service.
 
 **Scouts** operate independently by default, one per lane in standard matches and two per lane in large matches. They leave a 10-second vision trail with a radius of 80. Scouts can neither capture nor contest posts. Try [Scout and flank](examples/rts-recon.en.js) to see how sector reports and individual sightings guide the reserve.
 
 ### Adaptive command
 
-Load [Adaptive command](examples/rts-headquarters.en.js) in the strategy editor. It reviews three lanes every five seconds, checks capture and siege objectives, and can redirect troops or rebuild after losing every soldier. Existing strategies can opt in by declaring handlers.
+[Adaptive command](examples/rts-headquarters.en.js) reviews the front every four seconds, can redirect troops and releases part of an idle garrison.
 
-[Group tactics](examples/rts-groups.en.js) polls `getCommandState()` every second. It checks recent hits, ammunition and home safety. `assistGroup("Reserve", "Vanguard", 18, 10)` dispatches up to 10 gunners for 18 seconds. Use `cancelAssist("Reserve")` to recall them early. Adaptive command uses `idleHomeSeconds` to identify available troops staying home. The strategy chooses thresholds, force size and cooldowns.
+[Group tactics](examples/rts-groups.en.js) checks both wings for attacks. `{action:"assistGroup", group:"Center", target:"North", seconds:12, count:10}` sends up to ten gunners for twelve seconds.
 
-Use `watchCommand` to tune thresholds, `getStrategicReport` to read trends and `setCommandGoal` to track an objective. Search for `onCommand` in the in-game event guide for all 15 callbacks. Only destroying the enemy base wins a match.
+Use `watchCommand` to tune thresholds, `getStrategicReport` to read trends and `setCommandGoal` to track an objective. Search for `command.` in the in-game event guide for all 15 events. Only destroying the enemy base wins a match.
 
 ### Engineers and budget utilization
 
-At base speed, full production drains reserves with no posts. One post covers the maximum sustained training cost. Holding 0 / 1 / 2 / 3 posts earns 9 / 16 / 23 / 30 per second on standard maps, 11 / 18 / 25 / 32 with boosted income and 12 / 21 / 30 / 39 with rapid training. Income arrives each second and orders are prepaid. Monitor `onMatchIncomeChanged(e)`, check `economy.canSustain` and `economy.reserveSeconds` and compare `quote(type).costPerSecond`.
+At base speed, full production drains reserves with no posts. One post covers the maximum sustained training cost. Holding 0 / 1 / 2 / 3 posts earns 9 / 16 / 23 / 30 per second on standard maps, 11 / 18 / 25 / 32 with boosted income and 12 / 21 / 30 / 39 with rapid training. Income arrives each second and orders are prepaid. Monitor `match.incomeChanged`, check `economy.canSustain` and `economy.reserveSeconds` and compare `quote(type).costPerSecond`.
 
-The [engineer example](examples/rts-engineer.en.js) reacts to lost income and budgets for rebuilding. Use `setTowerLayout` in `onMatchStarted` to place four towers. Keep centers 80–200 from home and at least 60 apart. Each site needs a radius of 23 clear of walls and map edges. Cover blocks fire both ways. After a loss use `rebuild(ENGINEER, AUTO)` to relocate automatically or `findTowerSite` and `rebuild(ENGINEER, id, x, y)` to choose a position. Pay 150 once per project. One engineer needs 30 seconds. Multiple engineers share work and progress survives interruptions. Rebuild after any loss. Bases and standing towers cannot be repaired. Payment locks the position.
+The [engineer example](examples/rts-engineer.en.js) uses `setTowerLayout` in `SETUP` to place four towers. Keep centers 80–200 from home and at least 60 apart. Each site needs a radius of 23 clear of walls and map edges. Cover blocks fire both ways. After a loss use `{action:"rebuild",type:"ENGINEER",towerId:"AUTO"}` to relocate automatically or `findTowerSite` and `rebuild` to choose a position. Pay 150 once per project. One engineer needs 30 seconds. Multiple engineers share work and progress survives interruptions. Rebuild after any loss. Bases and standing towers cannot be repaired. Payment locks the position.
 
 [Industrial expansion](examples/rts-industry.en.js) uses `findFactorySite` and `buildFactory`. Start with no field factories. Build up to three at 450 credits and 90 worker-seconds each, with up to five engineers. Sites are vulnerable even during construction. A nearby engineer can use `demolishFactory` immediately without a refund. With three factories, continuous training costs exactly the income from holding all posts. Use `buildTower` to expand from four towers to six.
 
-Each side has one permanent training queue. `produce(ENGINEER, MID)` prepays and reserves a slot. Up to four orders share one production line. `cancelProduction(queue[0].id)` refunds the remaining fraction of training. Waiting orders refund in full. Optionally use `onFactoryCompleted(e)` and `e.id` to command a recruit. See the [strategy API](STRATEGY.en.md).
+Each side has one permanent training queue. `{action:"produce",type:"ENGINEER",lane:"MID"}` prepays and reserves a slot. Up to four orders share one production line. `{action:"cancelProduction",orderId:context.economy.queue[0].id}` refunds the remaining fraction of training. Waiting orders refund in full. Optionally use `factory.completed` and `e.data.id` to command a recruit. See the [strategy API](STRATEGY.en.md).
 
 Training times are unchanged. The [first-wave comparison](examples/production-benchmark.md) covers production, gaps and low balances at both sizes.
 
-In the [sample match](examples/rts-engineer.html), posts contributed 847 of blue’s 1,848 in new income. Blue spent 2,856 of 3,348 credits (85.3%). Reinforcements cost 824 and four rebuilds cost 600 with two completed. Post-opening utilization was 74.3%. See the [JSON report](examples/rts-engineer.json).
+In the [archived sample match](examples/rts-engineer.html), posts contributed 847 of blue’s 1,848 in new income. Blue spent 2,856 of 3,348 credits (85.3%). Reinforcements cost 824 and four rebuilds cost 600 with two completed. Post-opening utilization was 74.3%. See the [JSON report](examples/rts-engineer.json).
 
 ### Get an AI to compete
 

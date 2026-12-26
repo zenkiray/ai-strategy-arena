@@ -2,12 +2,13 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 for(const [key,file] of Object.entries({acorn:'vendor/acorn',Geo:'geometry',Commander:'commander',UnitAI:'brain',RTS:'rts',BattleOps:'ops',BattleReport:'report'}))
   global[key]=require('../src/'+file+'.js');
+const scenarioProgram=require('./scenario.cjs');
 const catalog=require('../src/event-catalog.js');
 const {Monitor}=require('../src/command.js');
 const tactics=require('../src/tactics.js');
 const idle='muster(GUNNER,MID,1);function onMatchStarted(){holdPosition(ALL);setFireMode(ALL,HOLD)}';
 function battle(code,other=idle){
-  return RTS.create(Geo.battlefield(729),[code,other].map(BattleOps.compile));
+  return RTS.create(Geo.battlefield(729),[code,other].map(scenarioProgram));
 }
 function to(s,tick){
   while(!s.done&&s.tick<=tick)RTS.step(s);
@@ -150,11 +151,11 @@ test('advancing fronts use side-relative signs and actual progress resets stalem
 });
 test('adaptive command template handles both sizes and exports the decision chain',()=>{
   for(const size of [120,200]){
-    const s=RTS.create(Geo.battlefield(729),[tactics.headquarters,tactics.engineering].map(BattleOps.compile),0,size);
+    const s=RTS.create(Geo.battlefield(729),[tactics.headquarters,tactics.engineering].map(scenarioProgram),0,size);
     const stream=BattleReport.stream({state:s,seed:729,opening:RTS.frame(s)});
     while(s.tick<=330){RTS.step(s);stream.record(RTS.frame(s));}
     const r=stream.finish();
-    assert.equal(r.teams[0].events.counts.onCommandReview,2);
-    assert.match(BattleReport.html(r),/onCommandReview/);
+    assert.equal(r.teams[0].events.counts['command.review'],2);
+    assert.match(BattleReport.html(r),/command\.review/);
   }
 });

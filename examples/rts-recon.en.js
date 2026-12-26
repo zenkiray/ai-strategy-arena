@@ -1,49 +1,64 @@
-// Scouts operate independently. Divert only the reserve on fresh evidence.
-function onMatchStarted() {
-  createGroup("Reserve", floor(unitLimit / 6), GUNNER, MID);
-  attack(ALL, MID);
-  memory.next = 0;
-  memory.wing = TOP;
-}
-function divert() {
-  if (time < memory.next || enemyNearBase || posts >= 2) return;
-  let best = null;
-  for (const r of recon) {
-    if (r.lane === MID || r.count === 0 || r.count > 8) continue;
-    let towers = 0;
-    for (const id of r.structureIds) {
-      const t = byId(id);
-      if (t && t.type === FORT) towers++;
+function decide(context) {
+  const orders = [];
+  if (context.phase === "SETUP" || context.phase === "END") {
+    return orders;
+  }
+
+  if (context.phase === "START") {
+    orders.push({
+      id: "form", action: "createGroup", group: "Reserve",
+      type: "GUNNER", lane: "MID",
+      count: floor(context.rules.unitLimit / 6)
+    });
+    orders.push({
+      action: "defend", group: "Reserve", target: "BASE",
+      requires: "form"
+    });
+    orders.push({action: "attack", type: "GUNNER", lane: "TOP", target: "TOP"});
+    orders.push({action: "attack", type: "GUNNER", lane: "BOTTOM", target: "BOTTOM"});
+    return orders;
+  }
+
+  let hit = false;
+  let review = false;
+  for (const e of context.events) {
+    if (e.kind === "base.damaged") hit = true;
+    if (e.kind === "recon.updated" || e.kind === "command.review") {
+      review = true;
     }
-    if (towers === 0 && (!best || r.count - r.lowAmmo < best.count - best.lowAmmo)) best = r;
   }
-  if (!best) return;
-  memory.wing = best.lane;
-  memory.next = time + 8;
-  note("Probe " + best.lane + " / seen " + best.count);
-  attack("Reserve", best.lane);
-  attack(SUPPLY, best.lane, TOP);
-}
-function onReconUpdated(e) { divert(); }
-function onReconStructureFound(e) {
-  const t = byId(e.id);
-  if (t && t.type === FACTORY && !enemyNearBase) {
-    note("Factory sighted #" + t.id);
-    attackUnit("Reserve", t.id);
-    memory.next = time + 8;
+
+  let target = "";
+  if (hit || context.battlefield.base.underAttack) {
+    target = "BASE";
+  } else if (review) {
+    let best = 9;
+    for (const r of context.intel.lanes) {
+      if (r.lane === "MID" || r.count < 1 || r.count >= best) continue;
+      if (r.visibleTowers > 0 || r.owner === 1) continue;
+      best = r.count;
+      target = r.lane;
+    }
   }
-}
-function onCommandReview() {
-  if (enemyNearBase) defend("Reserve", ENEMY);
-  else if (posts >= 2) attack(ALL, BASE);
-  else divert();
-  if (deployReady && scouts < 2 && funds >= 18) produce(SCOUT, memory.wing);
-}
-function onFactoryReady() {
-  if (scouts < 2 && funds >= 18) produce(SCOUT, memory.wing);
-  else if (carriers * 10 < gunners && funds >= 16) produce(SUPPLY, memory.wing);
-  else produce(GUNNER, memory.wing);
-}
-function onUnitDeployed(e) {
-  if (e.type !== SCOUT) attack(e.id, posts >= 2 ? BASE : memory.wing);
+
+  if (target !== "" && target !== context.memory.reserveTarget) {
+    orders.push({
+      id: "task", action: target === "BASE" ? "defend" : "attack",
+      group: "Reserve", target: target
+    });
+    orders.push({
+      action: "setMemory", key: "reserveTarget",
+      value: target, requires: "task"
+    });
+  }
+
+  const eco = context.economy;
+  if (eco.freeSlots > 0 && eco.queue.length === 0 &&
+      eco.funds >= context.rules.units.GUNNER.cost) {
+    orders.push({
+      action: "produce", type: "GUNNER", lane: "MID",
+      ifQueueEmpty: true
+    });
+  }
+  return orders;
 }

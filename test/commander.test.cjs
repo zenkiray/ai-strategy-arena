@@ -2,13 +2,14 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 for(const [k,m] of Object.entries({acorn:'vendor/acorn',Geo:'geometry',Strategy:'strategy',Commander:'commander',RTS:'rts',UnitAI:'brain',BattleOps:'ops',BattleReport:'report'}))
   global[k]=require('../src/'+m+'.js');
+const scenarioProgram=require('./scenario.cjs');
 const Tactics=require('../src/tactics.js');
 const one='muster(GUNNER,MID,1);';
 const idle=one+'holdPosition(myUnits[0].id);';
 // The engine tests below describe actions at ticks 0, 6, 12 etc. Schedule
 // those samples explicitly without a second execution mode in production.
 function fixture(src){
-  if(src.length>43000||src.includes('function onMatchStarted'))return src;
+  if(src.length>43000||src.includes('function onMatchStarted')||src.includes('function decide(context)'))return src;
   let setup='',body='';
   for(const n of acorn.parse(src,{ecmaVersion:2022}).body){
     const text=src.slice(n.start,n.end);
@@ -20,12 +21,12 @@ function fixture(src){
   return setup+'function onMatchStarted(){sample();at("expiry",12.4);after("test",0.2)}function onTimerFired(){sample();if(tick<66)after("test",0.2)}';
 }
 function battle(a,b=idle,seed=729,unitLimit=120){
-  return RTS.create(Geo.battlefield(seed),[a,b].map(fixture).map(BattleOps.compile),0,unitLimit);
+  return RTS.create(Geo.battlefield(seed),[a,b].map(fixture).map(scenarioProgram),0,unitLimit);
 }
 function run(s,n){while(n-->0&&!s.done)RTS.step(s);return s;}
 test('loops, functions, arrays, deterministic randomness and isolated match memory',()=>{
   const src=one+'function sum(a){let n=0; for(const u of a)n+=u.hp;return n;} function decide(){const values=[];for(let i=0;i<3;i++)values.push(i);memory.n=(memory.n??0)+values[1]; memory.hp=sum(myUnits);memory.id=side;memory.r=random();}';
-  const p=BattleOps.compile(fixture(src));
+  const p=scenarioProgram(fixture(src));
   const sim=()=>RTS.create(Geo.battlefield(4),[p,p]);
   const a=run(sim(),13),b=run(sim(),13);
   assert.deepEqual(a.players.map(p=>p.memory.n),[3,3]);
@@ -36,7 +37,7 @@ test('loops, functions, arrays, deterministic randomness and isolated match memo
 });
 test('bounds, immutable snapshots, invalid hosts and runtime line numbers',()=>{
   for(const src of ['window.alert(1)','myUnits.constructor','let x = Math.random()','memory.__proto__=2','x=>x','//'+ '测'.repeat(45000)])
-    assert.throws(()=>BattleOps.compile(fixture(src)));
+    assert.throws(()=>scenarioProgram(fixture(src)));
   for(const src of ['myUnits[0].hp=1','terrain[0].pop()','memory.x=memory','function f(){f()}f()','for(let n=0;n<600;n++)attack(ALL,BASE)'])
     assert.throws(()=>run(battle(src),1),e=>e.side===0&&e.line===1);
   assert.throws(()=>run(battle(idle,'if(tick>1)\nwhile(true){}'),7),e=>e.side===1&&e.line===2&&e.message.includes('120000'));
@@ -54,7 +55,7 @@ test('standard setup has 105 gunners, 12 couriers, 3 scouts per side, fixed weap
   assert.throws(()=>battle('muster(GUNNER,MID,201)'),/上限/);
   assert.throws(()=>battle('league(200);'+one));
   assert.throws(()=>battle('repair(ENGINEER,AUTO)'));
-  assert.throws(()=>BattleOps.compile('function onCommandRepairPressure(){}'));
+  assert.throws(()=>scenarioProgram('function onCommandRepairPressure(){}'));
   assert.throws(()=>run(battle('watchCommand({repairRatio:0.5})'),1));
   assert.throws(()=>battle('design("B",GUNNER,{damage:2})'),/自定义/);
   for(const model of ['TANK','ARTILLERY','INFANTRY','FIELD_GUN','MGV','FORT']){
@@ -247,7 +248,7 @@ test('at maximum range a tower fires 15 eight-shot bursts and leaves a four-seco
       memory.reload=[t.maxAmmo,t.ammo,t.damage,t.range,t.reloading,t.reloadLeft];
     }
     function onTowerReloaded(e){if(!e.ally)memory.ready=e.id}`;
-  const plan=BattleOps.compile(quiet);
+  const plan=scenarioProgram(quiet);
   const s=RTS.create({seed:729,walls:[],clearance:12},[plan,plan],0,120);
   const f=s.forts[0],target=s.units[1];
   // Keep one stationary target alive for a complete magazine and reload.
@@ -276,7 +277,7 @@ test('a ten-gunner squad needs sustained fire to take down a full tower',()=>{
   const rush='muster(GUNNER,MID,10);function onMatchStarted(){attackUnit(ALL,enemyTowers[0].id)}';
   const quiet=one+'function onMatchStarted(){holdPosition(ALL);setFireMode(ALL,HOLD)}';
   for(const size of [120,200]){
-    const s=RTS.create({seed:729,walls:[],clearance:12},[rush,quiet].map(BattleOps.compile),0,size);
+    const s=RTS.create({seed:729,walls:[],clearance:12},[rush,quiet].map(scenarioProgram),0,size);
     const tower=s.forts.find(f=>f.i===1);
     // Isolate incoming damage and use real bursts, flight and ammo depletion.
     for(const f of s.forts)f.ready=300;
@@ -348,7 +349,7 @@ test('a new tower layout keeps a 200-unit opening out of tower footprints withou
 });
 test('group example is legal and every soldier belongs to at most one group',()=>{
   const s=run(battle(Tactics.groups,Tactics.groups),15);
-  for(const i of [0,1])assert.deepEqual(['Vanguard','Supply team','Reserve'].map(g=>s.units.filter(u=>u.i===i&&u.group===g).length),[24,3,16]);
+  for(const i of [0,1])assert.deepEqual(['North','Center','South'].map(g=>s.units.filter(u=>u.i===i&&u.group===g).length),[39,39,39]);
 });
 test('dense fields allow 200 soldiers in a single lane without overlap or a spawn in cover',()=>{
   for(const [seed,lane] of [[5541,'MID'],[584,'TOP'],[3442,'BOTTOM']]){
@@ -463,7 +464,7 @@ test('walls block placement at center, edge and corner, including automatic relo
     memory.fallback=canPlaceTower(id,p.x,p.y);
     setTowerLayout([{x:280,y:327},{x:235,y:483},{x:100,y:300},{x:100,y:500}]);
   }`;
-  const s=RTS.create(coveredMap,[program,fixture(idle)].map(BattleOps.compile));
+  const s=RTS.create(coveredMap,[program,fixture(idle)].map(scenarioProgram));
   run(s,1);
   assert.deepEqual(s.players[0].memory.valid,[false,false,true]);
   assert.equal(s.players[0].memory.fallback,true);assert.equal(s.forts[0].x,235);
@@ -476,7 +477,7 @@ test('walls block placement at center, edge and corner, including automatic relo
   assert(Geo.fitsCircle(s.map,point,23));
 });
 test('cover blocks real tower and gunner fire in both directions and stops an active burst',()=>{
-  const plans=[fixture(idle+'setFireMode(ALL,HOLD);'),one+'function onMatchStarted(){holdPosition(ALL)}'].map(BattleOps.compile);
+  const plans=[fixture(idle+'setFireMode(ALL,HOLD);'),one+'function onMatchStarted(){holdPosition(ALL)}'].map(scenarioProgram);
   const s=RTS.create(coveredMap,plans),tower=s.forts[0],gun=s.units[1];
   for(const f of s.forts)if(f!==tower)f.ready=9999; // Isolate the tested line of fire.
   Object.assign(s.units[0],{x:160,y:405}); // Keep the friendly gunner out of range.
@@ -572,7 +573,7 @@ test('default sites also avoid cover, and a blocked rebuild order never starts w
   const map={...coveredMap,walls:[{...cover,points:cover.points.map(({x,y})=>({x:x-75,y}))}]};
   const plans=[`muster(ENGINEER,MID,1);
     function onMatchStarted(){holdPosition(ENGINEER)}
-    function onTowerDestroyed(e){if(e.ally)rebuild(ENGINEER,e.id,235,327)}`,fixture(idle)].map(BattleOps.compile);
+    function onTowerDestroyed(e){if(e.ally)rebuild(ENGINEER,e.id,235,327)}`,fixture(idle)].map(scenarioProgram);
   const s=RTS.create(map,plans),tower=s.forts[0];
   assert(s.forts.every(f=>Geo.fitsCircle(map,f,23)));
   Object.assign(s.units[0],{x:tower.x,y:tower.y+10});
@@ -581,7 +582,7 @@ test('default sites also avoid cover, and a blocked rebuild order never starts w
   assert.equal(s.units[0].order.name,'holdPosition');
 });
 test('a gunner rounding a wall during bullet flight escapes the tower hit',()=>{
-  const hold=BattleOps.compile(fixture(idle+'setFireMode(ALL,HOLD);'));
+  const hold=scenarioProgram(fixture(idle+'setFireMode(ALL,HOLD);'));
   const s=RTS.create(coveredMap,[hold,hold]),tower=s.forts[0],u=s.units[1];
   Object.assign(u,{x:365,y:270});
   tower.aim=Math.atan2(u.y-tower.y,u.x-tower.x);

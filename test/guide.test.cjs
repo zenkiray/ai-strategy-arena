@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
-const definitions=['vendor/acorn','intel','event-catalog','strategic-intel','command','group-support','command-state','recon','event-sources','order-feed','events','timer-check','factory','construction','industry','commander','brain','ops','tactics','handbook','strategy','geometry','rts','games','guide']
+const definitions=['vendor/acorn','intel','event-catalog','strategic-intel','command','group-support','command-state','recon','event-sources','order-feed','events','timer-check','factory','construction','industry','decision-contract','decision','commander','brain','ops','tactics','handbook','strategy','geometry','rts','games','guide']
   .map(name=>read('src/'+name+'.js')).join('\n;\n');
 const {Games,Guide}=vm.runInNewContext(definitions+'\n;({Games,Guide})',{GameVersion:require('../src/releases.json')[0].version,Paint:{},BattleReport:{}});
 
@@ -12,7 +12,7 @@ const {Games,Guide}=vm.runInNewContext(definitions+'\n;({Games,Guide})',{GameVer
 const game=Games.get('rts');
 const catalog=require('../src/event-catalog.js');
 const Commander=require('../src/commander.js');
-const {api}=require('../src/events.js');
+
 const englishOnly=text=>assert.doesNotMatch(text,/\p{Script=Han}/u);
 
 test('API identifiers and canonical event descriptions stay in English',()=>{
@@ -20,11 +20,11 @@ test('API identifiers and canonical event descriptions stay in English',()=>{
   englishOnly(text);
   assert.equal(text,read('STRATEGY.en.md'));
   const symbols=[...Commander.constants,...Commander.sensors,...Commander.math,
-    ...Object.keys({...Commander.commands,...Commander.queries,...api}),...Object.keys(catalog.common)];
+    ...Object.keys({...Commander.commands,...Commander.queries}),"kind","observedTick","chainId","depth","data"];
   for(const e of catalog.all){
-    symbols.push(e.name,e.domain,...Object.keys(e.fields));
+    symbols.push(e.domain,...Object.keys(e.fields));
     englishOnly(e.label+e.description);
-    assert.ok(text.includes(e.name+'(e)'),e.name);
+    assert.ok(text.includes(e.kind),e.name);
   }
   for(const name of new Set(symbols)){
     assert.match(name,/^[A-Za-z][A-Za-z0-9_]*$/);
@@ -38,7 +38,7 @@ test('brief includes actual map data, delivery requirements and complete example
     const {text,name}=Guide.forAI(game,seed,large),r=game.engine.rules(seed,large?200:120);
     englishOnly(text);
     assert.match(text,/Destroy the enemy base to win/);
-    for(const token of ['Commander decision requirements','getCommandState()','idleHomeSeconds','assistGroup(','cancelAssist(','safeSeconds'])
+    for(const token of ['Commander decision requirements','getCommandState()','idleHomeSeconds','assistGroup','cancelAssist','safeSeconds'])
       assert.ok(text.includes(token),token);
     assert.match(text,/downloadable UTF-8 file named/);
     assert.match(text,/return raw source only/);
@@ -75,21 +75,21 @@ test('both languages cover all events and both match sizes ship compilable AI ex
   for(const lang of ['','.en']){
     const api=read('STRATEGY'+lang+'.md'),manual=read('MECHANICS'+lang+'.md');
     for(const e of catalog.all){
-      assert.ok(api.includes(e.name+'(e)'),e.name);
-      assert.ok(manual.includes('`'+e.name+'`'),e.name);
+      assert.ok(api.includes(e.kind),e.name);
+      assert.ok(manual.includes('`'+e.kind+'`'),e.name);
     }
     for(const size of ['','200-']){
       const brief=read('examples/ai-strategy-arena-rts-'+size+'0729-api'+lang+'.md');
-      for(const e of catalog.all)assert.ok(brief.includes(e.name+'(e)'),e.name);
-      for(const field of ['economy.canSustain','quote(type).costPerSecond','economy.reserveSeconds','economy.rebuildSpent','factory.activeCount','economy.factorySpent','buildTower(','buildFactory(','demolishFactory(','canPlaceFactory','findFactorySite','enemyFactories','onMatchIncomeChanged','myTowerSites','rebuild(ENGINEER','9 / 16 / 23 / 30'])assert.ok(brief.includes(field),field);
-      for(const hint of ['after','every','onFactoryReady','onFactoryCompleted','onTimerFired'])assert.ok(brief.includes(hint));
+      for(const e of catalog.all)assert.ok(brief.includes(e.kind),e.name);
+      for(const field of ['economy.canSustain','quote(type).costPerSecond','economy.reserveSeconds','economy.rebuildSpent','factory.activeCount','economy.factorySpent','buildTower','buildFactory','demolishFactory','canPlaceFactory','findFactorySite','enemyFactories','match.incomeChanged','myTowerSites','rebuild','9 / 16 / 23 / 30'])assert.ok(brief.includes(field),field);
+      for(const hint of ['after','every','factory.ready','factory.completed','timer.fired'])assert.ok(brief.includes(hint));
       assert.match(brief,/Never poll indefinitely/);
       const snippets=[...brief.matchAll(/```js\n([\s\S]+?)```/g)];
       assert.ok(snippets.length>=2);
       for(const [,code] of snippets){
         const program=Games.get('rts').compile(code);
         assert.doesNotMatch(code,/league\s*\(/);
-        assert.match(brief,/onFactoryCompleted/);
+        assert.match(brief,/factory.completed/);
         assert.match(brief,/cancelProduction/);
         assert.equal(program.apiVersion,catalog.version);
       }

@@ -2,15 +2,16 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 for(const [key,file] of Object.entries({acorn:'vendor/acorn',Geo:'geometry',Commander:'commander',UnitAI:'brain',RTS:'rts',BattleOps:'ops',BattleReport:'report'}))
   global[key]=require('../src/'+file+'.js');
+const scenarioProgram=require('./scenario.cjs');
 const idle='muster(GUNNER,TOP,1);function onMatchStarted(){holdPosition(ALL)}';
-const play=(code,limit=120,seed=729)=>RTS.create(Geo.battlefield(seed),[code,idle].map(BattleOps.compile),0,limit);
+const play=(code,limit=120,seed=729)=>RTS.create(Geo.battlefield(seed),[code,idle].map(scenarioProgram),0,limit);
 function until(s,t){
   while(s.tick<=t)RTS.step(s);
   return s.players[0];
 }
 test('one compiled strategy follows the room in opening formulas, events and reports',()=>{
   const source='muster(ENGINEER,MID,floor(unitLimit/30));muster(GUNNER,TOP,unitLimit-floor(unitLimit/30));function onMatchStarted(){memory.n=unitLimit}';
-  const pair=[source,'function onMatchStarted(){}'].map(BattleOps.compile);
+  const pair=[source,'function onMatchStarted(){}'].map(scenarioProgram);
   for(const size of [200,120,200]){
     const s=RTS.create(Geo.battlefield(729),pair,0,size);
     const opening=RTS.frame(s),p=until(s,0);
@@ -33,7 +34,7 @@ test('fixed rosters adapt to seats and budget without creating free troops',()=>
   assert.equal(small.players[0].stats.initial,62);
   assert.equal(small.players[0].funds,12);
   for(const value of ['funds','random()','produce(GUNNER,MID)','unitLimit/3','unitLimit+1','unitLimit/0'])
-    assert.throws(()=>BattleOps.compile('muster(GUNNER,MID,'+value+');function onMatchStarted(){}'));
+    assert.throws(()=>scenarioProgram('muster(GUNNER,MID,'+value+');function onMatchStarted(){}'));
   assert.throws(()=>play('function onMatchStarted(){ unitLimit=999 }'));
 });
 test('mixed factory orders prepay, execute one at a time, and notify only their owner',()=>{
@@ -167,7 +168,7 @@ test('API reports the opening economy, prepaid work and changes of income only t
     }
   `;
   for(const [seed,base,bonus,peak,gunner] of [[729,9,7,15,13.75],[732,11,7,15,13.75],[735,12,9,20,11/.6]]){
-    const s=RTS.create(Geo.battlefield(seed),[code,code].map(BattleOps.compile));
+    const s=RTS.create(Geo.battlefield(seed),[code,code].map(scenarioProgram));
     const p=until(s,0);
     assert.deepEqual(p.memory.rates,[base,bonus,peak,gunner]);
     assert.equal(p.memory.reserve,(s.rule.budget-p.stats.initialCost)/(peak-base));

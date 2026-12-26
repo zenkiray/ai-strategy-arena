@@ -79,6 +79,7 @@
   function prepare() {
     // The attract view only ever uses the bundled examples.
     const {engine:e}=game;
+    RTS.close(room.sim);room.tape=null;
     room.phase='ready';room.ending=0;room.paused=false;room.report=null;
     pinned=null;pointer=null;room.sim=null;room.stats=null;room.finalFrame=null;room.seeking=null;
     room.map=game.map(room.seed);
@@ -204,7 +205,7 @@
     elapsed=0;last=performance.now();controls();ArenaSound.cue('start');
   }
   // Only keep a window of full-resolution frames. Rebuild older positions from
-  // the seed and the two isolated scripts, never from the previous match state.
+  // the seed and committed actions. Never call a decision provider while seeking.
   function appendFrame(s,frames){
     const frame=RTS.frame(s);
     frames.push(frame);
@@ -218,7 +219,7 @@
     if(tick>=frames[0].tick&&tick<=frames.at(-1).tick){
       room.pos=tick-frames[0].tick;
     }else{
-      const s=newSimulation(),next=[RTS.frame(s)];
+      const s=RTS.replay(room.map,room.tape),next=[RTS.frame(s)];
       let slice=performance.now();
       while(s.tick<tick&&!s.done){
         RTS.step(s);
@@ -263,7 +264,7 @@
     paintHud();dirty=true;
     ArenaSound.advance(frames,before-frames[0].tick,room.pos,room.view,+$('perspective').value);
     if(replay?f.tick>=room.report.ticks:s.done){
-      if(!replay){room.finalFrame=f;room.report=room.stats.finish();room.stats=null;}
+      if(!replay){room.finalFrame=f;room.tape=RTS.recording(room.sim);RTS.close(room.sim);room.report=room.stats.finish();room.stats=null;}
       if(f.bases.some(b=>!b.hp))room.ending=1;
       else result();
     }
@@ -332,7 +333,7 @@
           </div>
           <select id="pick${i}">${strategyOptions(i)}</select>
           <div class="filedesc">${room.errors[i]?'<span class="error">'+esc(room.errors[i])+'</span>':f?
-            '<span class="valid">'+svg('check')+esc(f.file)+'</span><small class="planInfo">'+esc(game.summary(f.program,room.rule))+'</small>'+
+            '<span class="valid">'+svg('check')+esc(f.file)+'</span><small class="planInfo">'+esc(game.summary(f.program,room.rule,i,room.map))+'</small>'+
             (f.program.warnings.length?'<small class="timerHint">'+esc(game.timerHint(f.program))+'</small>':''):'可从策略库选择，或拖入多份 .js / .txt'}</div>
           ${fileUI(i,'wide')}
           <div class="filetools">${btn('example'+i,svg('download')+'下载模板')}${btn('write'+i,svg('pen')+(f?'编辑':'编辑示例'))}</div>
@@ -365,7 +366,7 @@
       prepare();showMap();
       for(const i of sides){
         const plan=dialog.querySelector('[data-drop="'+i+'"] .planInfo');
-        if(plan)setText(plan,game.summary(room.files[i].program,room.rule));
+        if(plan)setText(plan,game.summary(room.files[i].program,room.rule,i,room.map));
       }
       update();
     };
@@ -647,7 +648,7 @@
       const hint=error?'':mode.timerHint(program);
       $('check').className=error?'error':hint?'timerHint':'valid';$('save').disabled=!!error;
       if(editable)$('storeCode').disabled=!!error;
-      const summary=error?'第 '+error.line+' 行 · '+error.message:'✓　'+(mode.summary?.(program,room.rule) || '语法检查通过');
+      const summary=error?'第 '+error.line+' 行 · '+error.message:'✓　'+(mode.summary?.(program,room.rule,i,room.map) || '语法检查通过');
       setText($('check'),hint?hint+'　'+summary:summary);
       editor.error(error?.line || 0);
     }
@@ -733,7 +734,7 @@
       ['指令与数据',reference(game.reference.slice(Handbook.events.length))],
       ['通用语法',reference(game.syntax||Guide.syntax)],
       ['试玩与上传',reference(Guide.upload)],
-      ['事件函数',`<input class="textField" id="eventSearch" type="search" aria-label="搜索事件" placeholder="Search events, descriptions or fields"><div id="eventResults">${reference(Handbook.events)}</div>`],
+      ['事件目录',`<input class="textField" id="eventSearch" type="search" aria-label="搜索事件" placeholder="Search events, descriptions or fields"><div id="eventResults">${reference(Handbook.events)}</div>`],
       ['机制手册',`<div class="sampleHead"><b>${esc(Mechanics.summary)}</b>${btn('getManual','下载手册')}</div>${reference(Mechanics.sections)}`]
     ];
     const ready=room.phase==='ready';
@@ -782,7 +783,7 @@
     else {
       show('confirm','结束本局？','<p>手动结束不会判定胜负。可先查看战报，或直接开始新一局。</p>',btn('stay','继续对局')+btn('stopReport','结束并查看战报')+btn('reset','结束本局','primary'));
       $('stopReport').onclick=()=>{
-        if(!room.report){room.finalFrame=room.frames[room.pos];room.report=room.stats.finish();room.stats=null;}
+        if(!room.report){room.finalFrame=room.frames[room.pos];room.tape=RTS.recording(room.sim);RTS.close(room.sim);room.report=room.stats.finish();room.stats=null;}
         room.ending=0;result();
       };
       $('stay').onclick=close;$('reset').onclick=()=>fresh();

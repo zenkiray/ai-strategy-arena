@@ -23,7 +23,7 @@ const TowerConstruction=(()=>{
       !points.every((v,j)=>valid(s,i,v,points.slice(0,j))))return false;
     p.sites.forEach((site,j)=>{
       Object.assign(site,points[j]);
-      Object.assign(s.identities.get(site.id),points[j]);
+      Object.assign(s.forts.find(f=>f.id===site.id),points[j]);
     });
     p.layoutSet=true;
     return true;

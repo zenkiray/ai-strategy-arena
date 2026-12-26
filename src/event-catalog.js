@@ -1,7 +1,7 @@
 // Public strategy contract. Only names assembled here may cross into the interpreter.
 // Each domain declares its default latency in decision rounds and its common payload.
 const EventCatalog=(()=>{
-  const version=6,hz=30,period=6;
+  const version=7,hz=30,period=6;
   const common={kind:'string',domain:'string',time:'number',deliveredAt:'number',chainId:'number',depth:'number'};
   const id={id:'number'},xy={x:'number',y:'number'},damage={count:'number',damage:'number'};
   const unit={...id,type:'string',group:'string'},building={...id,ally:'boolean'};
@@ -24,13 +24,16 @@ const EventCatalog=(()=>{
       for(const [field,type] of Object.entries(fields)){
         if(Object.hasOwn(common,field)||!Object.hasOwn(checks,type))throw Error('Invalid event field '+name+'.'+field);
       }
-      const entry=Object.freeze({domain,name,label,description,fields,delay,seconds:delay*period/hz});
+      const lower=s=>s[0].toLowerCase()+s.slice(1);
+      const kind=lower(domain)+'.'+lower(action);
+      const urgent=['base.damaged','base.healthLow','base.exposed'].includes(kind);
+      const entry=Object.freeze({domain,name,kind,urgent,label,description,fields,delay,seconds:urgent?0:delay*period/hz});
       keys[key]=name;byName[name]=entry;all.push(entry);entries.push(entry);
     }
     domains.push(Object.freeze({domain,title,entries:Object.freeze(entries)}));
   }
   define('Match','Match',1,{},[
-    ['Started','Opening','Runs once at time zero. Opening troops are in myUnits and do not produce deployment callbacks.',{},0],
+    ['Started','Opening','Runs once at time zero. Opening troops are in context.units and do not produce deployment events.',{},0],
     ['PhaseChanged','Phase change','Your phase label changed. name is the new phase.',{name:'string'}],
     ['IncomeChanged','Income changed','Fires once when your income rate changes. previous and income are the old and new rates, posts is the new count and canSustain indicates sustainable full production.',{previous:'number',income:'number',posts:'number',canSustain:'boolean'}],
     ['FundsReached','Funds available','First sample at or above the watchFunds threshold, then on upward crossings.',{funds:'number'}],
@@ -101,7 +104,7 @@ const EventCatalog=(()=>{
     ['Damaged','Tower hit','Hits and damage to one friendly tower in a round.',damage],
     ['ReloadStarted','Tower reloading','Magazine empty. The tower cannot fire while reloading.'],
     ['Reloaded','Tower ready','Reload complete.'],
-    ['Destroyed','Tower destroyed','Use e.id for a friendly rebuild. x,y mark the destroyed tower.',xy],
+    ['Destroyed','Tower destroyed','Use e.data.id for a friendly rebuild. x,y mark the destroyed tower.',xy],
     ['RebuildStarted','Construction started','Your side paid once. workers counts the engineers on site.',{...xy,workers:'number'}],
     ['RebuildPaused','Construction paused','No friendly workers remain active. progress is retained (0–1).',{...xy,progress:'number'}],
     ['RebuildResumed','Construction resumed','Friendly workers returned to a paid site.',{...xy,workers:'number',progress:'number'}],

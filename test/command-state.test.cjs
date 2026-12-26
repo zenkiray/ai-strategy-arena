@@ -2,10 +2,11 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 for(const [key,file] of Object.entries({acorn:'vendor/acorn',Geo:'geometry',Commander:'commander',UnitAI:'brain',RTS:'rts',BattleOps:'ops',BattleReport:'report'}))
   global[key]=require('../src/'+file+'.js');
+const scenarioProgram=require('./scenario.cjs');
 const tactics=require('../src/tactics.js');
 const idle='muster(GUNNER,MID,1);function onMatchStarted(){holdPosition(ALL);setFireMode(ALL,HOLD)}';
 function battle(code,other=idle){
-  return RTS.create({seed:729,walls:[],clearance:12},[code,other].map(BattleOps.compile),0,120);
+  return RTS.create({seed:729,walls:[],clearance:12},[code,other].map(scenarioProgram),0,120);
 }
 function to(s,seconds){
   while(s.tick<=30*seconds&&!s.done)RTS.step(s);
@@ -142,7 +143,9 @@ test('home duration and readiness exclude logistics, low ammo and noncombat role
   assert.ok(m.safe<3&&m.idle<3);assert.equal(m.home,6);
 });
 test('adaptive command actually releases a fraction of a long-idle garrison',()=>{
-  const s=battle('muster(GUNNER,MID,12);'+tactics.headquarters.replace('defend(ALL, MID, MID);','holdPosition(ALL);'));
+  const s=battle(tactics.headquarters
+    .replace('if (context.phase === "SETUP") return [];','if (context.phase === "SETUP") return [{action:"muster",type:"GUNNER",lane:"MID",count:12}];')
+    .replace('out.push({action:"defend", type:"ALL", lane:"MID", target:"MID"});','out.push({action:"holdPosition",type:"ALL"});'));
   const own=s.units.filter(u=>!u.i);
   own.forEach((u,j)=>Object.assign(u,{x:300+j%4*16,y:360+Math.floor(j/4)*16}));
   to(s,10);assert.equal(own.filter(u=>u.order.name==='attack').length,0);

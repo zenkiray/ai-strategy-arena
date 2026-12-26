@@ -2,16 +2,15 @@
 // native JS. Calls resolve to a closed table, data has no prototype access.
 const Commander=(()=>{
   const Industry=typeof FieldIndustry==='undefined'?require('./industry.js'):FieldIndustry;
-  const State=typeof CommandState==='undefined'?require('./command-state.js'):CommandState;
-  const checkTimers=typeof timerWarnings==='undefined'?require('./timer-check.js'):timerWarnings;
   const dispatcher=typeof BattleEvents==='undefined'?require('./events.js'):BattleEvents;
   const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
   const constants='GUNNER SUPPLY ENGINEER SCOUT FORT FACTORY BASE ALL TOP MID BOTTOM ENEMY AUTO HOLD RETURN_FIRE LINE COLUMN WEDGE SPREAD BALANCED ASSAULT CAUTIOUS MANUAL PREFER OFF'.split(' ');
   const sensors='time tick side seed funds income economy capacity deployReady baseHP enemyBaseHP units enemyUnits posts enemyPosts gunners enemyGunners carriers enemyCarriers engineers enemyEngineers scouts enemyScouts recon structureContacts lowAmmo emptyAmmo cargo returning frontX frontY enemyNearBase memory home enemyBase myTowers enemyTowers myUnits enemies objectives terrain factoryRules myFactories enemyFactories towerRules myTowerSites queue factory contacts unitLimit'.split(' ');
-  const commands={createGroup:[2,3,4],setGroup:2,joinGroup:2,leaveGroup:1,disbandGroup:1,...State.commands,...Industry.commands,autoScout:1,setStance:[2,3],deploy:2,produce:2,cancelProduction:1,attack:[2,3],defend:[2,3],retreat:1,advance:3,moveTo:3,attackUnit:2,holdPosition:1,follow:2,retreatUnit:1,setFormation:2,setFireMode:2,setCover:2,resupply:1,returnToBase:1,setTowerLayout:1,rebuild:[1,2,4],phase:1};
+  const contract=typeof DecisionContract==='undefined'?require('./decision-contract.js'):DecisionContract;
+  const commands=contract.actions;
   const queries={...Industry.queries,...dispatcher.field.api,getStrategicReport:[0,1],group:1,reconAt:2,getCommandState:0,canPlaceTower:3,findTowerSite:[1,3],findCover:[2,3],distance:2,nearest:2,clearLine:4,nextStep:4,quote:1,random:0,byId:1};
   const math='min max abs sqrt sin cos tan atan2 hypot floor ceil round pow sign log exp'.split(' ');
-  const valueSet=new Set([...constants,...sensors,'undefined','PI']);
+  const valueSet=new Set([...constants,...math,'undefined','PI']);
   const arity=(n,w)=>Array.isArray(w)?w.includes(n):n===w;
   function fail(line,message){throw Object.assign(Error(message),{line});}
   function safeKey(k,line){
@@ -47,92 +46,8 @@ const Commander=(()=>{
     if(n.type==='UnaryExpression'&&n.operator==='-'&&n.argument.type==='Literal'&&typeof n.argument.value==='number')return check(-n.argument.value,l);
     fail(l,'编制与规模只接受 GUNNER、SUPPLY、ENGINEER、SCOUT、路线常量和数字');
   }
-  function checkpoint(mem){
-    let size=0;
-    function copy(v,depth){
-      if(depth>16 || (size+=1+(typeof v==='string'?v.length:0))>8192)fail(1,'memory 超过 8192 个存储单位，或嵌套超过 16 层');
-      if(!v||typeof v!=='object')return v;
-      const result=Array.isArray(v)?[]:Object.create(null);
-      for(const k of Object.keys(v)){size+=k.length;result[k]=copy(v[k],depth+1);}
-      return result;
-    }
-    return copy(mem,0);
-  }
-  // Opening expressions have no access to battlefield queries, orders or mutable state.
-  function musterCount(n,line){
-    if(n.type==='Literal'&&typeof n.value==='number')return ()=>check(n.value,line);
-    if(n.type==='Identifier'&&n.name==='unitLimit')return limit=>limit;
-    if(n.type==='BinaryExpression'){
-      const left=musterCount(n.left,line),right=musterCount(n.right,line);
-      return limit=>binary(n.operator,left(limit),right(limit),line);
-    }
-    if(n.type==='ConditionalExpression'){
-      const test=musterCount(n.test,line),yes=musterCount(n.consequent,line),no=musterCount(n.alternate,line);
-      return limit=>test(limit)?yes(limit):no(limit);
-    }
-    if(n.type==='CallExpression'){
-      const cal=n.callee;
-      const name=cal.type==='Identifier'?cal.name:
-        cal.type==='MemberExpression'&&!cal.computed&&cal.object.name==='Math'?cal.property.name:null;
-      if(['floor','ceil','round','min','max'].includes(name)){
-        const args=n.arguments.map(arg=>musterCount(arg,line));
-        return limit=>check(Math[name](...args.map(f=>f(limit))),line);
-      }
-    }
-    fail(line,'开局人数只支持数字、unitLimit、算术、比较、条件表达式和取整或极值函数');
-  }
-  function compile(src){
-    if(typeof src!=='string'||src.length>131072)fail(1,'RTS 策略最多 128 KiB');
-    if(src.length>43690){
-      let bytes=0;
-      for(const ch of src)bytes+=ch.length>1?4:ch.charCodeAt(0)<128?1:ch.charCodeAt(0)<2048?2:3;
-      if(bytes>131072)fail(1,'RTS 策略最多 128 KiB');
-    }
-    let ast;
-    try{ast=acorn.parse(src,{ecmaVersion:2022,locations:true,allowHashBang:false});}
-    catch(e){fail(e.loc?.line||1,'语法错误 '+e.message);}
-    if(!ast.body.length)fail(1,'请至少写一条指令');
-    let nodes=0;
-    function inspect(n,d){
-      if(!n||typeof n!=='object')return;
-      if(d>90||++nodes>36000)fail(n.loc?.start.line||1,'程序结构过大或嵌套过深');
-      for(const k of Object.keys(n))if(k!=='loc')inspect(n[k],d+1);
-    }
-    inspect(ast,0);
-    const functions=new Map(),roster=[],steps=[];
-    for(const n of ast.body){if(n.type==='EmptyStatement')continue;
-      const l=n.loc.start.line;
-      if(n.type==='FunctionDeclaration'){
-        if(n.async||n.generator||functions.has(n.id.name)||valueSet.has(n.id.name)||own(commands,n.id.name)||own(queries,n.id.name)||own(dispatcher.api,n.id.name))fail(l,'函数名称无效或重复');
-        functions.set(n.id.name,{n});continue;
-      }
-      const call=n.type==='ExpressionStatement'&&n.expression.type==='CallExpression'?n.expression:null;
-      const name=call?.callee.name;
-      if(name==='design')fail(l,'步兵对抗暂不支持自定义兵种，只可使用 GUNNER、SUPPLY、ENGINEER 和 SCOUT');
-      if(name==='muster'){
-        if(call.arguments.length!==3)fail(l,name+' 需要 3 个参数');
-        const [unit,lane,amount]=call.arguments;
-        const type=literal(unit,l),route=literal(lane,l);
-        const count=amount.type==='Literal'?literal(amount,l):musterCount(amount,l);
-        if(!['TOP','MID','BOTTOM'].includes(route)||typeof count!=='function'&&(!Number.isInteger(count)||count<1))
-          fail(l,'请检查编制的路线和正整数数量');
-        roster.push({type,lane:route,count,line:l});
-      }else steps.push(n);
-    }
-    const handlers=new Set();
-    for(const [key,{n}] of functions){
-      if(key==='decide')fail(n.loc.start.line,'旧版 decide 已停用，请改写为事件函数');
-      if(Object.hasOwn(dispatcher.catalog.byName,key)){
-        if(n.params.length>1)fail(n.loc.start.line,'事件函数只接受一个事件对象');
-        handlers.add(key);
-      }else if(/^on[A-Z_]/.test(key)||dispatcher.catalog.all.some(e=>e.name.toLowerCase()===key.toLowerCase())){
-        const near=dispatcher.catalog.all.find(e=>e.name.toLowerCase()===key.toLowerCase());
-        fail(n.loc.start.line,'未知事件函数 '+key+'。'+(near?'请使用 '+near.name:
-          '请查阅事件表 v'+dispatcher.catalog.version+'，例如 onMatchStarted。自定义信号由 onSignalReceived 接收。'));
-      }
-    }
-    if(steps.length)fail(steps[0].loc.start.line,'顶层只允许 muster 和具名函数，请将指令放入 onMatchStarted 等事件函数');
-    if(!handlers.size)fail(1,'至少声明一个系统事件函数，例如 function onMatchStarted() {}');
+  function instructions(functions,entrypoints,warnings=[],environment=new Set(),intrinsic,src=""){
+    const valueSet=new Set([...constants,...math,'undefined','PI',...environment]);
     // Each variable resolves at parse time to a slot in a per-call frame.
     let scope=new Map(),slots=0,local=false,loops=0;
     const BREAK=Symbol(),CONTINUE=Symbol(),VOID=Symbol();
@@ -155,7 +70,7 @@ const Commander=(()=>{
         const obj=object(c),k=safeKey(key(c),l);
         if(obj==null||!['object','string'].includes(typeof obj))fail(l,'无法访问字段 '+k);
         if(write){
-          if(!c.mutable.has(obj))fail(l,'只能改写自建对象、数组和 memory');
+          if(!c.mutable.has(obj))fail(l,'只能改写自建对象、数组');
           if(Array.isArray(obj)&&(!Number.isInteger(k)||k<0||k>obj.length||k>=1024))fail(l,'数组只可顺序写入，最多 1024 项');
           if(!own(obj,k))c.allocate(1,l);
         }
@@ -175,7 +90,8 @@ const Commander=(()=>{
           if(constants.includes(n.name))return ()=>n.name;
           if(n.name==='PI')return ()=>Math.PI;
           if(n.name==='undefined')return ()=>undefined;
-          if(valueSet.has(n.name))return c=>c.env[n.name];
+
+          if(environment.has(n.name))return c=>c.env[n.name];
           const slot=resolve(n);return c=>{const [a,k]=slot(c);return a[k];};
         }
         case 'MemberExpression':{
@@ -191,6 +107,9 @@ const Commander=(()=>{
             if(p.type!=='Property'||p.kind!=='init'||p.computed||p.method)fail(l,'仅支持普通数据字段');
             return [safeKey(p.key.name??p.key.value,l),expr(p.value)];
           });
+          const literalField=k=>n.properties.find(p=>p.key.name===k)?.value.value;
+          const action=literalField('action'),task=literalField('name');
+          if(['after','at'].includes(action)&&typeof task==='string'&&src.includes('timer.fired'))warnings.push({line:l,api:action,task});
           return c=>{const a=c.create(Object.create(null),fields.length,l);for(const [k,f] of fields)a[k]=f(c);return a;};
         }
         case 'BinaryExpression':case 'LogicalExpression':{
@@ -248,33 +167,15 @@ const Commander=(()=>{
             }
             if(!math.includes(name))fail(l,'不支持该 Math 方法');
           }else if(cal.type!=='Identifier')fail(l,'只允许按名称调用函数');
-          if(handlers.has(name))fail(l,'事件函数由系统调度，请用 emit 或辅助函数');
-          if(own(dispatcher.api,name)){
-            if(!arity(args.length,dispatcher.api[name]))fail(l,'参数数量不匹配 '+name);
-            return c=>c.bus.call(c,name,values(c),l);
-          }
+          if(entrypoints.has(name))fail(l,'Only the engine can invoke '+name);
           if(functions.has(name))return c=>invoke(c,functions.get(name),values(c),l);
           if(math.includes(name))return c=>{
             const v=values(c);
             if(!v.every(Number.isFinite))fail(l,'数学函数需要数字');
             return check(Math[name](...v),l);
           };
-          const table=own(commands,name)?commands:queries;
-          if(!own(table,name)||!arity(args.length,table[name]))fail(l,'未知指令或参数数量不匹配 '+name);
-          if(table===commands)return c=>{
-            if(c.orders.length>=512)fail(l,'每轮最多 512 条指令');
-            const a=values(c);
-            if(name==='setTowerLayout'){
-              const points=a[0];
-              a[0]=Array.isArray(points)&&points.length===c.env.towerRules.openingTowers
-                ?points.map(p=>({x:p?.x,y:p?.y})):[];
-            }else if(name==='setGroup'||name==='setFormation'&&Array.isArray(a[0])){
-              const k=name==='setGroup'?1:0;
-              if(!Array.isArray(a[k])||!a[k].every(Number.isInteger))fail(l,'需要单位 ID 数组');
-              c.charge(a[k].length*6,l);a[k]=a[k].slice();
-            }else if(a.some(v=>typeof v==='object'))fail(l,'指令参数需要 ID、名称或数值');
-            if(!c.bus.ended)c.orders.push({name,args:a,line:l,source:c.current,rank:c.rank,lease:c.lease});
-          };
+          if(intrinsic){const fn=intrinsic(name,args,values,l);if(fn)return fn;}
+          if(!own(queries,name)||!arity(args.length,queries[name]))fail(l,'Unknown query or direct command: '+name+'. Return commands in a list.');
           return c=>c.query(name,values(c),l,c);
         }
         default:fail(l,'不支持的表达式 '+n.type);
@@ -348,20 +249,56 @@ const Commander=(()=>{
       f.run=statement(f.n.body);f.size=slots;
       if(f.size>256)fail(f.n.loc.start.line,'函数局部变量过多');
     }
-    function program(env,query,bus){
+    return {invoke,rootSize};
+  }
+  function compile(src){
+    if(typeof src!=='string'||src.length>131072)fail(1,'RTS 策略最多 128 KiB');
+    if(src.length>43690){
+      let bytes=0;
+      for(const ch of src)bytes+=ch.length>1?4:ch.charCodeAt(0)<128?1:ch.charCodeAt(0)<2048?2:3;
+      if(bytes>131072)fail(1,'RTS 策略最多 128 KiB');
+    }
+    let ast;
+    try{ast=acorn.parse(src,{ecmaVersion:2022,locations:true,allowHashBang:false});}
+    catch(e){fail(e.loc?.line||1,'语法错误 '+e.message);}
+    if(!ast.body.length)fail(1,'请至少写一条指令');
+    let nodes=0;
+    function inspect(n,d){
+      if(!n||typeof n!=='object')return;
+      if(d>90||++nodes>36000)fail(n.loc?.start.line||1,'程序结构过大或嵌套过深');
+      for(const k of Object.keys(n))if(k!=='loc')inspect(n[k],d+1);
+    }
+    inspect(ast,0);
+    const functions=new Map(),warnings=[];
+    for(const n of ast.body){
+      if(n.type==='EmptyStatement')continue;
+      if(n.type!=='FunctionDeclaration'||n.async||n.generator||!n.id||
+        functions.has(n.id.name)||valueSet.has(n.id.name)||own(commands,n.id.name)||
+        own(queries,n.id.name)||/^on[A-Z_]/.test(n.id.name)){
+        fail(n.loc.start.line,'API v7: use function decide(context) and return a command array.');
+      }
+      functions.set(n.id.name,{n});
+    }
+    const entry=functions.get('decide');
+    if(!entry||entry.n.params.length!==1)fail(1,'API v7: expected function decide(context) { return []; }');
+    const {invoke,rootSize}=instructions(functions,new Set(['decide']),warnings,new Set(),null,src);
+    function evaluate(context,query){
       let ops=0,allocated=0;
-      const mutable=new WeakSet();
-      function allow(v){if(v&&typeof v==='object'){mutable.add(v);for(const a of Object.values(v))allow(a);}}
-      allow(env.memory);
-      const c={bus,env,query,mutable,orders:[],root:new Array(rootSize),depth:0,
+      const mutable=new WeakSet(),lines=new WeakMap();
+      const c={query,mutable,root:new Array(rootSize),depth:0,
         charge(n,l){if((ops+=n)>120000)fail(l,'每轮运算超过 120000 步，请缩小搜索范围');},
         allocate(n,l){if((allocated+=n+1)>12000)fail(l,'每轮临时存储超过 12000 项');},
-        create(a,n,l){this.allocate(n,l);mutable.add(a);return a;}};
-      bus.dispatch(c,(name,event)=>invoke(c,functions.get(name),[event],functions.get(name).n.loc.start.line));
-      return {orders:c.orders,ops,memory:checkpoint(env.memory)};
+        create(a,n,l){this.allocate(n,l);mutable.add(a);lines.set(a,l);return a;}};
+      const list=invoke(c,entry,[context],entry.n.loc.start.line);
+      if(!Array.isArray(list)||list.length>contract.limit)fail(entry.n.loc.start.line,'decide must return an array with at most 512 commands.');
+      return {list,ops,lines:list.map(o=>lines.get(o)||entry.n.loc.start.line)};
     }
-    return Object.assign(program,{v2:true,apiVersion:dispatcher.catalog.version,roster,handlers,warnings:checkTimers(functions),createBus:()=>new dispatcher.Dispatch(program)});
+    return {evaluate,warnings};
   }
-  return {compile,constants,sensors,commands,queries,math,catalog:dispatcher.catalog,field:dispatcher.field};
+  function program(adapter){
+    return {v2:true,apiVersion:dispatcher.catalog.version,warnings:[],...adapter,
+      createBus:()=>new dispatcher.Dispatch()};
+  }
+  return {binary,instructions,compile:src=>program(compile(src)),program,constants,sensors,commands,queries,math,catalog:dispatcher.catalog,field:dispatcher.field};
 })();
 if(typeof module!=='undefined')module.exports=Commander;

@@ -1,81 +1,62 @@
-// Check local strength before committing reserves.
-function onMatchStarted() {
-  createGroup("North", unitLimit, ALL, TOP);
-  createGroup("Reserve", 18, GUNNER, MID);
-  createGroup("South", unitLimit, ALL, BOTTOM);
-  watchArea("North lane", 720, 182, 165, 12);
-  watchArea("South lane", 720, 628, 165, 12);
-  attack(ALL, TOP, TOP);
-  attack(ALL, BOTTOM, BOTTOM);
-  defend(ALL, MID, MID);
-  at("Advance", 35);
-}
-function onAreaClusterFormed(e) {
-  if (enemyNearBase || memory.push) return;
-  const route = e.name === "North lane" ? TOP : BOTTOM;
-  const front = getFrontLine(route);
-  const local = getForceRatio(e.x, e.y, e.radius);
-  if (local.enemies < e.threshold || front.gap === null) return;
-  if (local.enemyPower >= local.allyPower * 0.85 && front.gap < 200) {
-    if (memory.reinforcing) return;
-    memory.reinforcing = true;
-    note(e.name + " — enemy massing, send reserves");
-    attack("Reserve", route);
-    after("Verify", 6);
+// Front assessment
+function decide(context) {
+  if (context.phase === "SETUP") return [];
+  if (context.phase === "END") return [];
+  const out = [];
+  const start = context.phase === "START";
+  const field = context.battlefield;
+  const eco = context.economy;
+  const n = context.rules.unitLimit;
+  const danger = field.base.underAttack || field.enemyNearBase;
+  let review = false;
+  let carriers = 0;
+  let guns = 0;
+  for (const u of context.units) {
+    if (u.type === "SUPPLY") carriers++;
+    if (u.type === "GUNNER") guns++;
   }
-}
-function advanceBase() {
-  memory.push = true;
-  phase("Siege");
-  note("Focus towers first");
-  attack(ALL, BASE);
-}
-function onTimerFired(e) {
-  if (e.name === "Verify") memory.reinforcing = false;
-  if (enemyNearBase || memory.push) return;
-  const history = getBattleHistory(6);
-  if (e.name === "Advance" || (posts >= 2 && history.length && units >= history[0].units * 0.8)) advanceBase();
-  else {
-    note("Heavy losses, fall back to mid");
-    defend("Reserve", MID);
+  const push = context.time >= 30 || field.posts >= 2;
+  if (start) {
+    out.push({action:"createGroup", group:"North", count:n, type:"ALL", lane:"TOP"});
+    out.push({action:"createGroup", group:"Center", count:floor(n * 0.1), type:"ALL", lane:"MID"});
+    out.push({action:"createGroup", group:"South", count:n, type:"ALL", lane:"BOTTOM"});
+    out.push({action:"phase", name:"Front assessment"});
+    out.push({action:"defend", type:"ALL", lane:"TOP", target:"TOP"});
+    out.push({action:"defend", type:"ALL", lane:"MID", target:"MID"});
+    out.push({action:"defend", type:"ALL", lane:"BOTTOM", target:"BOTTOM"});
   }
-}
-function onBaseThreatDetected() {
-  note("Base under attack, fall back");
-  priority(90, 3);
-  defend("Reserve", ENEMY);
-}
-function onBaseThreatCleared() {
-  if (!enemyNearBase) {
-    memory.push = false;
-    after("Advance", 3);
+  for (const e of context.events) {
+    if (e.kind === "command.review" || e.kind === "command.stalemate") review = true;
+    if (e.kind !== "unit.deployed" || e.data.type === "SCOUT") continue;
+    const unit = e.data;
+    if (push && unit.type === "GUNNER") out.push({action:"setStance", unitId:unit.id, stance:"ASSAULT"});
+    const group = unit.lane === "MID" ? "Center" : unit.lane === "TOP" ? "North" : "South";
+    out.push({action:"joinGroup", group:group, unitId:unit.id});
+    out.push({action:"attack", unitId:unit.id, target:push ? "BASE" : unit.lane});
   }
-}
-function onUnitDied(e) {
-  if (deployReady) deploy(e.type, MID);
-}
-function onUnitDeployed(e) {
-  if (e.type === SCOUT) return;
-  if (group("Reserve").length < 18) joinGroup("Reserve", e.id);
-  attack(e.id, memory.push ? BASE : MID);
-}
-function onCommandStalemate(e) {
-  if (time < 40 || gunners < 6) return;
-  const r = getStrategicReport(15);
-  if (r.enemyTowerNetDamage + r.enemyBaseNetDamage > 0) return;
-  const north = r.fronts.TOP;
-  const south = r.fronts.BOTTOM;
-  const lane = north.enemyPower < south.enemyPower ? TOP : BOTTOM;
-  const next = memory.lastWing === lane ? (lane === TOP ? BOTTOM : TOP) : lane;
-  memory.lastWing = next;
-  note("Break deadlock via " + next);
-  priority(65, 8);
-  let left = floor(gunners / (enemyNearBase ? 3 : 2));
-  for (const u of myUnits) {
-    if (!left) break;
-    if (u.type !== GUNNER || u.returning) continue;
-    attack(u.id, next);
-    left--;
+  const mode = danger ? "Relief" : push ? "Siege" : "Hold";
+  if (!start && mode !== context.memory.mode) {
+    out.push({action:"phase", name:mode});
+    if (danger) out.push({action:"defend", group:"Center", target:"ENEMY"});
+    else if (push) {
+      out.push({action:"setStance", type:"GUNNER", stance:"ASSAULT"});
+      out.push({action:"attack", type:"ALL", target:"BASE"});
+    } else out.push({action:"defend", group:"Center", target:"MID"});
   }
-  attack(SUPPLY, next, MID);
+  if (mode !== context.memory.mode) out.push({action:"setMemory", key:"mode", value:mode});
+  if (start) {
+    out.push({action:"createGroup", group:"Reserve", count:floor(n * 0.15), type:"GUNNER", lane:"MID"});
+    out.push({action:"watchArea", name:"North", x:770, y:182, radius:180, threshold:5});
+  }
+  for (const e of context.events) {
+    if (e.kind === "area.clusterFormed" && !danger && !push) {
+      out.push({action:"attack", group:"Reserve", target:"TOP", eventId:e.id, note:"North lane under pressure"});
+    }
+  }
+  const type = carriers * 10 < guns ? "SUPPLY" : "GUNNER";
+  const reserve = 0;
+  if (eco.freeSlots && !eco.queue.length && eco.funds >= reserve + context.rules.units[type].cost) {
+    out.push({action:"produce", type:type, lane:danger ? "MID" : field.objectives[0].owner === 1 ? "BOTTOM" : "TOP", ifQueueEmpty:true});
+  }
+  return out;
 }

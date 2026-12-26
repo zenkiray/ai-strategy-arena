@@ -79,7 +79,7 @@ try {
   assert.equal(await volume.inputValue(),level);
 
   const strategies={
-    rts:'function onMatchStarted(){attack(ALL, BASE);}'
+    rts:'function decide(context){return context.phase==="START"?[{action:"attack",type:"ALL",target:"BASE"}]:[]}'
   };
   for(const [id,source] of Object.entries(strategies)) {
     await p.reload();

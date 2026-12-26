@@ -2,6 +2,20 @@
 
 [AI 弈场 · AI Strategy Arena](README.md)
 
+## v5.0.0 · 2026-12-26
+
+**中文**
+
+- 策略 API v7 统一使用 decide(context) 返回命令列表。赛前配置、开局、战斗和结束共用一个入口。旧策略需要重写。
+- 普通事件合并，紧急决策可并行。逐条检查过期指令与依赖，加入自定义记忆、执行回执和决策历史。
+- 回放按实际生效帧还原命令。更新内置策略、编程规则、AI 提示词和双语机制手册。
+
+**English**
+
+- Strategy API v7 uses decide(context) and command arrays for setup, deployment, combat and end of match. Older scripts require rewriting.
+- Routine events are batched. Urgent decisions can overlap. Commands have independent version checks, dependencies, memory, receipts and history.
+- Replay applies committed orders at their original ticks. Updated templates, AI prompts, API reference and both manuals.
+
 ## v4.0.0 · 2026-12-25
 
 **中文**

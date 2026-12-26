@@ -2,11 +2,12 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 for(const [key,file] of Object.entries({acorn:'vendor/acorn',Geo:'geometry',Commander:'commander',UnitAI:'brain',RTS:'rts',BattleOps:'ops',BattleReport:'report'}))
   global[key]=require('../src/'+file+'.js');
+const scenarioProgram=require('./scenario.cjs');
 const Tactics=require('../src/tactics.js');
 const gun='muster(GUNNER,MID,1);function onMatchStarted(){holdPosition(ALL);setFireMode(ALL,HOLD)}';
 const hold='muster(SCOUT,MID,1);function onMatchStarted(){holdPosition(SCOUT);setFireMode(SCOUT,HOLD)}';
 const empty={seed:729,walls:[],clearance:12};
-const game=(blue=hold,orange=gun,seed=0,n=120,map=empty)=>RTS.create(map,[blue,orange].map(BattleOps.compile),seed,n);
+const game=(blue=hold,orange=gun,seed=0,n=120,map=empty)=>RTS.create(map,[blue,orange].map(scenarioProgram),seed,n);
 function to(s,t){while(!s.done&&s.tick<t)RTS.step(s);}
 function place(u,x,y){Object.assign(u,{x,y,waypoint:null});if(u.order?.name==='holdPosition')u.order.at={x,y};}
 test('scouts can neither capture nor contest A, B or C, including during a takeover',()=>{
@@ -154,7 +155,7 @@ test('the sample diverts a reserve to a lightly held flank on sighting',()=>{
   const scout=s.units.find(u=>u.type==='SCOUT'&&u.lane==='BOTTOM');
   place(s.units.at(-1),scout.x+205,scout.y);
   to(s,26);
-  assert.equal(p.memory.wing,'BOTTOM');
+  assert.equal(p.memory.reserveTarget,'BOTTOM');
   assert.deepEqual(s.units.find(u=>u.group==='Reserve').order.args,['Reserve','BOTTOM']);
   assert.equal(p.bus.stats.stopped,0);
 });

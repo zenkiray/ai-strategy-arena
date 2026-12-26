@@ -48,9 +48,10 @@ try {
     await upload(1,right);
     await p.waitForSelector('.p1 .filedesc .valid');
     assert(await p.isDisabled('#launch'));
-    await upload(0,file('late.txt',id==='duel'?'if(time>2) moveTo(1/0,200)':'function onMatchStarted(){after("later",2)}function onTimerFired(){advance(ALL,1/0,200)}'));
-    await p.click('#launch');await p.waitForSelector('.upload .error');
-    assert((await p.innerText('.upload .error')).includes('第 1 行'));
+    await upload(0,file('old.js','function onMatchStarted(){}'));
+    await p.waitForSelector('.upload.p0 .error');
+    assert.match(await p.innerText('.upload.p0 .error'),/decide/);
+    assert(await p.isDisabled('#launch'));
     await upload(0,left);await p.click('#launch');await p.waitForSelector('dialog[open]',{state:'hidden',timeout:20000});
     await p.waitForTimeout(600);
     await p.keyboard.press('Space');await p.waitForTimeout(100);
@@ -64,7 +65,7 @@ try {
     const json=JSON.parse(await readFile(await save('#json'),'utf8')), html=await save('#html');
     assert.equal(json.game,id);
     assert.equal(json.seed,729);assert.equal(json.behaviorSeed,246802);
-    assert(json.teams.every(t=>t.events.decisions.length && t.events.counts.onMatchStarted===1));
+    assert(json.teams.every(t=>t.events.decisions.length && t.events.counts['match.started']===1));
     assert((await readFile(html,'utf8')).includes('事件决策链'));
     assert(json.timeline.length>10 && json.teams.every(s=>s.activeLines.length));
     console.log(id,json.winner,json.teams.map(s=>s.score),'timeline',json.timeline.length,'rAF/s',fps);

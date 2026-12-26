@@ -27,7 +27,8 @@ const BattleEvents=(()=>{
   }
   class Dispatch{
     constructor(program){
-      this.handlers=program.handlers;
+      this.handlers=program?.handlers??new Set(catalog.all.map(e=>e.name));
+      this.unified=!program;
       this.sources=new Sources(this.handlers,(kind,fields,observed)=>this.system(kind,fields,observed));
       this.pending=[];this.timers=new Map();this.gen=new Map();this.serial=0;
       this.feed=new Feed();
@@ -65,7 +66,7 @@ const BattleEvents=(()=>{
       if(!this.handlers.has(kind))return;
       const e=this.root(kind,fields,observed);
       e.gen=this.gen.get(fields?.group)||0;
-      this.enqueue(e,observed+round*byName[kind].delay);
+      this.enqueue(e,this.unified&&byName[kind].urgent?observed:observed+round*byName[kind].delay);
     }
     child(c,kind,fields,line,api){
       const p=c.current,chain=p.chain;

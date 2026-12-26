@@ -3,25 +3,23 @@ const assert=require('node:assert/strict');
 for(const [key,file] of Object.entries({acorn:'vendor/acorn',Geo:'geometry',Commander:'commander',UnitAI:'brain',RTS:'rts',BattleOps:'ops',BattleReport:'report'})){
   global[key]=require('../src/'+file+'.js');
 }
+const scenarioProgram=require('./scenario.cjs');
 const {catalog}=require('../src/events.js');
 const library=require('../src/library.js');
 const one='muster(GUNNER,MID,1);';
 const idle=one+'function onMatchStarted(){holdPosition(ALL);setFireMode(ALL,HOLD)}';
 function arena(a,b=idle){
-  return RTS.create(Geo.battlefield(729),[a,b].map(BattleOps.compile));
+  return RTS.create(Geo.battlefield(729),[a,b].map(scenarioProgram));
 }
 function until(s,t){
   while(!s.done&&s.tick<=t)RTS.step(s);
   return s.players[0].memory;
 }
-test('only event handlers are legal entrypoints, with every registered name and no host callbacks',()=>{
-  const keys=catalog.all.map(e=>e.name);
-  assert.equal(new Set(keys).size,catalog.all.length);
-  const script=keys.map(k=>'function '+k+'(e){}').join('');
-  assert.equal(BattleOps.compile(script).handlers.size,catalog.all.length);
-  for(const bad of ['attack(ALL,BASE)','function decide(){}','function onTypo(){}','function onStart(){}','function onMatchstarted(){}',
-    'function onUnitDamaged(x,y){}','function onMatchStarted(){onMatchStarted()}','function onSignalReceived(e){eval(e.data)}','function onMatchStarted(){window.alert()}']){
-    assert.throws(()=>BattleOps.compile(bad));
+test('decide is the single strategy entrypoint and all event kinds are unique',()=>{
+  assert.equal(new Set(catalog.all.map(e=>e.kind)).size,catalog.all.length);
+  for(const source of ['function onMatchStarted(){}','function decide(){}','function decide(context){return window.alert()}',
+    'function decide(context){return []} function onUnitDied(e){}','function decide(context){return attack(ALL,BASE)}']){
+    assert.throws(()=>BattleOps.compile(source));
   }
 });
 test('new library ignores old data and stores only legal event scripts',()=>{
@@ -31,8 +29,9 @@ test('new library ignores old data and stores only legal event scripts',()=>{
   const make=()=>library.create(BattleOps.compile,storage);
   const lib=make();assert.equal(lib.items.length,0);
   assert.equal(lib.warning,'');
-  assert.equal(JSON.parse(lib.snapshot()).format,'ai-strategy-arena.rts.library.events.v5');
+  assert.equal(JSON.parse(lib.snapshot()).format,'ai-strategy-arena.rts.library.decide.v7');
   assert.throws(()=>lib.add('old.js','attack(ALL,MID)'));
+  const idle='function decide(context){return []}';
   const a=lib.add('new.js',idle);lib.picks[1]=a;lib.save();
   assert.equal(make().picks[1].source,idle);
   assert.equal(db.get(previous),'old data');
@@ -132,12 +131,9 @@ test('terminal callback records outcome only and drops remaining tasks',()=>{
   assert.equal(s.players[0].bus.timers.size,0);assert.equal(s.players[0].queue.length,0);
   assert.equal(s.players[0].bus.log.at(-1).action,'done');
 });
-test('every subscribed event can share the same 200 v 200 replay, with repeatable results',()=>{
+test('all events can share the same 200 v 200 replay, with repeatable results',()=>{
   const tactics=require('../src/tactics.js');
-  const decorate=src=>src+'\n'+catalog.all.map(e=>e.name)
-    .filter(k=>!src.includes('function '+k+'('))
-    .map(k=>'function '+k+'(e){memory.last=e.chainId}').join('\n');
-  const scripts=[decorate(tactics.flank),decorate(tactics.line)];
+  const scripts=[tactics.flank,tactics.line];
   function simulate(pair){
     const s=RTS.create(Geo.battlefield(729),pair.map(BattleOps.compile),0,200);
     assert.equal(s.units.length,400);
@@ -181,7 +177,7 @@ test('fog transitions use last known positions and never report unseen death',()
 test('catalog is complete, named by domain, and fields are projected without engine metadata',()=>{
   for(const e of catalog.all){
     assert.ok(e.name.startsWith('on'+e.domain));
-    assert.equal(e.seconds,e.delay*BattleOps.period/RTS.hz);
+    assert.equal(e.seconds,e.urgent?0:e.delay*BattleOps.period/RTS.hz);
     assert.ok(Object.isFrozen(e.fields));
     assert.equal(catalog.keys[e.name.slice(2)],e.name);
   }
@@ -227,7 +223,7 @@ test('a watched cluster crossing down emits once, hiding the internal watch vers
 });
 
 test('preflight distinguishes possible timer renewal from one-way handoffs',()=>{
-  const inspect=body=>BattleOps.compile('function onTimerFired(job){\n'+body+'\n}').warnings;
+  const inspect=body=>scenarioProgram('function onTimerFired(job){\n'+body+'\n}').warnings;
   assert.deepEqual(inspect('if(job.name==="开工")after("开工",0.2)'),[
     {code:'TIMER_RENEWAL',api:'after',task:'开工',line:2}
   ]);
@@ -237,9 +233,9 @@ test('preflight distinguishes possible timer renewal from one-way handoffs',()=>
   assert.deepEqual(inspect('if(job.name!=="A")return;after("B",1)'),[]);
   assert.deepEqual(inspect('job.name==="A" && after("B",1); // after("A",1)'),[]);
   assert.deepEqual(inspect('if(job.name==="A")every("A",1)'),[]);
-  const helper=BattleOps.compile('function onTimerFired(e){if(e.name==="abc")schedule()}\nfunction schedule(){after("abc",0.2)}');
+  const helper=scenarioProgram('function onTimerFired(e){if(e.name==="abc")schedule()}\nfunction schedule(){after("abc",0.2)}');
   assert.equal(helper.warnings[0].line,2);
-  for(const source of Object.values(require('../src/tactics.js')))assert.deepEqual(BattleOps.compile(source).warnings,[]);
+  for(const source of Object.values(require('../src/tactics.js')))assert.deepEqual(scenarioProgram(source).warnings,[]);
 });
 
 test('self-renewal hits the depth limit at the actual call site while every and factory callbacks continue',()=>{
@@ -325,6 +321,6 @@ test('English API keys carry custom Chinese names, orders, payloads and notes ve
   assert.equal(s.units[0].order.name,'attack');
   assert.equal(s.units[0].order.args[1],'TOP');
   const report=BattleReport.build({state:s,seed:729,frames:[opening,RTS.frame(s)]});
-  assert.ok(report.teams[0].events.decisions.some(e=>e.event==='onSignalReceived'&&e.subject==='下达命令'&&e.action==='收到命令，向北转移'));
+  assert.ok(report.teams[0].events.decisions.some(e=>e.event==='signal.received'&&e.subject==='下达命令'&&e.action==='收到命令，向北转移'));
   assert.match(BattleReport.html(report),/收到命令，向北转移/);
 });

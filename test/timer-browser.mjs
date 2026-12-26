@@ -12,19 +12,20 @@ try{
   p.setDefaultTimeout(10000);
   await p.goto(process.env.ARENA_URL||new URL('../index.html',import.meta.url).href);
   await p.click('#start');await p.click('#write0');
-  const code=`muster(GUNNER,MID,1);
-function onMatchStarted(){holdPosition(ALL);after("开工<em>",0.2);every("巡视",1)}
-function onTimerFired(e){
-  if(e.name==="开工<em>"){
-    after("开工<em>",0.2);
+  const code=`function decide(c){
+  if(c.phase==="SETUP")return [{action:"muster",type:"GUNNER",lane:"MID",count:1}];
+  if(c.phase==="START")return [{action:"holdPosition",type:"ALL"},{action:"after",name:"开工<em>",seconds:0.2},{action:"every",name:"巡视",seconds:1}];
+  for(const e of c.events)if(e.kind==="timer.fired"&&e.data.name==="开工<em>"){
+    return [{action:"after",name:"开工<em>",seconds:0.2,eventId:e.id}];
   }
+  return [];
 }`;
   await p.fill('#editorBox textarea',code);
   await p.waitForSelector('#check.timerHint');
-  assert.match(await p.innerText('#check'),/L5.*开工<em>.*every.*onFactoryReady/);
+  assert.match(await p.innerText('#check'),/L5.*开工<em>.*every.*factory\.ready/);
   assert.ok(await p.isEnabled('#storeCode'));
   await p.click('#back');
-  for(const [i,source] of [code,'muster(GUNNER,MID,1);function onMatchStarted(){holdPosition(ALL)}'].entries()){
+  for(const [i,source] of [code,'function decide(c){return []}'].entries()){
     await p.setInputFiles('.upload.p'+i+' input[type=file]',{name:i+'.js',mimeType:'text/javascript',buffer:Buffer.from(source)});
   }
   assert.match(await p.innerText('.upload.p0 .timerHint'),/L5.*开工<em>/);
