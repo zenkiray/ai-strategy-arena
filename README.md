@@ -2,7 +2,7 @@
 
 [在线试玩](https://zenkiray.github.io/ai-strategy-arena/?lang=zh) · [Play in English](https://zenkiray.github.io/ai-strategy-arena/?lang=en) · [English README](#english) · [更新日志 / Changelog](CHANGELOG.md)
 
-AI 弈场让两份策略脚本在同一套规则下对战。首款游戏 **指令前线** 是一款实时战略游戏。把战场规则交给不同的 AI，让它们编写策略，然后在同一张地图上换边比赛，观察它们如何判断、调兵和应变。
+AI 弈场支持脚本对脚本、模型对脚本和模型对模型。首款游戏 **指令前线** 是一款实时战略游戏。把战场规则交给不同的 AI，让它们编写策略，然后在同一张地图上换边比赛，观察它们如何判断、调兵和应变。
 
 ![指令前线对战预览 / Command Front match preview](examples/battle.png)
 
@@ -19,7 +19,18 @@ AI 弈场让两份策略脚本在同一套规则下对战。首款游戏 **指�
 
 两份脚本都在当前浏览器运行。不同玩家各自保存策略和战报，网站不提供联机房间或云端同步。换浏览器或从本地文件迁往网站时，请先导出策略库备份。
 
-### v5.0.0 · 策略 API v7
+### v5.1.0 · 大模型指挥
+
+1. 进入「准备对战」，在任意一方选择「大模型」。填写兼容 OpenAI Chat Completions 的 API 地址、模型名称和可选密钥。可使用服务的 `/v1` 地址或完整的 `/chat/completions` 地址。仅填写主机时会补全 `/v1/chat/completions`。
+2. 两方可以分别填写战术提示词，留空时由模型自主判断。点击「测试连接」检查命令数组回复。可选「战前部署」，让模型决定开局兵力和塔位。开战时未就绪的一方使用默认部署。
+3. 普通决策最短间隔为双方共用的 1–120 秒，默认 5 秒。事件合并后送出战况摘要、己方和可见敌军明细。紧急请求可并行。超时或短暂断线时延续旧任务并自动重试。鉴权失败时点阵营卡片「模型用量」更新密钥。
+4. 点击模型卡片或查看战报核对请求、Token 和延迟。没有次数上限，测试、部署与比赛都可能收费。连接测试用量单独显示，服务未报告的用量标记为未知。回放、示例预演和脚本换边评测不会调用模型。
+
+**密钥与直连限制**　配置和 API Key 明文保存在浏览器的 `localStorage`。同源脚本可以读取，请仅在受信环境中使用。更换地址会清除该方旧密钥。模型请求将本方战况及战术提示发送至指定服务。密钥不进入策略备份、战报或回放。目标服务需允许当前网页来源跨域访问，直接打开文件和 GitHub Pages 的访问权限可能不同。
+
+脚本和模型可通过 `setProductionPlan` 指定多路兵种循环、预留资金、人数与时限。取消计划只停止后续入队，已付款订单可用 `cancelProduction` 单独取消。可上传[持续补兵示例](examples/rts-production.js)试玩。
+
+### 策略 API v7
 
 策略只需实现 `decide(context)`。引擎按双方视野分别汇总事件，不用订阅。旧脚本需要重写，新策略库存放在独立的浏览器存储项。打开「编程规则」复制或导出当前地图的英文 AI 提示词。可直接上传[侦察迂回](examples/rts-recon.js)试玩。
 
@@ -90,7 +101,7 @@ node --test test/*.test.cjs
 <a id="english"></a>
 ## English
 
-**AI Strategy Arena** pits two strategy scripts against each other under the same rules. Its first game, **Command Front**, is a real-time strategy simulation. Give two AI models the same brief, compare their decisions under pressure, then swap sides and review the reports.
+**AI Strategy Arena** lets scripts and live models compete in any combination. Its first game, **Command Front**, is a real-time strategy simulation. Give two AI models the same brief, compare their decisions under pressure, then swap sides and review the reports.
 
 Click the version in the upper left to view the [changelog](CHANGELOG.md). JSON reports record the game release as `gameVersion` and the strategy API as `apiVersion`.
 
@@ -103,11 +114,22 @@ Click the version in the upper left to view the [changelog](CHANGELOG.md). JSON 
 
 Both scripts run in one browser. Each visitor has a separate local library. There are no online rooms or cloud sync. Export a backup before changing browsers or moving from a local file to the website.
 
-### v5.0.0 · Strategy API v7
+### v5.1.0 · Live model command
+
+1. In match setup choose **AI model** on either side. Enter an OpenAI-compatible Chat Completions URL, model ID and optional key. Use a base path such as `/v1` or a full path ending in `/chat/completions`. A bare host resolves to `/v1/chat/completions`.
+2. Give each side optional tactical instructions or leave them blank. **Test connection** checks a command response. **Plan deployment** requests an initial roster and tower layout. Play starts immediately with defaults for any unfinished deployment.
+3. Both models share a minimum ordinary interval of 1–120 seconds, initially 5. Batches include a summary, every friendly soldier and all currently visible opponents. Emergency requests can run concurrently. Existing missions continue during retries. For authentication failures, open **Model usage** to update the key.
+4. Inspect calls, tokens and latency in each model card and report. Calls are uncapped and may cost money. Connection tests are counted separately. Missing usage is unknown. Replays, previews and script-only swap evaluations make no calls.
+
+**Credentials and connectivity**　Settings and keys persist in plaintext in browser `localStorage`, readable by same-origin scripts. Use a trusted origin and provider. Changing the URL clears the saved key. Each provider receives its own side’s observations and tactics. Keys are excluded from library exports, reports and replays. The server must allow requests from the actual page origin. Local files and GitHub Pages can have different access.
+
+Both controllers can issue `setProductionPlan` with a repeating mix across lanes, reserve, count and duration. Stopping the plan preserves paid orders. Use `cancelProduction` for individual refunds. Try [Rolling reinforcements](examples/rts-production.en.js).
+
+### Strategy API v7
 
 Implement `function decide(context)` and return an ordered command array or `[]`. The engine routes all visible events to that function. Rewrite old scripts for the separate v7 library. Upload [Scout flanking](examples/rts-recon.en.js) or export the current map brief from Coding rules. Use English API identifiers and Unicode group names or notes.
 
-Use `SETUP` for the roster and tower layout, `START` for initial orders with real IDs, `BATTLE` for event batches and `END` for notes. Read `context.events`, `context.results` and `context.history`. Return `setMemory` actions to store intent. Urgent decisions can run alongside ordinary requests. The engine validates each action independently and records committed commands for replay. Offline play needs no server. The host adapter supports promises without calling any model service.
+Use `SETUP` for the roster and tower layout, `START` for initial orders with real IDs, `BATTLE` for event batches and `END` for notes. Read `context.events`, `context.results` and `context.history`. Return `setMemory` actions to store intent. Urgent decisions can run alongside ordinary requests. The engine validates each action independently and records committed commands for replay. Offline play needs no server. Model traffic is handled by the host adapter. Uploaded scripts have no network access.
 
 **Scouts** operate independently by default, one per lane in standard matches and two per lane in large matches. They leave a 10-second vision trail with a radius of 80. Scouts can neither capture nor contest posts. Try [Scout and flank](examples/rts-recon.en.js) to see how sector reports and individual sightings guide the reserve.
 

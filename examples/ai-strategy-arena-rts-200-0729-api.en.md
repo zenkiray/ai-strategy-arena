@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front · API v7
 
-Game v5.0.0
+Game v5.1.0
 
 Write a complete legal strategy for one side in the restricted JavaScript dialect below. It must work on either side. Deliver a downloadable UTF-8 file named `ai-strategy-arena-rts-200-0729-strategy.js`.
 Keep API identifiers in English. Follow the player’s language for custom names, messages, tactical orders and notes. Chinese is allowed in these values.
@@ -10,6 +10,7 @@ Keep API identifiers in English. Follow the player’s language for custom names
 Capture a post by holding it alone for one second. Scouts neither capture nor contest posts. Each post gives 1 points every 2 seconds. Each kill gives 4 points. Score does not decide the winner.
 Earn 9 credits per second plus 7 per owned post. Training is sequential.
 On this map, holding 0 / 1 / 2 / 3 posts earns 9 / 16 / 23 / 30 credits per second. Base production costs up to 15 per second. One post covers the base rate. Three online factories consume 30 credits per second at full utilization. Keep the prepaid queue supplied.
+Choose between explicit produce orders and setProductionPlan for sustained reinforcement. Check context.economy.productionPlan and use a fresh planId only when changing plans. Reserve construction funds. Cancel a plan separately from prepaid orders.
 Plan the first capture, defense of the last post and recovery after losing it. Check economy.canSustain and income - quote(type).costPerSecond. Recheck ownership in match.incomeChanged. Check deployReady and cash before ordering and reserve funds for planned rebuilds.
 Treat factories as high-value targets. Compare the 450-credit investment and 90 worker-seconds against losses, idle capacity and post security. Check factory.activeCount, myFactories, enemyFactories and economy.canSustain on reviews. Choose legal, defensible positions, protect builders, consider expanding from four to six towers, and plan for lost production. Factory events describe training orders. Poll the state table for buildings.
 Destroy the enemy base to win. There is no time limit. Simultaneous destruction is a draw.
@@ -202,6 +203,8 @@ Use different entry and exit thresholds and a cooldown to avoid oscillation. Tes
 - `buildFactory` — world · selector x y
 - `demolishFactory` — world · selector factoryId
 - `rebuild` — world · selector towerId? x? y?
+- `setProductionPlan` — world · planId cycle reserve maxCount duration
+- `cancelProductionPlan` — world · planId
 - `produce` — world · type lane
 - `cancelProduction` — world · orderId
 - `phase` — world · name
@@ -300,6 +303,10 @@ Use different entry and exit thresholds and a cooldown to avoid oscillation. Tes
 ### Roster and orders
 
 - `Opening` — An empty roster uses defaults including scouts. Custom muster rows replace all defaults. A fixed 120-soldier roster expands proportionally in a 200-slot room. A roster over the room cap or budget can be scaled down. More than 200 soldiers is invalid. Read the deployed units at START.
+- `setProductionPlan` — Available to scripts and models in START and BATTLE. Example {"action":"setProductionPlan","planId":"wave1","cycle":[{"type":"GUNNER","lane":"MID","count":4},{"type":"SUPPLY","lane":"TOP","count":1}],"reserve":150,"maxCount":10,"duration":30}. All five fields required. The plan repeats 1–32 rows in order. Each row has a concrete soldier type, lane and positive integer count. reserve is a nonnegative integer, maxCount a positive integer of new paid orders, duration positive simulation seconds. Both limits apply.
+- `Plan lifecycle` — Use a unique planId of 1–64 characters. One plan per side. A fresh ID replaces the active plan. Reissuing an identical active plan keeps progress. A finished or cancelled ID cannot be reused. Every 0.2 s after explicit orders, fill the existing prepaid queue until capacity, population, funds or a limit prevents it. A blocked row waits without skipping. reserve applies only to automatic orders. Construction and explicit produce can spend it.
+- `cancelProductionPlan` — Send {"action":"cancelProductionPlan","planId":"wave1"} to stop additions. Replacement, expiry and cancellation leave paid orders intact. Use cancelProduction for individual refunds. Refunds do not restore the plan count. Automatic orders emit the same factory and deployment events.
+- `context.economy.productionPlan` — Null before the first plan. Otherwise planId, cycle, reserve, maxCount, duration, queued (cumulative paid orders), index (zero-based row), inRow, remaining (seconds), status (ACTIVE, QUEUE_FULL, UNIT_LIMIT, FUNDS, COMPLETE, CANCELLED or EXPIRED). Newer plan changes supersede stale replies.
 - `produce` — One permanent training queue per side. Set ifQueueEmpty:true to require an empty queue at commit. Pay in full and reserve a slot immediately. Check deployReady and funds >= quote(type).cost. Only the head trains. Four prepaid orders including the active one. Unaffordable or excess requests are discarded without charge.
 - `economy (read-only rates)` — baseIncome is the base rate, perPost the bonus and postIncome = posts × perPost. income = baseIncome + postIncome, also available in getCommandState(). incomeAfterLoss projects losing one more post, floored at the base rate.
 - `economy.maxSpendPerSecond` — Highest sustained training cost per second at the current online count, including the map modifier. balancePerSecond = income − maxSpendPerSecond. canSustain is true for a nonnegative balance. Use quote(type).costPerSecond for a single unit type or total cost divided by total training time for a mix.

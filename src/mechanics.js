@@ -33,11 +33,14 @@ const Mechanics=(()=>{
     ['01  What wins a match?',[
       ['Destroy the enemy base','Attack directly or take out the most dangerous towers first. Towers provide covering fire. There is no time limit. Only simultaneous destruction is a draw. An early stop leaves the match unresolved.'],
       ['Tower placement','Choose four positions at the opening with setTowerLayout. Engineers can add two more for 150 each using buildTower. Keep tower centers 60 from factories. Tower centers must be 80–200 from home and at least 60 apart, including ruined sites. Keep a radius of 23 inside the map and clear of cover. Hover over the base to see the yellow limits.'],
-      ['How to play','In Match setup, load a template for each side or import two strategy files. Both must use the same force limit. Simulation runs locally in one browser. There is no online matchmaking.'],
+      ['Live models','Each side independently selects a script or a model. Enter an OpenAI-compatible API URL and model ID. Set optional tactics, test the connection and optionally plan deployment. A key is stored as plaintext in the current browser. Only use trusted services that allow requests from this page. Calls may incur charges.'],
+      ['Model decisions','Play begins immediately with validated deployments or defaults. Pending orders continue through outages. Ordinary events merge between requests (5 s by default). Base emergencies can run in parallel. The model receives a summary and every friendly and currently visible enemy soldier. Usage is reported per side. Replays make no calls.'],
+      ['How to play','In Match setup, select a script or a model for each side. Both must use the same force limit. Simulation runs locally in one browser. There is no online matchmaking.'],
       ['Map and fairness','Both sides share mirrored terrain. Reuse map seed, behavior seed, scripts and side order for comparisons. Seed 0 for behavior disables individual variation. Swap sides to compare starting positions.']
     ]],
     ['02  Territory and resources',[
       ['A, B and C','Hold the top, middle or bottom post uncontested for one second. A contested or empty post resets capture progress. The old owner keeps earning until ownership changes.'],
+      ['Production plans','Scripts and models can repeat a mix of soldiers across lanes. Automatic orders respect reserved funds and stop after a time or count limit. Only paid orders consume resources. Cancelling a plan leaves the prepaid queue intact.'],
       ['Income','Income per second is 9 + 7 per post on standard maps, 11 + 7 per post with boosted income and 12 + 9 per post with rapid training. With no field factories, full production averages 13.33–15 credits/s or 18.33–20 with rapid training. One post sustains the base rate. Losing all posts drains reserves. Income arrives once a second. Keep cash for prepaid orders and rebuilding. Posts also increase damage against the base. Points are for review only.'],
       ['Engineers','Pistol-only engineers cost 24 and have a cross marker. Bases and standing towers cannot be repaired. After a loss use rebuild for automatic relocation or rebuild to choose a site. Payment locks the position. Engineers must be within 64 with clear line of sight. Work starts when 150 credits are available and charges once. One engineer takes 30 seconds, two take 15. Progress survives interruptions. The tower returns with its original ID, full HP and ammo. Repeat after each loss.'],
       ['Budget utilization','Compare spending against the opening budget plus income. Post-opening utilization compares reinforcement and building costs against funds left after the initial roster plus income. A dash means no funds were available. Spending more does not guarantee victory.'],
@@ -65,11 +68,14 @@ const Mechanics=(()=>{
     ['01　怎样赢得一局',[
       ['摧毁敌方基地','开局就能直攻基地，也可先拆威胁最大的机枪塔。守塔会持续还击。摧毁敌方基地即可获胜，双方基地同帧被毁才算平局。没有倒计时，提前停止只生成未决战报。'],
       ['机枪塔选址','每方最多 6 座，开局 4 座。工兵用 buildTower 增建，每座 150 资金、单人 30 秒。塔心离兵工厂至少 60。开局可用 setTowerLayout 一次安排四座塔。塔心距己方基地中心 80～200，各塔位间距至少 60，含被毁塔位。以塔心为圆心、半径 23 的范围不能压住掩体或越界。悬停基地可查看两条黄色范围线。'],
-      ['谁在对战','在对战准备中分别载入模板或上传策略，双方人数上限须一致。两份脚本在同一浏览器里对战。分享网址后，每位访客各自运行游戏，策略库也各自保存。'],
+      ['模型接入','各方可选择策略脚本或大模型。填写兼容 OpenAI 的 API 地址和模型名称，可另填战术提示词，留空则自主决策。可分别测试连接和请求战前部署。密钥在浏览器明文保存。仅使用可信且允许本页跨域访问的服务，调用可能计费。'],
+      ['模型决策','开战无需等待，部署未完成时采用默认编制。模型收到战况摘要、全部己方和可见敌军明细。普通事件合并，默认最短间隔 5 秒。基地紧急告警可并行请求。断线时维持原命令并重试。战报按阵营统计消耗，回放不调用模型。'],
+      ['谁在对战','双方人数上限相同，模拟在同一浏览器内运行。分享网址后，每位访客各自运行游戏，策略库也各自保存。'],
       ['怎样公平比较','地图左右镜像。复盘时固定地图种子、行为种子、策略和阵营顺序。行为种子设为 0 可关闭个体差异。换边评测让两份策略在相同条件下互换出生侧。']
     ]],
     ['02　据点、收入与兵力',[
       ['A、B、C 有什么用','依次对应上、中、下路据点。侦察兵不计入争夺。只有一方在圈内连续驻留 1 秒才能占领。双方同时在场或全部离开会重置进度。易手前，原占领方仍获得收入。'],
+      ['持续生产计划','脚本和模型都能让兵工厂按兵种和路线循环补兵。每单入队才预付并占用名额，余额不能低于预留资金。达到时间或数量限制即停止追加。取消计划后，已付款的订单仍会生产，可按订单单独取消。'],
       ['资金与攻城','常规、加速补给、快速动员的每秒收入分别为 9 + 7 × 据点数、11 + 7 × 据点数、12 + 9 × 据点数。没有增建兵工厂时，满产每秒平均消耗 13.33–15，快速动员为 18.33–20。零据点消耗储备，占一处可维持基础满产。每秒结算，订单预付，需另留排队和重建资金。据点还能提高对基地的伤害。积分仅供复盘。'],
       ['工兵与重建','工兵造价 24，配手枪，用十字标记。基地和存活的机枪塔均不能维修。塔被毁后，rebuild 让工兵自动另选位置，也可用 rebuild 指定新址。开工后锁定位置。施工时工兵与塔址的距离不超过 64 且无遮挡。开工一次扣 150，余额不足等待。单人需 30 秒，人数翻倍耗时减半。无人施工时保留进度，复工免费。完工后原编号机枪塔满血满弹，被毁可再次重建，次数不限。'],
       ['经济利用率','总支出 ÷（开局预算＋新增收入）。开局后资金利用率只看（增援开销＋重建开销＋兵工厂开销）÷（开局余额＋新增收入）。无可用资金时显示横线。高利用率只说明投入比例高，还要结合战损和重建次数判断效果。'],
@@ -107,7 +113,7 @@ const Mechanics=(()=>{
     ['怎样协防','「分组作战」在复核时查看两翼受击情况，预备队可抽调部分机枪兵支援。任务到期或主动取消后，援兵恢复最新常规任务。「司令部应变」根据基地连续安全时间、可调兵力和留守时长决定是否分兵出击。两种判断都写在示例策略里。'],
     ['能看到什么','getCommandState() 汇总己方单兵状态、兵团受击位置和战损、可调兵力、协防进度、基地安全时间、生产经济和可见敌情。受击位置指己方中弹处，不透露视野外的敌军位置。'],
     ['什么算进展','据点易手、机枪塔倒下或双方建筑总耐久比上次进展再降低 20 点，都算进展。默认连续 30 秒没有进展，下一次复核会报告僵持。持续告警默认至少间隔 15 秒。'],
-    ['谁作决定','每方只看己方信息、可见敌兵和可见建筑。敌基地位置公开，耐久需要侦察。建筑失联后仅保留最后记录。战略目标与应对方式由脚本决定，目标失败不结束比赛。可在战报「事件决策链」中查找 Command 回调与调令。']
+    ['谁作决定','每方只看己方信息、可见敌兵和可见建筑。敌基地位置公开，耐久需要侦察。建筑失联后仅保留最后记录。战略目标与应对方式由本方司令决定，目标失败不结束比赛。可在战报「事件决策链」中查找 Command 回调与调令。']
   ]]);
   const index=domains.map(d=>[d.title+' · '+d.domain+' ('+d.entries.length+')',d.entries.map(e=>[
     e.label+' · '+e.kind,(e.seconds?e.seconds+(en?' s':' 秒'):(en?'Immediate':'立即'))+' · '+e.description])]);

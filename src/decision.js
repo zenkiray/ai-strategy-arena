@@ -82,6 +82,13 @@ const DecisionRuntime=(()=>{
     if(hit)b.hits.set(key,entry);
     b.events.push(entry);b.sources.set(id,s);
   }
+  // A disconnected provider must not retain a whole match of event sources.
+  function trimBatch(b){
+    if(b.events.length<=512)return;
+    b.events=b.events.slice(-512);
+    b.sources=new Map(b.events.map(e=>[e.id,b.sources.get(e.id)]));
+    for(const [k,e] of b.hits)if(!b.sources.has(e.id))b.hits.delete(k);
+  }
   function context(s,i,e,job,p){
     const state=p.commandState.read(e,Commander.sensors);
     const lanes=e.recon.map((r,j)=>({...r,owner:e.objectives[j].owner,
@@ -91,13 +98,14 @@ const DecisionRuntime=(()=>{
       battlefield:{base:{...e.home,underAttack:p.decisions.attackUntil>s.tick},
         defense:state.defense,objectives:e.objectives,towers:e.myTowers,towerSites:e.myTowerSites,
         factories:e.myFactories,enemyNearBase:e.enemyNearBase,phase:p.phase,posts:e.posts,enemyPosts:e.enemyPosts},
-      economy:{...e.economy,funds:e.funds,freeSlots:e.capacity,queue:e.queue,factory:e.factory,deployReady:e.deployReady},
+      economy:{...e.economy,productionPlan:e.productionPlan,funds:e.funds,freeSlots:e.capacity,queue:e.queue,factory:e.factory,deployReady:e.deployReady},
       intel:{lanes,enemies:e.enemies,enemyBase:e.enemyBase,towers:e.enemyTowers,factories:e.enemyFactories,
         contacts:e.contacts,structureContacts:e.structureContacts},units:state.myUnits,groups:state.groups,
-      memory:p.memory,history:p.decisions.history.slice(),results:p.decisions.results.splice(0)};
+      memory:p.memory,history:p.decisions.history.slice(),results:job.receipts??p.decisions.results.splice(0)};
   }
   function resource(command){
     const {name,args:[a],category}=command;
+    if(name==='setProductionPlan'||name==='cancelProductionPlan')return 'productionPlan';
     if(category==='memory')return 'memory:'+a;
     if(['after','every','at','cancel'].includes(name))return 'timer:'+a;
     if(['assistGroup','cancelAssist'].includes(name))return 'support:'+a;
@@ -110,6 +118,7 @@ const DecisionRuntime=(()=>{
   const groupControls=new Set(['assistGroup','cancelAssist','watchGroup']);
   class Scheduler{
     constructor(s,i){
+      this.policy=s.programs[i].policy;
       this.rules=rules(s.rule,s.programs[i].book);
       this.seq=0;this.event=0;this.pending=new Map();this.completed=[];
       this.batches=[batch(),batch()];this.history=[];this.results=[];
@@ -121,7 +130,10 @@ const DecisionRuntime=(()=>{
     }
     collect(s,i,e,query,end){
       const p=s.players[i],program=s.programs[i],bus=p.bus;
-      if(end)this.clear();
+      if(end){
+        this.clear();
+        if(this.policy)return;
+      }
       const c={};
       bus.dispatch(c,(kind,data)=>{
         const base=kind===catalog.keys.BaseDamaged;
@@ -131,12 +143,17 @@ const DecisionRuntime=(()=>{
       });
       for(const slot of [1,0]){
         const b=this.batches[slot];
-        if(!b.events.length||this.pending.has(slot))continue;
+        if(this.policy)trimBatch(b);
+        if(!b.events.length||this.pending.has(slot)||this.policy&&!this.policy.allowed(s.tick,!!slot))continue;
         this.batches[slot]=batch();
         const phase=end?'END':s.tick?'BATTLE':'START';
         const j={id:++this.seq,slot,urgent:!!slot,phase,batch:b,tick:s.tick,stamp:s.tick*2+slot,
           groups:new Map(p.bus.gen),names:new Set(p.groups),members:new Map(e.myUnits.map(u=>[u.id,u.group])),
           visible:new Set(s.intel[i]),deadline:program.provider?s.tick+Math.ceil(program.timeout*hz):Infinity};
+        if(this.policy){
+          this.policy.started(j);
+          j.receipts=this.results.slice();
+        }
         this.pending.set(slot,j);
         const ctx=context(s,i,e,j,p);
         const finish=result=>{
@@ -154,7 +171,7 @@ const DecisionRuntime=(()=>{
               }catch{finish({error:'INVALID_RESPONSE'});}
             };
             const reply=program.provider(clone(ctx),j.controller.signal);
-            if(reply&&typeof reply.then==='function')Promise.resolve(reply).then(accept,()=>finish({error:'PROVIDER_ERROR'}));
+            if(reply&&typeof reply.then==='function')Promise.resolve(reply).then(accept,err=>finish({error:this.policy?this.policy.errorCode(err):'PROVIDER_ERROR',failure:err}));
             else accept(reply);
           }else{
             const r=program.evaluate(ctx,query);
@@ -166,12 +183,26 @@ const DecisionRuntime=(()=>{
     }
     take(tick){
       for(const job of this.pending.values())if(!job.finished&&tick>=job.deadline){
-        job.finished=true;job.controller.abort();
+        job.finished=true;job.controller.abort('TIMEOUT');
         this.completed.push({job,error:'TIMEOUT'});
       }
       const ready=this.completed.sort((a,b)=>b.job.stamp-a.job.stamp);
       this.completed=[];
-      for(const {job} of ready)this.pending.delete(job.slot);
+      for(const {job,error,failure} of ready){
+        this.pending.delete(job.slot);
+        if(!this.policy)continue;
+        this.policy.settled(tick,job,error?(failure||Error(error)):null);
+        if(error){
+          // Retry with a fresh snapshot even if no further event arrives.
+          const next=this.batches[job.slot];
+          next.events=job.batch.events.concat(next.events);
+          for(const [id,source] of job.batch.sources)next.sources.set(id,source);
+          trimBatch(next);
+        }else{
+          const acknowledged=new Set(job.receipts);
+          this.results=this.results.filter(r=>!acknowledged.has(r));
+        }
+      }
       return ready;
     }
     remember(p,row){
@@ -304,6 +335,6 @@ const DecisionRuntime=(()=>{
       }
     }
   }
-  return {Scheduler,setup,opening,prepare,wireKind};
+  return {Scheduler,setup,opening,prepare,wireKind,deployment};
 })();
 if(typeof module!=='undefined')module.exports=DecisionRuntime;

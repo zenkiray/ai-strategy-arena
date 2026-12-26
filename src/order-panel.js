@@ -34,6 +34,8 @@ const OrderPanels=(()=>{
       case 'cancelAssist':return '撤回援军'+' · '+a;
       case 'setTowerLayout':return '部署机枪塔'+' ×'+a;
       case 'deploy':case 'produce':return '训练'+(Locale.en?' ':'')+unit+' →'+v.targets[b];
+      case 'setProductionPlan':return '生产计划 · '+a;
+      case 'cancelProductionPlan':return '取消计划 · '+a;
       case 'cancelProduction':return '取消训练'+' #'+a;
       case 'attack':case 'defend':return verb+' '+v.targets[b]+' · '+(a==='ALL'&&c?v.lanes[c]:unit);
       case 'follow':case 'attackUnit':case 'demolishFactory':return verb+' #'+b+' · '+unit;

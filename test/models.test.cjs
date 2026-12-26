@@ -1,0 +1,140 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+for(const [name,file] of Object.entries({acorn:'vendor/acorn',Geo:'geometry',Commander:'commander',UnitAI:'brain',RTS:'rts',BattleOps:'ops',
+  DecisionContract:'decision-contract',DecisionRuntime:'decision',EventCatalog:'event-catalog',ModelContext:'model-context',ModelClient:'model-client',ModelProvider:'model-provider'}))
+  global[name]=require('../src/'+file+'.js');
+const cfg={url:'https://arena.invalid/v1',key:'example',model:'test',prompt:''};
+const idle=BattleOps.compile('function decide(c){return []}');
+const map=Geo.battlefield(729);
+const tick=(s,n)=>{while(s.tick<n&&!s.done)RTS.step(s);};
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
+const reply=(list,usage)=>Response.json({choices:[{message:{content:JSON.stringify(list)}}],usage});
+const model=()=>ModelProvider.program(cfg,5,ModelClient.metrics());
+const plan={action:'setProductionPlan',planId:'P',cycle:[{type:'GUNNER',lane:'MID',count:2},{type:'SUPPLY',lane:'TOP',count:1}],reserve:150,maxCount:8,duration:30};
+const roster=[{action:'muster',type:'GUNNER',count:2,lane:'MID'}];
+const script=list=>BattleOps.compile('function decide(c){if(c.phase==="SETUP")return '+JSON.stringify(roster)+'; if(c.phase==="START")return '+JSON.stringify(list)+';return []}');
+test('prepaid production resumes at reserve threshold, honors ratio and replays once',()=>{
+  const sim=RTS.create(map,[script([plan,plan]),idle],0,120),p=sim.players[0];
+  p.funds=160;tick(sim,1);
+  assert.equal(p.productionPlan.waiting,'FUNDS');
+  p.funds=161;tick(sim,7);
+  assert.equal(p.funds,150);assert.equal(p.queue.length,1);
+  for(const factories of [0,3]){
+    const s=RTS.create(map,[script([plan,plan]),idle],0,120),a=s.players[0];
+    a.activeFactories=factories;
+    tick(s,1);
+    assert.deepEqual(a.queue.map(o=>o.model+o.lane),['GUNNERMID','GUNNERMID','SUPPLYTOP','GUNNERMID']);
+    assert.equal(a.metrics.production,49);
+    tick(s,210);
+    assert.equal(a.productionPlan.done,'COMPLETE');
+    assert.equal(a.metrics.production,6*11+2*16);
+    const played=RTS.replay(map,JSON.parse(JSON.stringify(RTS.recording(s))));
+    played.players[0].activeFactories=factories;
+    tick(played,210);
+    assert.equal(played.players[0].funds,a.funds);
+    assert.deepEqual(played.units.map(u=>[u.id,u.x,u.y,u.hp]),s.units.map(u=>[u.id,u.x,u.y,u.hp]));
+  }
+});
+test('plan cancellation, expiry, replacement, bad input and unit cap preserve the FIFO',()=>{
+  const cancel={action:'cancelProductionPlan',planId:'P'};
+  const cases=[
+    [[plan,cancel,plan],0,'CANCELLED'],
+    [[plan,{...plan,planId:'Q',maxCount:1}],1,'COMPLETE'],
+    [[{...plan,duration:0.2}],4,'EXPIRED'],
+    [[plan,{...plan,cycle:[],planId:'Q'}],4,'QUEUE_FULL'],
+    [[{action:'produce',type:'ENGINEER',lane:'MID'},plan],4,'QUEUE_FULL']
+  ];
+  for(const [cmd,n,status] of cases){
+    const s=RTS.create(map,[script(cmd),idle],0,120);
+    tick(s,8);
+    assert.equal(s.players[0].queue.length,n);
+    assert.equal(s.players[0].observation.productionPlan.status,status);
+  }
+  const full=BattleOps.compile('function decide(c){if(c.phase==="START")return '+JSON.stringify([{...plan,reserve:0}])+';return []}');
+  const s=RTS.create(map,[full,idle],0,120);tick(s,1);
+  assert.equal(s.players[0].productionPlan.waiting,'UNIT_LIMIT');
+  for(const patch of [{maxCount:-1},{duration:0},{reserve:0.1},{cycle:[{type:'ALL',count:1,lane:'TOP'}]}])
+    assert.throws(()=>DecisionContract.parse({...plan,...patch},0),/INVALID_PLAN/);
+});
+test('provider is concurrent on urgent events, coalesces ordinary events, ignores stale orders and preserves independent commands',async t=>{
+  const calls=[];
+  t.mock.method(global,'fetch',(_,o)=>new Promise(resolve=>{
+    const c=JSON.parse(JSON.parse(o.body).messages.at(-1).content);
+    calls.push({c,resolve});
+  }));
+  const m=model(),s=RTS.create(map,[m,idle],0,120),p=s.players[0];
+  tick(s,7);assert.equal(calls.length,1);
+  const unitId=calls[0].c.units.rows[0][0];
+  p.inbox.push({kind:'hit',id:s.bases[0].id,time:s.tick/30,damage:4,x:165,y:405});
+  tick(s,19);assert.equal(calls.length,2);assert.ok(calls[1].c.urgent);
+  calls[1].resolve(reply([{action:'defend',unitId,target:'BASE'}]));await flush();tick(s,21);
+  calls[0].resolve(reply([{action:'attack',unitId,target:'MID'},plan]));await flush();tick(s,24);
+  assert.equal(s.identities.get(unitId).order.name,'defend');
+  assert.ok(p.history.flat().some(r=>r.reason==='STALE_ORDER'));
+  assert.equal(p.productionPlan.planId,'P');
+  tick(s,150);assert.equal(calls.length,2);
+  tick(s,157);assert.equal(calls.length,3);
+  assert.ok(calls[2].c.results.some(r=>r.reason==='STALE_ORDER'));
+  calls[2].resolve(reply([]));await flush();RTS.close(s);
+});
+test('failure holds tasks, backs off and retries with a fresh snapshot and unacknowledged receipts',async t=>{
+  const seen=[];
+  t.mock.method(global,'fetch',async(_,o)=>{
+    seen.push(JSON.parse(JSON.parse(o.body).messages.at(-1).content));
+    if(seen.length===2)return new Response('no',{status:429,headers:{'Retry-After':'7'}});
+    return reply(seen.length===1?[{action:'setMemory',key:'mission',value:1}]:[],{prompt_tokens:8,completion_tokens:2});
+  });
+  const m=model(),s=RTS.create(map,[m,idle],0,120);
+  for(let n=0;n<80;n++){tick(s,s.tick+6);await flush();}
+  assert.equal(seen.length,3);
+  assert.ok(seen[2].tick>=seen[1].tick+210);
+  assert.equal(seen[2].memory.mission,1);
+  assert.ok(seen[2].results.some(r=>r.action==='setMemory'));
+  assert.ok(seen[2].results.some(r=>r.reason==='LIMIT'));
+  assert.equal(m.policy.usage.totalTokens,20);assert.equal(m.policy.usage.unknown,1);
+  assert.equal(m.policy.retryAt,0);
+  RTS.close(s);
+});
+test('client normalizes URLs, omits optional auth, tracks malformed replies and sanitizes errors',async t=>{
+  assert.equal(ModelClient.endpoint('http://localhost:11434'),'http://localhost:11434/v1/chat/completions');
+  assert.equal(ModelClient.endpoint('https://a/custom/chat/completions/'),'https://a/custom/chat/completions');
+  assert.throws(()=>ModelClient.endpoint('file:///tmp'));
+  const m=ModelClient.metrics();
+  t.mock.method(global,'fetch',async(url,opts)=>{
+    assert.equal(opts.headers.Authorization,undefined);
+    assert.equal(opts.redirect,'error');
+    return reply('not a list',{prompt_tokens:8,completion_tokens:4,total_tokens:12});
+  });
+  await assert.rejects(ModelClient.request({...cfg,key:''},[],'BATTLE',m),/FORMAT/);
+  assert.equal(m.failed,1);assert.equal(m.totalTokens,12);
+  assert.equal(ModelClient.errorCode(Error('sensitive payload')),'NETWORK');
+});
+test('aborting a pending request distinguishes timeout from leaving a match',async t=>{
+  const m=ModelClient.metrics();
+  t.mock.method(global,'fetch',async(_,o)=>new Promise((resolve,reject)=>{
+    o.signal.addEventListener('abort',()=>reject(Error('aborted')),{once:true});
+  }));
+  await assert.rejects(ModelClient.request(cfg,[],'START',m,undefined,10),/TIMEOUT/);
+  const c=new AbortController();
+  const pending=ModelClient.request(cfg,[],'BATTLE',m,c.signal);
+  c.abort();await assert.rejects(pending,/CANCELLED/);
+  assert.deepEqual([m.timeouts,m.failed,m.cancelled,m.pending],[1,1,1,0]);
+});
+test('setup errors stay local and guest data never discloses hidden soldiers',async t=>{
+  t.mock.method(global,'fetch',async()=>reply([{action:'setTowerLayout',points:Array(4).fill({x:0,y:0})}]));
+  const usage=ModelClient.metrics();
+  await assert.rejects(ModelProvider.setup(cfg,map,BattleOps.rules(729,120),0,usage),/SETUP/);
+  assert.equal(usage.failed,1);
+  const s=RTS.create({seed:729,walls:[]},[script([]),script([])],0,120);
+  const ours=s.units.filter(u=>u.i===0),enemy=s.units.find(u=>u.i===1);
+  const scout=ours[0];
+  scout.spec=BattleOps.book.SCOUT;scout.type='SCOUT';scout.x=640;scout.y=405;
+  BattleOps.observe(s);
+  scout.x=180;ours[1].x=200;
+  enemy.x=650;enemy.y=405;
+  const visible=()=>{BattleOps.observe(s);return s.intel[0].has(enemy.id);};
+  s.tick=299;assert.ok(visible());
+  s.tick=300;assert.equal(visible(),false);
+  const c=JSON.parse(ModelContext.messages(DecisionRuntime.opening(map,s.rule,BattleOps.book,0),'').at(-1).content);
+  assert.equal(c.phase,'SETUP');assert.equal(c.units,undefined);
+});

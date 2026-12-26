@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front | Game mechanics
 
-Game v5.0.0 · Strategy API v7 · 79 system events plus custom signals.
+Game v5.1.0 · Strategy API v7 · 79 system events plus custom signals.
 
 [Strategy API](STRATEGY.en.md) · [中文](MECHANICS.md)
 
@@ -10,13 +10,19 @@ Game v5.0.0 · Strategy API v7 · 79 system events plus custom signals.
 
 **Tower placement**　Choose four positions at the opening with setTowerLayout. Engineers can add two more for 150 each using buildTower. Keep tower centers 60 from factories. Tower centers must be 80–200 from home and at least 60 apart, including ruined sites. Keep a radius of 23 inside the map and clear of cover. Hover over the base to see the yellow limits.
 
-**How to play**　In Match setup, load a template for each side or import two strategy files. Both must use the same force limit. Simulation runs locally in one browser. There is no online matchmaking.
+**Live models**　Each side independently selects a script or a model. Enter an OpenAI-compatible API URL and model ID. Set optional tactics, test the connection and optionally plan deployment. A key is stored as plaintext in the current browser. Only use trusted services that allow requests from this page. Calls may incur charges.
+
+**Model decisions**　Play begins immediately with validated deployments or defaults. Pending orders continue through outages. Ordinary events merge between requests (5 s by default). Base emergencies can run in parallel. The model receives a summary and every friendly and currently visible enemy soldier. Usage is reported per side. Replays make no calls.
+
+**How to play**　In Match setup, select a script or a model for each side. Both must use the same force limit. Simulation runs locally in one browser. There is no online matchmaking.
 
 **Map and fairness**　Both sides share mirrored terrain. Reuse map seed, behavior seed, scripts and side order for comparisons. Seed 0 for behavior disables individual variation. Swap sides to compare starting positions.
 
 ## 02  Territory and resources
 
 **A, B and C**　Hold the top, middle or bottom post uncontested for one second. A contested or empty post resets capture progress. The old owner keeps earning until ownership changes.
+
+**Production plans**　Scripts and models can repeat a mix of soldiers across lanes. Automatic orders respect reserved funds and stop after a time or count limit. Only paid orders consume resources. Cancelling a plan leaves the prepaid queue intact.
 
 **Income**　Income per second is 9 + 7 per post on standard maps, 11 + 7 per post with boosted income and 12 + 9 per post with rapid training. With no field factories, full production averages 13.33–15 credits/s or 18.33–20 with rapid training. One post sustains the base rate. Losing all posts drains reserves. Income arrives once a second. Keep cash for prepaid orders and rebuilding. Posts also increase damage against the base. Points are for review only.
 

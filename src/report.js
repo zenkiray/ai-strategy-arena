@@ -27,6 +27,19 @@ const BattleReport = (() => {
     return row('经济利用率','utilizationPct','spent','available')+
       row('开局后资金利用率','afterOpeningPct','afterOpeningSpent','afterOpening');
   }
+  function modelRows(teams){
+    if(!teams.some(t=>t.modelUsage))return '';
+    const row=(label,field)=>{
+      const cell=t=>'<td>'+(t.modelUsage?esc(field(t.modelUsage)):'—')+'</td>';
+      return '<tr>'+cell(teams[0])+'<th>'+label+'</th>'+cell(teams[1])+'</tr>';
+    };
+    return row('模型请求',m=>m.requests)+
+      row('部署 / 首令 / 普通 / 紧急',m=>[m.stages.SETUP,m.stages.START,m.stages.BATTLE,m.stages.URGENT].join(' / '))+
+      row('Token · 输入 / 输出 / 合计',m=>[m.inputTokens,m.outputTokens,m.totalTokens].join(' / ')+(m.unknown?' + ?':''))+
+      row('用量未知',m=>m.unknown)+
+      row('平均响应时间',m=>m.averageMs===null?'—':m.averageMs+' ms')+
+      row('失败 / 超时 / 取消',m=>[m.failed,m.timeouts,m.cancelled].join(' / '));
+  }
   function strategy(file, raw) {
     const source = String(raw || '').replace(/\r\n?|[\u2028\u2029]/g, '\n');
     let hash = 2166136261;
@@ -181,6 +194,9 @@ const BattleReport = (() => {
       for(const f of team.forces)f.remaining=state.units.filter(u=>u.i===i&&(u.model||u.type)===f.type).length;
     });
     teams.forEach((team, i) => {
+      const usage=state.programs?.[i]?.policy?.usage;
+      if(usage)team.modelUsage={...usage,stages:{...usage.stages},pending:0,
+        cancelled:usage.cancelled+usage.pending,unknown:usage.unknown+usage.pending};
       const {stats, advice} = team;
       const p = players[i], other = players[1-i].stats, own = p.stats, c = counters[i];
       if(p.bus){
@@ -418,12 +434,13 @@ const BattleReport = (() => {
       <section class="box"><div class="row"><h2>${report.baseCurve?'基地耐久变化':'得分走势'}</h2><div class="legend"><span class="a0">${esc(teams[0].name)}</span><span class="a1">${esc(teams[1].name)}</span></div></div>
       <div class="plot">${chart(report)}</div></section>
       ${comparison(report)}
+      ${teams.some(t=>t.modelUsage)?'<section class="box"><table>'+modelRows(teams)+'</table></section>':''}
       <div class="pair">${analysis}</div>${decisions(teams)}
       <section>${report.notes.map(note=>'<p><small>'+esc(note)+'</small></p>').join('')}</section>
       <section class="box log"><div class="row"><h2>事件时间线</h2><small>${timeline.length} 条记录</small></div>
       ${eventLog(report)}</section>
       </main></body></html>`;
   }
-  return { build, stream, html, economy, economyRows };
+  return { build, stream, html, economy, economyRows, modelRows };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = BattleReport;

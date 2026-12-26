@@ -4,6 +4,7 @@ const Guide=(()=>{
   const modifiers=['Standard','Boosted income','Fast training'];
   const upload=[
     ['Start','Open Match setup, name both teams and choose a saved strategy for each. Use Edit sample and save a template, or upload one or more UTF-8 .js or .txt files.'],
+    ['Model play','Choose AI model on either side for live decisions via an OpenAI-compatible Chat Completions URL. Optional tactics are private to that side. Test the connection and optionally plan deployment before launching. Model output must be a JSON command array. Uploaded scripts never access the network.'],
     ['Library','Strategies stay in the current browser. Clear deselects one side. Clear library permanently deletes saved strategies after confirmation. Export a backup before moving to a new site or browser.'],
     ['Observe','Hover or pin soldiers and groups. Scroll or pinch to zoom. Space pauses, M toggles sound. A manual stop leaves the result unresolved.'],
     ['Review','Replay or export a report. Reuse the map seed, behavior seed, sides and scripts to reproduce a match. Behavior seed 0 disables individual variation.']
@@ -21,6 +22,7 @@ const Guide=(()=>{
       '## Match '+n+' · '+modes[rule.mode]+' · '+modifiers[rule.mod],'','Capture a post by holding it alone for one second. Scouts neither capture nor contest posts. Each post gives '+rule.control+' points every 2 seconds. Each kill gives '+rule.kill+' points. Score does not decide the winner.',
       'Earn '+rule.income+' credits per second plus '+rule.postIncome+' per owned post. Training is sequential.'+(rule.mod===2?' Fast training multiplies time by 2/3 and rounds up to the next 0.2 s.':''),
       'On this map, holding 0 / 1 / 2 / 3 posts earns '+[0,1,2,3].map(n=>rule.income+n*rule.postIncome).join(' / ')+' credits per second. Base production costs up to '+rule.maxSpendPerSecond+' per second. One post covers the base rate. Three online factories consume '+(rule.income+3*rule.postIncome)+' credits per second at full utilization. Keep the prepaid queue supplied.',
+      'Choose between explicit produce orders and setProductionPlan for sustained reinforcement. Check context.economy.productionPlan and use a fresh planId only when changing plans. Reserve construction funds. Cancel a plan separately from prepaid orders.',
       'Plan the first capture, defense of the last post and recovery after losing it. Check economy.canSustain and income - quote(type).costPerSecond. Recheck ownership in match.incomeChanged. Check deployReady and cash before ordering and reserve funds for planned rebuilds.',
       'Treat factories as high-value targets. Compare the 450-credit investment and 90 worker-seconds against losses, idle capacity and post security. Check factory.activeCount, myFactories, enemyFactories and economy.canSustain on reviews. Choose legal, defensible positions, protect builders, consider expanding from four to six towers, and plan for lost production. Factory events describe training orders. Poll the state table for buildings.',
       'Destroy the enemy base to win. There is no time limit. Simultaneous destruction is a draw.',starter.intro,

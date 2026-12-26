@@ -33,6 +33,6 @@ registerGame({
   presets:[
     {name:'两翼压制',code:Tactics.flank},{name:'三线布防',code:Tactics.line},
     {name:'中路突破',code:Tactics.siege},{name:'基础调度',code:Tactics.drill},{name:'分组作战',code:Tactics.groups},{name:'态势增援',code:Tactics.aware},{name:'掩体推进',code:Tactics.cover},{name:'工事防卫',code:Tactics.engineering},
-    {name:'司令部应变',code:Tactics.headquarters},{name:'工业扩张',code:Tactics.industry},{name:'侦察迂回',code:Tactics.recon}
+    {name:'司令部应变',code:Tactics.headquarters},{name:'工业扩张',code:Tactics.industry},{name:'侦察迂回',code:Tactics.recon},{name:'持续补兵',code:Tactics.production}
   ],reference:Handbook.reference
 });

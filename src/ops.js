@@ -5,6 +5,7 @@ const BattleOps=(()=>{
   const industry=typeof FieldIndustry==='undefined'?require('./industry.js'):FieldIndustry;
   const State=typeof CommandState==='undefined'?require('./command-state.js'):CommandState;
   const construction=typeof TowerConstruction==='undefined'?require('./construction.js'):TowerConstruction;
+  const plans=()=>typeof ProductionPlan==='undefined'?require('./production-plan.js'):ProductionPlan;
   const factory=typeof UnitFactory==='undefined'?require('./factory.js'):UnitFactory;
   const lanes=['TOP','MID','BOTTOM'],hz=30,period=6;
   const limit=120,budget=1500,maxLimit=200,maxBudget=2500;
@@ -202,6 +203,7 @@ const BattleOps=(()=>{
       towerRules:construction.rules,myTowerSites:p.sites.map(construction.snapshot),
       myTowers:s.forts.filter(f=>f.i===i).map(f=>unit(s,f,i)),enemyTowers:s.forts.filter(f=>f.i!==i&&seen.has(f.id)).map(f=>unit(s,f,i)),
       myUnits,enemies,memory:p.memory};
+    env.productionPlan=p.productionPlan?plans().snapshot(p,s.tick,hz):null;
     p.observer.remember(env);
     env.confirmedLost=p.observer.confirmed;
     env.observedDamage=p.stats.structureDamage;
@@ -328,6 +330,7 @@ const BattleOps=(()=>{
         p.decisions.apply(s,i,packet,list=>orders(s,i,list));
       }
     }
+    if(p.productionPlan&&!s.done&&s.tick%period===0)plans().fill(s,i,factory);
     p.commandState.apply(s.tick,s.sides[i].filter(u=>u.lane));
   }
   function orders(s,i,commands){
@@ -380,6 +383,10 @@ const BattleOps=(()=>{
         if(typeof a!=='string'||a.length>32)error();
         if(tagged)continue;tagged=true;
         if(p.phase!==a){accepted.add(order);p.bus.phaseChanged(order.source,a);p.phase=a;s.events.push({kind:'phase',i,label:a,line});}continue;
+      }
+      if(name==='setProductionPlan'||name==='cancelProductionPlan'){
+        if(plans().apply(p,s.tick,order,hz))accepted.add(order);
+        continue;
       }
       if(name==='cancelProduction'){
         if(!Number.isInteger(a))error();

@@ -567,3 +567,34 @@ html[lang=en] .help pre code{white-space:pre-wrap}
     width:clamp(210px,18vw,300px);background:#061624f7;z-index:1;
   }
 }
+
+/* Controller selection and model configuration */
+.controllerMode{display:flex;gap:3px;background:#05111a;padding:3px;border-radius:7px;margin-top:12px;border:1px solid #294656}
+.controllerMode button{flex:1;font-size:13px;min-height:29px;justify-content:center;border-radius:4px;color:#a6bfce}
+.controllerMode button[aria-pressed=true]{background:color-mix(in srgb,var(--team) 16%,#081522);color:var(--team)}
+.modelForm{display:grid;gap:9px;margin-top:12px;font-size:12px;color:#b4cddc}
+.modelForm input.textField{height:33px;font:13px var(--mono)}
+.modelForm .textField{margin-top:4px}
+.modelForm label{min-width:0}
+.modelForm label button{float:right;padding:0;color:var(--team);font:inherit}
+.modelForm textarea{display:block;resize:vertical;min-height:51px;padding:7px 10px;line-height:1.4;font-family:inherit}
+.modelForm .modelTools button{flex:auto;justify-content:center;padding:0 4px}
+.modelTools button:last-child{color:var(--team);border-color:color-mix(in srgb,var(--team) 40%,#253849)}
+.modelForm small{font-size:12px;overflow-wrap:anywhere;line-height:1.45}
+#modelInterval{width:78px;background:#071320;border:1px solid #36556a;border-radius:6px;padding:6px 9px;color:var(--blue);font:14px var(--mono)}
+#modelInterval:invalid{border-color:#ff9386}
+#modelWarning{display:block;color:#e8c69b;margin-top:12px;font-size:12px}
+.lobby:has(.modelForm){width:min(870px,95vw)}
+.lobby:has(.modelForm) .duo{margin-top:10px}
+.lobby:has(.modelForm) #dialogBody{padding-block:10px}
+.lobby:has(.modelForm) .storage{display:none}
+.lobby:has(.modelForm) .modelForm{gap:6px}
+.lobby:has(.modelForm) .dialogHead,.lobby:has(.modelForm) .dialogFoot{padding-block:10px}
+.lobby:has(.modelForm) .upload{padding:11px 16px}
+@media(min-width:800px){
+  .roomLimits:has(#modelInterval){display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .lobby:has(.modelForm) .controllerMode{margin-top:8px}
+  .lobby:has(.modelForm) .modelForm{margin-top:8px}
+  .lobby:has(.modelForm) .upload>.textField{height:34px}
+}
+.lobby:has(.modelForm) .sizeMode{margin-top:8px}

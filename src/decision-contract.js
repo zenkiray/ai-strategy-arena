@@ -22,6 +22,8 @@ const DecisionContract=(()=>{
   define('moveTo advance buildTower buildFactory','selector x y');
   define('demolishFactory','selector factoryId');
   define('rebuild','selector towerId? x? y?');
+  define('setProductionPlan','planId cycle reserve maxCount duration');
+  define('cancelProductionPlan','planId');
   define('produce','type lane');
   define('cancelProduction','orderId');
   define('phase','name');
@@ -86,7 +88,11 @@ const DecisionContract=(()=>{
       }
       if(omitted)invalid('MISSING_ARGUMENT');
       const v=item[k];
-      if(k==='unitIds'){
+      if(k==='cycle'){
+        if(!Array.isArray(v))invalid('INVALID_PLAN');
+      }else if(k==='planId'){
+        if(!validKey(v))invalid('INVALID_PLAN_ID');
+      }else if(k==='unitIds'){
         if(!Array.isArray(v)||v.length>200||!v.every(Number.isSafeInteger))invalid('INVALID_UNITS');
       }else if(['x','y','seconds','delay','radius','threshold','low','recover','loss','ready','amount'].includes(k)&&!Number.isFinite(v))invalid('INVALID_'+k);
       else if(k==='key'&&!validKey(v))invalid('INVALID_KEY');
@@ -98,6 +104,10 @@ const DecisionContract=(()=>{
       args.push(v);
     }
     if(item.eventId!==undefined&&!Number.isSafeInteger(item.eventId))invalid('INVALID_EVENT');
+    if(name==='setProductionPlan'||name==='cancelProductionPlan'){
+      const plans=typeof ProductionPlan==='undefined'?require('./production-plan.js'):ProductionPlan;
+      plans.validate(item);
+    }
     if(name==='produce'){
       allowed.add('ifQueueEmpty');
       if(item.ifQueueEmpty!==undefined&&typeof item.ifQueueEmpty!=='boolean')invalid('INVALID_CONDITION');

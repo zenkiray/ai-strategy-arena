@@ -2,6 +2,18 @@
 
 [AI 弈场 · AI Strategy Arena](README.md)
 
+## v5.1.0 · 2026-12-26
+
+**中文**
+
+- 双方可独立选择脚本或兼容 OpenAI 的模型，支持战术提示词、战前部署、异步指挥和故障恢复。
+- 新增持续生产计划，支持多路兵种配比、资金预留、数量和时间限制。观战与战报展示模型用量。
+
+**English**
+
+- Choose a script or an OpenAI-compatible model per side with optional tactics, pre-match deployment, concurrent decisions and recovery.
+- Schedule recurring production across lanes with reserves, count and duration limits. View model usage during play and in reports.
+
 ## v5.0.0 · 2026-12-26
 
 **中文**
