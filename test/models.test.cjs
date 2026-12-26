@@ -59,10 +59,12 @@ test('plan cancellation, expiry, replacement, bad input and unit cap preserve th
 test('provider is concurrent on urgent events, coalesces ordinary events, ignores stale orders and preserves independent commands',async t=>{
   const calls=[];
   t.mock.method(global,'fetch',(_,o)=>new Promise(resolve=>{
-    const c=JSON.parse(JSON.parse(o.body).messages.at(-1).content);
-    calls.push({c,resolve});
+    const body=JSON.parse(o.body);
+    const c=JSON.parse(body.messages.at(-1).content);
+    calls.push({c,resolve,body});
   }));
-  const m=model(),s=RTS.create(map,[m,idle],0,120),p=s.players[0];
+  const m=ModelProvider.program({...cfg,thinkingMode:'deepseek',extra:'{"temperature":0.3}'},5,ModelClient.metrics());
+  const s=RTS.create(map,[m,idle],0,120),p=s.players[0];
   tick(s,7);assert.equal(calls.length,1);
   const unitId=calls[0].c.units.rows[0][0];
   p.inbox.push({kind:'hit',id:s.bases[0].id,time:s.tick/30,damage:4,x:165,y:405});
@@ -75,6 +77,10 @@ test('provider is concurrent on urgent events, coalesces ordinary events, ignore
   tick(s,150);assert.equal(calls.length,2);
   tick(s,157);assert.equal(calls.length,3);
   assert.ok(calls[2].c.results.some(r=>r.reason==='STALE_ORDER'));
+  for(const {body} of calls){
+    assert.deepEqual(body.thinking,{type:'disabled'});
+    assert.equal(body.temperature,0.3);
+  }
   calls[2].resolve(reply([]));await flush();RTS.close(s);
 });
 test('failure holds tasks, backs off and retries with a fresh snapshot and unacknowledged receipts',async t=>{
@@ -137,4 +143,27 @@ test('setup errors stay local and guest data never discloses hidden soldiers',as
   s.tick=300;assert.equal(visible(),false);
   const c=JSON.parse(ModelContext.messages(DecisionRuntime.opening(map,s.rule,BattleOps.book,0),'').at(-1).content);
   assert.equal(c.phase,'SETUP');assert.equal(c.units,undefined);
+});
+test('thinking presets follow the service host and respect custom JSON on gateways',()=>{
+  const body=(url,thinkingMode='auto',extra='')=>ModelClient.resolveParameters({url,thinkingMode,extra}).body;
+  const deep='https://api.deepseek.com/v1',proxy='https://example.test/openai';
+  assert.deepEqual(body(deep),{thinking:{type:'disabled'}});
+  assert.deepEqual(body('https://dashscope-intl.aliyuncs.com/compatible-mode/v1'),{enable_thinking:false});
+  assert.deepEqual(body('https://api.deepseek.com.example.org'),{});
+  assert.deepEqual(body(deep,'default'),{});
+  assert.deepEqual(body(deep,'auto','{"reasoning_effort":"none"}'),{reasoning_effort:'none'});
+  assert.deepEqual(body(proxy,'vllm','{"chat_template_kwargs":{"other":1}}'),
+    {chat_template_kwargs:{other:1,enable_thinking:false}});
+  assert.deepEqual(body(proxy,'effort'),{reasoning_effort:'none'});
+  assert.deepEqual(body(proxy,'think'),{think:false});
+  assert.throws(()=>body(proxy,'qwen','{"thinking":true}'),/CONFLICT/);
+});
+test('malformed or reserved model parameters are rejected before sending or counting requests',async t=>{
+  const fetch=t.mock.method(global,'fetch',()=>{throw Error('unexpected request');});
+  const usage=ModelClient.metrics();
+  for(const extra of ['{','[]','true','null','{"model":"other"}','{"messages":[]}','{"stream":true}',
+    '{"Authorization":"bad"}','{"__proto__":{}}','{"extra_body":{"enable_thinking":false}}','{"temperature":1e999}']){
+    await assert.rejects(ModelClient.request({...cfg,extra},[],'TEST',usage),/PARAMS|RESERVED|WRAPPER/);
+  }
+  assert.equal(fetch.mock.callCount(),0);assert.equal(usage.requests,0);
 });

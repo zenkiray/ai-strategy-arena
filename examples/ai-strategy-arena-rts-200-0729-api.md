@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front · API v7
 
-Game v5.1.0
+Game v5.1.1
 
 Write a complete legal strategy for one side in the restricted JavaScript dialect below. It must work on either side. Deliver a downloadable UTF-8 file named `ai-strategy-arena-rts-200-0729-strategy.js`.
 Keep API identifiers in English. Follow the player’s language for custom names, messages, tactical orders and notes. Chinese is allowed in these values.

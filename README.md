@@ -19,12 +19,16 @@ AI 弈场支持脚本对脚本、模型对脚本和模型对模型。首款游�
 
 两份脚本都在当前浏览器运行。不同玩家各自保存策略和战报，网站不提供联机房间或云端同步。换浏览器或从本地文件迁往网站时，请先导出策略库备份。
 
-### v5.1.0 · 大模型指挥
+### v5.1.1 · 大模型指挥
 
 1. 进入「准备对战」，在任意一方选择「大模型」。填写兼容 OpenAI Chat Completions 的 API 地址、模型名称和可选密钥。可使用服务的 `/v1` 地址或完整的 `/chat/completions` 地址。仅填写主机时会补全 `/v1/chat/completions`。
 2. 两方可以分别填写战术提示词，留空时由模型自主判断。点击「测试连接」检查命令数组回复。可选「战前部署」，让模型决定开局兵力和塔位。开战时未就绪的一方使用默认部署。
 3. 普通决策最短间隔为双方共用的 1–120 秒，默认 5 秒。事件合并后送出战况摘要、己方和可见敌军明细。紧急请求可并行。超时或短暂断线时延续旧任务并自动重试。鉴权失败时点阵营卡片「模型用量」更新密钥。
 4. 点击模型卡片或查看战报核对请求、Token 和延迟。没有次数上限，测试、部署与比赛都可能收费。连接测试用量单独显示，服务未报告的用量标记为未知。回放、示例预演和脚本换边评测不会调用模型。
+
+**关闭深度思考**　每方独立设置。自动模式识别 DeepSeek 和阿里云百炼 DashScope 官方地址，分别发送 `{"thinking":{"type":"disabled"}}` 和 `{"enable_thinking":false}`。其他地址默认不附加思考字段，请按实际服务手选预设。部分模型不支持关闭思考，收到正常回复也不代表服务采用了参数。
+
+**额外参数**　展开后直接填 JSON 对象，例如 `{"temperature":0.3,"max_tokens":512}`。参数合并至 HTTP 请求体顶层，不要套 `extra_body` 或填写密钥。选择「服务默认」可只使用自定义参数。自动模式优先采用自定义思考字段，手选预设与自定义思考字段不可同时使用。测试、部署和实战应用同一配置，修改参数后请重新部署。
 
 **密钥与直连限制**　配置和 API Key 明文保存在浏览器的 `localStorage`。同源脚本可以读取，请仅在受信环境中使用。更换地址会清除该方旧密钥。模型请求将本方战况及战术提示发送至指定服务。密钥不进入策略备份、战报或回放。目标服务需允许当前网页来源跨域访问，直接打开文件和 GitHub Pages 的访问权限可能不同。
 
@@ -114,12 +118,16 @@ Click the version in the upper left to view the [changelog](CHANGELOG.md). JSON 
 
 Both scripts run in one browser. Each visitor has a separate local library. There are no online rooms or cloud sync. Export a backup before changing browsers or moving from a local file to the website.
 
-### v5.1.0 · Live model command
+### v5.1.1 · Live model command
 
 1. In match setup choose **AI model** on either side. Enter an OpenAI-compatible Chat Completions URL, model ID and optional key. Use a base path such as `/v1` or a full path ending in `/chat/completions`. A bare host resolves to `/v1/chat/completions`.
 2. Give each side optional tactical instructions or leave them blank. **Test connection** checks a command response. **Plan deployment** requests an initial roster and tower layout. Play starts immediately with defaults for any unfinished deployment.
 3. Both models share a minimum ordinary interval of 1–120 seconds, initially 5. Batches include a summary, every friendly soldier and all currently visible opponents. Emergency requests can run concurrently. Existing missions continue during retries. For authentication failures, open **Model usage** to update the key.
 4. Inspect calls, tokens and latency in each model card and report. Calls are uncapped and may cost money. Connection tests are counted separately. Missing usage is unknown. Replays, previews and script-only swap evaluations make no calls.
+
+**Disable thinking**　Auto detects the DeepSeek and Alibaba Cloud DashScope hosts and sends `{"thinking":{"type":"disabled"}}` or `{"enable_thinking":false}` respectively. On other hosts, choose the preset supported by your provider. Some models do not support disabling reasoning. A successful connection alone cannot confirm the setting.
+
+**Extra JSON**　Enter a request body object such as `{"temperature":0.3,"max_tokens":512}`. Omit SDK wrappers like `extra_body` and all credentials. Service default sends only your custom options. Auto respects custom thinking fields. Manual presets reject conflicting fields. The same settings apply to tests, deployment and combat. Replan deployment after edits.
 
 **Credentials and connectivity**　Settings and keys persist in plaintext in browser `localStorage`, readable by same-origin scripts. Use a trusted origin and provider. Changing the URL clears the saved key. Each provider receives its own side’s observations and tactics. Keys are excluded from library exports, reports and replays. The server must allow requests from the actual page origin. Local files and GitHub Pages can have different access.
 

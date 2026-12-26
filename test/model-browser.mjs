@@ -16,9 +16,9 @@ const server=createServer(async(req,res)=>{
   if(req.method!=='POST'){res.writeHead(404).end();return;}
   let text='';
   for await(const data of req)text+=data;
-  const {model,messages}=JSON.parse(text);
+  const {model,messages,stream,...extra}=JSON.parse(text);
   const c=messages.length>1?JSON.parse(messages.at(-1).content.split('\n').at(-1)):null;
-  requests.push({path:req.url,auth:req.headers.authorization,model,messages,c});
+  requests.push({path:req.url,auth:req.headers.authorization,model,messages,c,stream,extra});
   let list=[{action:'note',text:'OK'}];
   if(c?.phase==='SETUP'){
     if(c.side===1)await new Promise(resolve=>setTimeout(resolve,3000));
@@ -50,10 +50,19 @@ try{
   }
   await fill('url0',url+'/deny');await click('test0');await wait('connection0','跨域');
   await fill('url0',url+'/0/v1');await fill('key0','private-0');
+  await p.selectOption('#thinkingMode0','deepseek');
+  await p.selectOption('#thinkingMode1','qwen');
+  await click('editExtra0');await fill('extra0','{"model":"blocked"}');
+  assert.ok(await p.isDisabled('#launch'));assert.ok(await p.isDisabled('#deploy0'));
+  await fill('extra0','{');assert.ok(await p.isDisabled('#test0'));
+  await fill('extra0','{"temperature":0.3,"stop":["END_OF_REPLY"]}');
   await fill('modelInterval','1');
   await p.reload();await click('start');
   assert.equal(await p.inputValue('#modelInterval'),'1');
   assert.equal(requests.length,0);
+  assert.equal(await p.inputValue('#thinkingMode0'),'deepseek');
+  assert.equal(await p.inputValue('#thinkingMode1'),'qwen');
+  assert.equal(JSON.parse(await p.inputValue('#extra0')).temperature,0.3);
   await click('test0');await wait('connection0','120 tokens');
   await click('deploy0');await wait('connection0','12/120');
   await click('deploy1');await click('launch');
@@ -66,6 +75,8 @@ try{
   assert.ok(requests.some(r=>r.c?.economy.productionPlan?.queued===5));
   for(const r of requests){
     const i=Number(r.model.at(-1));
+    assert.equal(r.stream,false);
+    assert.deepEqual(r.extra,i?{enable_thinking:false}:{temperature:0.3,stop:['END_OF_REPLY'],thinking:{type:'disabled'}});
     assert.equal(r.path,'/'+i+'/v1/chat/completions');
     assert.ok(r.auth==='Bearer private-'+i||i===1&&r.auth==='Bearer corrected');
     const text=JSON.stringify(r.messages);
@@ -77,7 +88,7 @@ try{
   for(const id of ['json','html']){
     const [dl]=await Promise.all([p.waitForEvent('download'),click(id)]);
     const data=await readFile(await dl.path(),'utf8');
-    assert.doesNotMatch(data,/private-|corrected|优先中路/);
+    assert.doesNotMatch(data,/private-|corrected|优先中路|END_OF_REPLY/);
     if(id==='json'){
       const [blue,orange]=JSON.parse(data).teams;
       assert.equal(blue.modelUsage.requests+orange.modelUsage.requests,calls-1);

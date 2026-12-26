@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front | Game mechanics
 
-Game v5.1.0 · Strategy API v7 · 79 system events plus custom signals.
+Game v5.1.1 · Strategy API v7 · 79 system events plus custom signals.
 
 [Strategy API](STRATEGY.en.md) · [中文](MECHANICS.md)
 
@@ -11,6 +11,8 @@ Game v5.1.0 · Strategy API v7 · 79 system events plus custom signals.
 **Tower placement**　Choose four positions at the opening with setTowerLayout. Engineers can add two more for 150 each using buildTower. Keep tower centers 60 from factories. Tower centers must be 80–200 from home and at least 60 apart, including ruined sites. Keep a radius of 23 inside the map and clear of cover. Hover over the base to see the yellow limits.
 
 **Live models**　Each side independently selects a script or a model. Enter an OpenAI-compatible API URL and model ID. Set optional tactics, test the connection and optionally plan deployment. A key is stored as plaintext in the current browser. Only use trusted services that allow requests from this page. Calls may incur charges.
+
+**Disable thinking**　Auto recognizes DeepSeek and DashScope hosts. Select the matching preset for other services. Extra JSON adds fields directly to the request body for tests, deployment and combat. Service default skips presets. Unsupported fields may be rejected or ignored.
 
 **Model decisions**　Play begins immediately with validated deployments or defaults. Pending orders continue through outages. Ordinary events merge between requests (5 s by default). Base emergencies can run in parallel. The model receives a summary and every friendly and currently visible enemy soldier. Usage is reported per side. Replays make no calls.
 

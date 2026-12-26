@@ -2,6 +2,16 @@
 
 [AI 弈场 · AI Strategy Arena](README.md)
 
+## v5.1.1 · 2026-12-26
+
+**中文**
+
+- 双方可独立选择关闭深度思考的接口参数，也可填写额外 JSON 请求参数。连接测试、战前部署和实战使用同一配置。
+
+**English**
+
+- Each side can disable thinking with a provider preset and add JSON request parameters for connection tests, deployment and combat.
+
 ## v5.1.0 · 2026-12-26
 
 **中文**

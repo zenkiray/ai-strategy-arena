@@ -4,12 +4,16 @@ const ModelUI=(()=>{
   const $=id=>document.getElementById(id);
   function issue(code){
     return ({
+      PARAMS:t('额外参数需为有效的 JSON 对象','Extra parameters must be a valid JSON object'),
+      RESERVED:t('不能覆盖 model、messages、stream 或认证字段','Model, messages, stream and credentials are reserved'),
+      WRAPPER:t('请直接填写 extra_body 内的字段','Enter the fields inside extra_body directly'),
+      CONFLICT:t('已有自定义思考参数，请选择「服务默认」或移除冲突字段','Remove custom thinking fields or select Service default'),
       AUTH:t('鉴权失败，请更新密钥','Authorization failed. Update the key.'),
       NETWORK:t('连接失败，请检查地址、跨域和浏览器权限','Check URL, CORS and browser permissions'),
       TIMEOUT:t('请求超时','Request timed out'),
       LIMIT:t('服务限流','Rate limited'),
       FORMAT:t('回复需要 JSON 命令数组','Expected a JSON command array'),
-      HTTP:t('服务拒绝请求，请检查模型和地址','Check model and endpoint'),
+      HTTP:t('请求被拒绝，请检查模型、地址和额外参数','Check model, URL and extra parameters'),
       CONTEXT:t('模型上下文不足','Model context too small'),
       SETUP:t('部署不合法，将使用默认编制','Invalid deployment. Defaults will apply.')
     })[code]||code;
@@ -22,7 +26,10 @@ const ModelUI=(()=>{
     const any=()=>configs.some(c=>c.enabled);
     const modelName=i=>configs[i].model.trim()||t('大模型','Model');
     function valid(i){
-      try{return !!(configs[i].model.trim()&&ModelClient.endpoint(configs[i].url));}catch{return false;}
+      try{
+        ModelClient.resolveParameters(configs[i]);
+        return !!(configs[i].model.trim()&&ModelClient.endpoint(configs[i].url));
+      }catch{return false;}
     }
     function reset(i,keep=false){
       const old=stages[i];
@@ -49,6 +56,25 @@ const ModelUI=(()=>{
         <label>${t('模型名称','Model ID')}<input class="textField" id="model${i}" autocomplete="off" placeholder="model-id" maxlength="160"></label>
         <label>API Key · ${t('可选','optional')}<button id="forget${i}">${t('清除密钥','Clear key')}</button><input class="textField" id="key${i}" type="password" autocomplete="new-password"></label>
         <label>${t('战术提示词','Tactical instructions')}<textarea id="prompt${i}" class="textField" maxlength="4096" placeholder="${t('留空由模型自主决策','Leave blank for autonomous command')}"></textarea></label>
+        <div class="modelParams">
+          <label for="thinkingMode${i}">${t('关闭深度思考','Disable thinking')}</label>
+          <select id="thinkingMode${i}">
+            <option value="auto"></option>
+            <option value="deepseek">DeepSeek · thinking</option>
+            <option value="qwen">Qwen · enable_thinking</option>
+            <option value="vllm">vLLM · chat_template_kwargs</option>
+            <option value="effort">OpenAI · reasoning_effort</option>
+            <option value="think">think = false</option>
+            <option value="default">${t('服务默认','Service default')}</option>
+          </select>
+          <button type="button" id="editExtra${i}" aria-controls="extraBox${i}" aria-expanded="false"></button>
+        </div>
+        <div id="extraBox${i}" class="extraBox" hidden>
+          <label>${t('额外请求参数 · JSON 对象','Extra request parameters · JSON object')}
+            <textarea id="extra${i}" class="textField" rows="3" spellcheck="false" placeholder='{"temperature":0.3,"max_tokens":512}'></textarea>
+          </label>
+          <small>${t('直接写请求体字段，无需 extra_body。请勿填写密钥。','Use top-level fields without extra_body. Do not enter credentials.')}</small>
+        </div>
         <div class="modelTools tools"><button id="test${i}">${t('测试连接','Test connection')}</button>
         <button id="deploy${i}">${t('战前部署','Plan deployment')}</button></div>
         <small role="status" id="connection${i}"></small></div>`;
@@ -61,13 +87,25 @@ const ModelUI=(()=>{
     function status(i){
       if(!$('connection'+i))return;
       const a=stages[i],cfg=configs[i];
-      for(const id of ['test','deploy'])$(id+i).disabled=!valid(i)||!!a.controller;
+      const select=$('thinkingMode'+i),extra=$('extra'+i);
+      let problem='',resolved;
+      try{resolved=ModelClient.resolveParameters(cfg);}catch(e){problem=issue(e.message);}
+      const hint={custom:t('自定义','Custom'),default:t('请选接口','Select API'),qwen:'Qwen',deepseek:'DeepSeek'};
+      select.options[0].textContent=t('自动','Auto')+(cfg.thinkingMode==='auto'&&resolved?' · '+hint[resolved.mode]:'');
+      select.title=problem||select.selectedOptions[0].textContent;
+      extra.setCustomValidity(problem);
+      const edit=$('editExtra'+i);
+      edit.textContent=t('额外参数','Extra JSON')+(cfg.extra.trim()?' •':'')+(edit.getAttribute('aria-expanded')==='true'?' ▴':' ▾');
+      edit.classList.toggle('error',!!problem);
+      const disabled=!!(problem||a.controller)||!valid(i);
+      for(const id of ['test','deploy'])$(id+i).disabled=disabled;
       const msg=$('connection'+i);
-      msg.className=a.error?'error':a.opening||a.test?'valid':'';
+      msg.className=a.error||problem?'error':a.opening||a.test?'valid':'';
       let url=t('填写服务地址和模型名称','Enter URL and model ID');
       if(cfg.url)try{url=ModelClient.endpoint(cfg.url);}catch{url=t('请填写完整 HTTP(S) 地址','Enter a complete HTTP(S) URL');}
       msg.title=url;
       const parts=[];
+      if(problem)parts.push(problem);
       if(a.error)parts.push(issue(a.error));
       if(a.controller)parts.push(t('请求中，开战无需等待…','Request pending. Start anytime…'));
       if(a.test)parts.push(t('已连接','Connected')+' · '+a.test.averageMs+' ms · '+tokens(a.test));
@@ -104,7 +142,14 @@ const ModelUI=(()=>{
       $('scriptMode'+i).onclick=()=>{toggle(i,false);refresh();};
       if(!enabled(i))return;
       const cfg=configs[i];
-      for(const name of ['url','model','key','prompt']){
+      $('editExtra'+i).onclick=()=>{
+        const box=$('extraBox'+i);
+        box.hidden=!box.hidden;
+        $('editExtra'+i).setAttribute('aria-expanded',String(!box.hidden));
+        status(i);
+        if(!box.hidden)$('extra'+i).focus();
+      };
+      for(const name of ['url','model','key','prompt','thinkingMode','extra']){
         const el=$(name+i);
         el.value=cfg[name];
         el.oninput=()=>{

@@ -10,6 +10,53 @@ const ModelClient=(()=>{
     }
     return u.href;
   }
+  // HTTP body fields, not SDK options. Infer only from recognized service hosts.
+  const presets={
+    deepseek:{thinking:{type:'disabled'}},
+    qwen:{enable_thinking:false},
+    vllm:{chat_template_kwargs:{enable_thinking:false}},
+    effort:{reasoning_effort:'none'},
+    think:{think:false}
+  };
+  const reserved=new Set(['model','messages','stream','__proto__','constructor','prototype',
+    'api_key','apiKey','authorization','headers','extra_headers']);
+  function thinkingMode(cfg){
+    if(cfg.thinkingMode&&cfg.thinkingMode!=='auto')return cfg.thinkingMode;
+    let host;
+    try{host=new URL(cfg.url).hostname;}catch{return 'default';}
+    if(host==='api.deepseek.com')return 'deepseek';
+    if(/^dashscope(?:-[a-z0-9-]+)?\.aliyuncs\.com$/.test(host))return 'qwen';
+    return 'default';
+  }
+  function resolveParameters(cfg){
+    let extra={};
+    if(cfg.extra?.trim()){
+      try{
+        extra=JSON.parse(cfg.extra,(_,value)=>{
+          if(typeof value==='number'&&!Number.isFinite(value))throw Error();
+          return value;
+        });
+      }catch{throw Error('PARAMS');}
+      if(!extra||typeof extra!=='object'||Array.isArray(extra))throw Error('PARAMS');
+      if(Object.keys(extra).some(k=>reserved.has(k)||k.toLowerCase()==='authorization'))throw Error('RESERVED');
+      if(Object.hasOwn(extra,'extra_body'))throw Error('WRAPPER');
+    }
+    const mode=thinkingMode(cfg);
+    if(mode==='default')return {mode,body:extra};
+    if(!Object.hasOwn(presets,mode))throw Error('PARAMS');
+    const custom=['thinking','enable_thinking','reasoning_effort','think','reasoning'].some(k=>Object.hasOwn(extra,k))||
+      Object.hasOwn(extra.chat_template_kwargs??{},'enable_thinking');
+    if(custom){
+      if(!cfg.thinkingMode||cfg.thinkingMode==='auto')return {mode:'custom',body:extra};
+      throw Error('CONFLICT');
+    }
+    if(mode==='vllm'){
+      const opts=extra.chat_template_kwargs;
+      if(opts!==undefined&&(!opts||typeof opts!=='object'||Array.isArray(opts)))throw Error('PARAMS');
+      return {mode,body:{...extra,chat_template_kwargs:{...opts,enable_thinking:false}}};
+    }
+    return {mode,body:{...extra,...presets[mode]}};
+  }
   function settings(storage){
     function read(key){
       try{return storage?.getItem(prefix+key);}catch{return null;}
@@ -22,7 +69,8 @@ const ModelClient=(()=>{
       let data;
       try{data=JSON.parse(read(i));}catch{}
       const cfg={enabled:data?.enabled===true};
-      for(const k of ['url','key','model','prompt'])cfg[k]=typeof data?.[k]==='string'?data[k]:'';
+      for(const k of ['url','key','model','prompt','extra'])cfg[k]=typeof data?.[k]==='string'?data[k]:'';
+      cfg.thinkingMode=data?.thinkingMode==='default'||Object.hasOwn(presets,data?.thinkingMode)?data.thinkingMode:'auto';
       return cfg;
     });
     const interval=Number(read('interval'));
@@ -44,9 +92,10 @@ const ModelClient=(()=>{
     else if(valid(input)&&valid(output))m.totalTokens+=input+output;
     if(!valid(input)||!valid(output))m.unknown++;
   }
-  const codes=['AUTH','LIMIT','NETWORK','TIMEOUT','HTTP','FORMAT','CANCELLED','CONTEXT','SETUP'];
+  const codes=['PARAMS','RESERVED','WRAPPER','CONFLICT','AUTH','LIMIT','NETWORK','TIMEOUT','HTTP','FORMAT','CANCELLED','CONTEXT','SETUP'];
   const errorCode=err=>codes.includes(err?.message)?err.message:'NETWORK';
   async function request(cfg,messages,stage,m,signal,timeout=30000){
+    const {body:extra}=resolveParameters(cfg);
     const url=endpoint(cfg.url),headers={'Content-Type':'application/json'};
     if(cfg.key)headers.Authorization='Bearer '+cfg.key;
     const controller=new AbortController(),begin=performance.now();
@@ -59,7 +108,7 @@ const ModelClient=(()=>{
     try{
       const response=await fetch(url,{method:'POST',headers,redirect:'error',credentials:'omit',
         referrerPolicy:'no-referrer',signal:controller.signal,
-        body:JSON.stringify({model:cfg.model.trim(),messages,stream:false})});
+        body:JSON.stringify({...extra,model:cfg.model.trim(),messages,stream:false})});
       const raw=await response.text();
       if(controller.signal.aborted)throw Error('CANCELLED');
       m.latencyMs+=performance.now()-begin;m.responses++;m.averageMs=Math.round(m.latencyMs/m.responses);
@@ -90,6 +139,6 @@ const ModelClient=(()=>{
       clearTimeout(timer);signal?.removeEventListener('abort',abort);
     }
   }
-  return {settings,endpoint,metrics,request,errorCode};
+  return {settings,endpoint,metrics,request,errorCode,resolveParameters};
 })();
 if(typeof module!=='undefined')module.exports=ModelClient;

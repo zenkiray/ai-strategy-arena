@@ -34,6 +34,7 @@ const Mechanics=(()=>{
       ['Destroy the enemy base','Attack directly or take out the most dangerous towers first. Towers provide covering fire. There is no time limit. Only simultaneous destruction is a draw. An early stop leaves the match unresolved.'],
       ['Tower placement','Choose four positions at the opening with setTowerLayout. Engineers can add two more for 150 each using buildTower. Keep tower centers 60 from factories. Tower centers must be 80–200 from home and at least 60 apart, including ruined sites. Keep a radius of 23 inside the map and clear of cover. Hover over the base to see the yellow limits.'],
       ['Live models','Each side independently selects a script or a model. Enter an OpenAI-compatible API URL and model ID. Set optional tactics, test the connection and optionally plan deployment. A key is stored as plaintext in the current browser. Only use trusted services that allow requests from this page. Calls may incur charges.'],
+      ['Disable thinking','Auto recognizes DeepSeek and DashScope hosts. Select the matching preset for other services. Extra JSON adds fields directly to the request body for tests, deployment and combat. Service default skips presets. Unsupported fields may be rejected or ignored.'],
       ['Model decisions','Play begins immediately with validated deployments or defaults. Pending orders continue through outages. Ordinary events merge between requests (5 s by default). Base emergencies can run in parallel. The model receives a summary and every friendly and currently visible enemy soldier. Usage is reported per side. Replays make no calls.'],
       ['How to play','In Match setup, select a script or a model for each side. Both must use the same force limit. Simulation runs locally in one browser. There is no online matchmaking.'],
       ['Map and fairness','Both sides share mirrored terrain. Reuse map seed, behavior seed, scripts and side order for comparisons. Seed 0 for behavior disables individual variation. Swap sides to compare starting positions.']
@@ -69,6 +70,7 @@ const Mechanics=(()=>{
       ['摧毁敌方基地','开局就能直攻基地，也可先拆威胁最大的机枪塔。守塔会持续还击。摧毁敌方基地即可获胜，双方基地同帧被毁才算平局。没有倒计时，提前停止只生成未决战报。'],
       ['机枪塔选址','每方最多 6 座，开局 4 座。工兵用 buildTower 增建，每座 150 资金、单人 30 秒。塔心离兵工厂至少 60。开局可用 setTowerLayout 一次安排四座塔。塔心距己方基地中心 80～200，各塔位间距至少 60，含被毁塔位。以塔心为圆心、半径 23 的范围不能压住掩体或越界。悬停基地可查看两条黄色范围线。'],
       ['模型接入','各方可选择策略脚本或大模型。填写兼容 OpenAI 的 API 地址和模型名称，可另填战术提示词，留空则自主决策。可分别测试连接和请求战前部署。密钥在浏览器明文保存。仅使用可信且允许本页跨域访问的服务，调用可能计费。'],
+      ['关闭深度思考','自动模式识别 DeepSeek 和阿里云百炼的地址。其他地址请按实际接口选择预设。额外参数为 JSON 对象，应用于连接测试、部署和战斗。选择「服务默认」可单独使用自定义参数。模型可能拒绝或忽略不支持的参数。'],
       ['模型决策','开战无需等待，部署未完成时采用默认编制。模型收到战况摘要、全部己方和可见敌军明细。普通事件合并，默认最短间隔 5 秒。基地紧急告警可并行请求。断线时维持原命令并重试。战报按阵营统计消耗，回放不调用模型。'],
       ['谁在对战','双方人数上限相同，模拟在同一浏览器内运行。分享网址后，每位访客各自运行游戏，策略库也各自保存。'],
       ['怎样公平比较','地图左右镜像。复盘时固定地图种子、行为种子、策略和阵营顺序。行为种子设为 0 可关闭个体差异。换边评测让两份策略在相同条件下互换出生侧。']
