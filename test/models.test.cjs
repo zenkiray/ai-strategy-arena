@@ -282,3 +282,51 @@ test('model can use example sites, correct a rejected coordinate and track its g
   assert.ok(end.history.some(r=>r.reason==='INVALID_TOWER_SITE'));
   RTS.close(s);
 });
+
+test('paused projects surface every review and resume with distinct workers and no second charge',async t=>{
+  const requests=[];
+  const buildFactory={action:'buildFactory',x:285.12567,y:405};
+  const buildTower={action:'buildTower',x:345.5,y:405};
+  t.mock.method(global,'fetch',async(_,opts)=>{
+    const [system,user]=JSON.parse(opts.body).messages;
+    const c=JSON.parse(user.content);
+    requests.push({c,system:system.content});
+    if(c.phase==='START')return reply(c.units.rows.map(([unitId],i)=>({...(i<3?buildFactory:buildTower),unitId})));
+    if(c.time===5)return reply([{action:'holdPosition',type:'ALL'}]);
+    if(c.time===15)return reply(c.battlefield.construction.map(r=>r.resume));
+    return reply([]);
+  });
+  const m=model();
+  m.opening=DecisionRuntime.deployment([{action:'muster',type:'ENGINEER',lane:'MID',count:6}]);
+  const s=RTS.create(map,[m,script([{action:'holdPosition',type:'ALL'}])],246802,120);
+  while(s.tick<3306&&!s.done){tick(s,s.tick+6);await flush();}
+  const at=time=>requests.find(r=>r.c.time===time);
+  const projects=time=>at(time).c.battlefield.construction;
+  assert.equal(requests.length,23);
+  assert.equal(projects(0),undefined);
+  assert.equal(projects(5).length,2);
+  assert.ok(projects(5).every(p=>p.status==='BUILDING'&&p.workers>0&&p.progressPct>0&&p.etaSeconds>0));
+  assert.match(at(10).system,/PAUSED/);
+  assert.equal(new Set(projects(15).map(p=>p.resume.unitId)).size,2);
+  for(const p of projects(15)){
+    const previous=projects(10).find(r=>r.id===p.id);
+    assert.equal(p.status,'PAUSED');assert.equal(p.reason,'UNASSIGNED');
+    assert.equal(p.workers,0);assert.equal(p.assigned,0);
+    assert.ok(p.pausedSeconds>previous.pausedSeconds);
+    assert.equal(p.etaSeconds,undefined);
+    assert.equal(p.progressPct,previous.progressPct);
+    if(p.type==='FACTORY'){
+      assert.equal(p.resume.action,'buildFactory');
+      assert.equal(p.resume.x,buildFactory.x);
+    }else{
+      assert.equal(p.resume.action,'rebuild');assert.equal(p.resume.towerId,p.id);
+    }
+    const resumed=projects(20).find(r=>r.id===p.id);
+    assert.equal(resumed.status,'BUILDING');assert.ok(resumed.progressPct>p.progressPct);
+    assert.equal(resumed.workers,1);assert.equal(resumed.pausedSeconds,undefined);
+  }
+  assert.equal(projects(110),undefined);
+  assert.equal(s.players[0].metrics.factorySpent,450);assert.equal(s.players[0].metrics.rebuildCost,150);
+  assert.equal(s.players[0].activeFactories,1);assert.equal(s.forts.filter(f=>f.i===0).length,5);
+  RTS.close(s);
+});

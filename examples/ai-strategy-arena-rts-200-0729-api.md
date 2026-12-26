@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front · API v7
 
-Game v5.1.3
+Game v5.1.4
 
 Write a complete legal strategy for one side in the restricted JavaScript dialect below. It must work on either side. Deliver a downloadable UTF-8 file named `ai-strategy-arena-rts-200-0729-strategy.js`.
 Keep API identifiers in English. Follow the player’s language for custom names, messages, tactical orders and notes. Chinese is allowed in these values.
@@ -319,6 +319,9 @@ Use different entry and exit thresholds and a cooldown to avoid oscillation. Tes
 - `quote(GUNNER)` — deployReady checks free queue space and population, not funds. quote returns cost, buildTime, hp, pace, damage, range, vision, ammo, reloadTime and more. Read deployReady and check funds before ordering.
 - `createGroup` — Name, size, optional role (default ALL), optional spawn lane. Keeps eligible members and fills from unassigned soldiers. One group per soldier. Name 1–24 characters, trimmed, no reserved names.
 - `setGroup / joinGroup / leaveGroup / disbandGroup` — Replace roster, join, leave or disband. New groups can receive orders immediately. group("Guard") reads the starting snapshot, or an empty array. New reinforcements are unassigned.
+- `context.battlefield.construction` — After SETUP, the same project list is available as getCommandState().construction. Friendly sites only, paused first. Rows contain type (FACTORY or FORT), x, y, optional id, status, progressPct (0–100), assigned (engineers tasked) and workers (actually building). Completed or destroyed projects leave this list. Check battlefield.factories, towers and towerSites for structures.
+- `Construction status` — Before payment expect EN_ROUTE, RESUPPLYING or WAITING_FUNDS with cost and any fundingGap. BUILDING includes etaSeconds at the current worker count. PAUSED means paid and zero workers. Read pausedSeconds and reason (NO_ENGINEERS, UNASSIGNED, RESUPPLYING or NOT_IN_POSITION). Check again on command.review.
+- `Resuming work` — If offered, project.resume is an optional ready-to-return command for one engineer. You may choose a different crew. Resume FACTORY with buildFactory at the exact original x,y or FORT with rebuild and towerId. Paid progress is retained. ALL orders can redirect builders, so target combat types or groups to keep workers on site.
 - `factoryRules` — maxFactories = 3 including construction. cost = 450, seconds = 90 solo, maxWorkers = 5, range = 64 with clear line of sight. hp is 1800 or 3000 in large games. New matches have zero field factories. Only engineers can start construction during play.
 - `buildFactory` — Use a friendly ID, group, ENGINEER or ALL. Only engineers act. The first worker in reach starts the site and pays once when affordable. Other engineers can join using exactly the same x,y. A different mission pauses their work. Idle sites retain progress and damage. A completed or destroyed site releases its builders. Reissue to rebuild from scratch.
 - `canPlaceFactory(x,y), findFactorySite(x,y)` — Check a new location or find a legal nearby point. Omit both coordinates to search near home. Returns {x,y} or null. radius 26 must fit inside the playable map and clear cover. Keep minSpacing 60 from factories and all tower slots including ruins, baseDistance 84 from either base, postDistance 80 from objectives. Locations are rechecked on arrival. No reservation during travel.

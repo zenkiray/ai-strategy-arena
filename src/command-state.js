@@ -59,12 +59,70 @@ const CommandState=(()=>{
       for(const v of table.enemies)if(distance(row,v)<=radius)row.nearbyEnemies++;
     }
   }
-  const collectors=[soldiers,defense,groups];
+  // Only observe friendly sites. Orders may be pending before a paid site exists.
+  const needsSupply=u=>!u.ammo||u.returning||!!u.supplyOrder;
+  const isSiteTask=u=>['buildTower','buildFactory','rebuild','demolishFactory'].includes(u.mission);
+  function construction(table,state){
+    const rows=table.construction=[];
+    const engineers=table.myUnits.filter(u=>u.type==='ENGINEER');
+    const available=engineers.filter(u=>!isSiteTask(u)&&!needsSupply(u)&&!u.supportGroup);
+    const pending=new Map();
+    const samePoint=(u,p)=>u.missionTarget===p.x&&u.missionY===p.y;
+    function project(type,site,crew){
+      const {id,x,y,workers,remaining,progress}=site;
+      const row={type,id,x,y,progressPct:Math.min(99.9,Math.floor(progress*1000)/10),
+        workers,assigned:crew.length,status:workers?'BUILDING':'PAUSED'};
+      rows.push(row);
+      if(workers){
+        row.etaSeconds=Math.ceil(remaining*10/workers)/10;
+        return;
+      }
+      row.pausedSeconds=(table.tick-state.pausedAt.get(id))/hz;
+      row.reason=!engineers.length?'NO_ENGINEERS':!crew.length?'UNASSIGNED':
+        crew.every(needsSupply)?'RESUPPLYING':'NOT_IN_POSITION';
+      // Suggest a single replacement. Never divert workers from a different site.
+      if(crew.length||!available.length)return;
+      available.sort((a,b)=>distance(a,site)-distance(b,site));
+      const unitId=available.shift().id;
+      row.resume=type==='FACTORY'?{action:'buildFactory',unitId,x,y}:{action:'rebuild',unitId,towerId:id};
+    }
+    for(const f of table.myFactories){
+      if(!f.online)project('FACTORY',f,engineers.filter(u=>u.mission==='buildFactory'&&samePoint(u,f)));
+    }
+    for(const t of table.myTowerSites){
+      if(!t.destroyed||!t.paid)continue;
+      project('FORT',t,engineers.filter(u=>u.mission==='rebuild'&&(u.missionTarget===t.id||u.rebuildId===t.id)));
+    }
+    for(const u of engineers){
+      if(!isSiteTask(u)||u.mission==='demolishFactory')continue;
+      const factory=u.mission==='buildFactory';
+      const tower=u.mission==='rebuild'?table.myTowerSites.find(t=>t.destroyed&&(u.missionTarget===t.id||u.rebuildId===t.id)):null;
+      if(u.mission==='rebuild'&&(!tower||tower.paid))continue;
+      if(factory&&table.myFactories.some(f=>samePoint(u,f)))continue;
+      const type=factory?'FACTORY':'FORT',x=tower?.x??u.missionTarget,y=tower?.y??u.missionY;
+      const key=type+':'+x+','+y;
+      if(!pending.has(key)){
+        const cost=factory?table.factoryRules.cost:(tower||table.myTowerSites[0]).cost;
+        const row={type,x,y,status:'EN_ROUTE',progressPct:0,workers:0,assigned:0,cost};
+        if(tower)row.id=tower.id;
+        if(table.funds<cost)row.fundingGap=cost-table.funds;
+        pending.set(key,row);rows.push(row);
+      }
+      const row=pending.get(key);
+      row.assigned++;
+      if(u.action==='WAIT_FUNDS'&&row.fundingGap)row.status='WAITING_FUNDS';
+      else if(needsSupply(u)&&row.assigned===1)row.status='RESUPPLYING';
+      else if(!needsSupply(u)&&row.status==='RESUPPLYING')row.status='EN_ROUTE';
+    }
+    rows.sort((a,b)=>(b.status==='PAUSED')-(a.status==='PAUSED'));
+  }
+  const collectors=[soldiers,defense,groups,construction];
   class State {
     static commands=Support.commands;
     constructor(){
       this.support=new Support();
       this.history=new Map();
+      this.pausedAt=new Map();
       this.units=new Map();
       this.lastThreatAt=null;
       this.lastHitAt=null;
@@ -78,6 +136,11 @@ const CommandState=(()=>{
     apply(tick,units){this.support.apply(tick,units,this.history);}
     observe(e,names){
       this.table=null;
+      // Sample even between requests, so a long decision interval does not reset the clock.
+      const paused=new Map();
+      for(const f of e.myFactories)if(!f.online&&!f.workers)paused.set(f.id,this.pausedAt.get(f.id)??e.tick);
+      for(const t of e.myTowerSites)if(t.paid&&!t.workers)paused.set(t.id,this.pausedAt.get(t.id)??e.tick);
+      this.pausedAt=paused;
       for(const name of names)if(!this.history.has(name))this.history.set(name,fresh());
       const hits=new Map();
       for(const v of e.events){

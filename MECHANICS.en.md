@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front | Game mechanics
 
-Game v5.1.3 · Strategy API v7 · 79 system events plus custom signals.
+Game v5.1.4 · Strategy API v7 · 79 system events plus custom signals.
 
 [Strategy API](STRATEGY.en.md) · [中文](MECHANICS.md)
 
@@ -35,6 +35,8 @@ Game v5.1.3 · Strategy API v7 · 79 system events plus custom signals.
 **Engineers**　Pistol-only engineers cost 24 and have a cross marker. Bases and standing towers cannot be repaired. After a loss use rebuild for automatic relocation or rebuild to choose a site. Payment locks the position. Engineers must be within 64 with clear line of sight. Work starts when 150 credits are available and charges once. One engineer takes 30 seconds, two take 15. Progress survives interruptions. The tower returns with its original ID, full HP and ammo. Repeat after each loss.
 
 **Budget utilization**　Compare spending against the opening budget plus income. Post-opening utilization compares reinforcement and building costs against funds left after the initial roster plus income. A dash means no funds were available. Spending more does not guarantee victory.
+
+**Work in progress**　Each decision shows pending and unfinished sites, progress, crew assignments and estimated time at current staffing. A paused site keeps its paid work. Check why work stopped and how long it has waited. To resume, use the exact factory coordinates or the tower ID. Orders to ALL can redirect builders.
 
 **Factory expansion**　Load Industrial expansion to try it. Start with zero factories. Engineers choose positions for up to three, including unfinished sites. Cost 450, solo time 90 s, up to five builders. Each active factory closes one third of the gap between base throughput and three-post income. Three factories spend 30, 32 or 39 credits/s at continuous production. Destroying all factories restores base speed without erasing progress.
 

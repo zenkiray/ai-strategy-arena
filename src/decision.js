@@ -20,7 +20,7 @@ const DecisionRuntime=(()=>{
   function opening(map,rule,book,side){
     return {phase:'SETUP',side,tick:0,time:0,requestId:0,seed:map.seed,events:[],
       rules:rules(rule,book),terrain:map.walls.map(w=>w.points.map(({x,y})=>({x,y}))),
-      battlefield:{base:{x:side?1275:165,y:405}},economy:{funds:rule.budget,freeSlots:rule.limit,queue:[]},
+      battlefield:{base:{x:side?1275:165,y:405},construction:[]},economy:{funds:rule.budget,freeSlots:rule.limit,queue:[]},
       memory:{},history:[],results:[],units:[],groups:[],intel:{lanes:[]}};
   }
   function deployment(list,lines=[]){
@@ -97,7 +97,7 @@ const DecisionRuntime=(()=>{
       rules:p.decisions.rules,terrain:e.terrain,events:job.batch.events,
       battlefield:{base:{...e.home,underAttack:p.decisions.attackUntil>s.tick},
         defense:state.defense,objectives:e.objectives,towers:e.myTowers,towerSites:e.myTowerSites,
-        factories:e.myFactories,enemyNearBase:e.enemyNearBase,phase:p.phase,posts:e.posts,enemyPosts:e.enemyPosts},
+        factories:e.myFactories,construction:state.construction,enemyNearBase:e.enemyNearBase,phase:p.phase,posts:e.posts,enemyPosts:e.enemyPosts},
       economy:{...e.economy,productionPlan:e.productionPlan,funds:e.funds,freeSlots:e.capacity,queue:e.queue,factory:e.factory,deployReady:e.deployReady},
       intel:{lanes,enemies:e.enemies,enemyBase:e.enemyBase,towers:e.enemyTowers,factories:e.enemyFactories,
         contacts:e.contacts,structureContacts:e.structureContacts},units:state.myUnits,groups:state.groups,

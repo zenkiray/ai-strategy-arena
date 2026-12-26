@@ -184,3 +184,32 @@ test('workers cap at five, demolition frees the site and a replacement needs a f
   assert.equal(p.metrics.factorySpent,900);
   assert.equal(s.factories[0].online,false);
 });
+
+test('command state distinguishes unfunded, working, resupplying and lost crews on the same factory',()=>{
+  const {s,p,workers,to,hit}=game(build,'',idle,1);
+  const read=()=>p.commandState.read(p.observation,Commander.sensors).construction[0];
+  p.funds=100;
+  to(13);
+  assert.equal(read().status,'WAITING_FUNDS');
+  assert.equal(read().fundingGap,350);
+  assert.equal(read().assigned,1);
+  assert.equal(read().workers,0);
+  p.funds=450;to(25);
+  assert.equal(read().status,'BUILDING');
+  assert.ok(read().etaSeconds>89&&read().etaSeconds<90);
+  assert.equal(read().workers,1);
+  assert.equal(p.metrics.factorySpent,450);
+  workers[0].ammo=0;to(37);
+  assert.equal(read().status,'PAUSED');
+  assert.equal(read().reason,'RESUPPLYING');
+  assert.equal(read().assigned,1);
+  assert.equal(read().resume,undefined);
+  hit(workers[0]);to(49);
+  assert.equal(read().reason,'NO_ENGINEERS');
+  assert.equal(read().assigned,0);
+  assert.equal(read().resume,undefined);
+  assert.equal(s.players[1].commandState.read(s.players[1].observation,Commander.sensors).construction.length,0);
+  hit(s.factories[0]);to(61);
+  assert.equal(read(),undefined);
+  assert.equal(p.commandState.pausedAt.size,0);
+});

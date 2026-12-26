@@ -2,6 +2,18 @@
 
 [AI 弈场 · AI Strategy Arena](README.md)
 
+## v5.1.4 · 2026-12-26
+
+**中文**
+
+- 司令部按工地显示机枪塔和兵工厂的进度、指派与在岗工兵、预计剩余时间。停工时标出原因、时长，并在有可用工兵时提供可选复工指令。
+- 保留工厂续建坐标的完整精度。中英文 README 分开显示，各自配上对应语言的游戏截图。
+
+**English**
+
+- Commanders see progress, assigned and active engineers, time estimates and reasons for stalled projects. When an engineer is available, a paused project offers a resume order.
+- Factory coordinates retain full precision for resuming work. Separate Chinese and English READMEs include localized game screenshots.
+
 ## v5.1.3 · 2026-12-26
 
 **中文**
