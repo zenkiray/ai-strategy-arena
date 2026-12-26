@@ -9,11 +9,11 @@ const TowerConstruction=(()=>{
   // Clearance includes the rotating 22 by 8 barrel, independent of the hitbox.
   const rules=Object.freeze({openingTowers:defaults.length,maxTowers:6,minDistance:80,maxDistance:200,minSpacing:60,radius:23});
 
-  function valid(s,i,point,others){
+  function valid(s,i,point,others,visibleOnly=false){
     if(!Number.isFinite(point?.x)||!Number.isFinite(point.y))return false;
     const d=distance(s.bases[i],point);
     return d>=rules.minDistance**2&&d<=rules.maxDistance**2&&
-      (s.factories||[]).every(v=>distance(point,v)>=rules.minSpacing**2)&&
+      (s.factories||[]).every(v=>(visibleOnly&&v.i!==i&&!s.intel[i].has(v.id))||distance(point,v)>=rules.minSpacing**2)&&
       others.every(v=>distance(point,v)>=rules.minSpacing**2)&&Geo.fitsCircle(s.map,point,rules.radius);
   }
   // Validate the entire opening before moving any tower. Swapping slots is legal.
@@ -79,9 +79,9 @@ const TowerConstruction=(()=>{
       commission(s,site,spec);
     }
   }
-  function canExpand(s,i,point){
+  function canExpand(s,i,point,visibleOnly=false){
     const {sites}=s.players[i];
-    return sites.length<rules.maxTowers&&valid(s,i,point,sites);
+    return sites.length<rules.maxTowers&&valid(s,i,point,sites,visibleOnly);
   }
   // Added slots use the same paid work, relocation and destruction as starting towers.
   function expand(s,i,point){

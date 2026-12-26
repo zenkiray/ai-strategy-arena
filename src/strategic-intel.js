@@ -79,6 +79,18 @@ const StrategicIntel=(()=>{
       if(this.samples.length>maxWindow+1)this.samples.shift();
       this.cache.clear();
     }
+    // Compare completed windows using only the observing side's samples.
+    trends(){
+      const rows=[],now=this.latest;
+      for(const seconds of [10,30,60]){
+        const before=this.samples.at(-1-seconds);
+        if(!before)break;
+        const delta=k=>now[k]-before[k];
+        rows.push({seconds,fundsDelta:delta('funds'),postsDelta:delta('posts'),baseHPDelta:delta('baseHP'),
+          lost:delta('casualties'),reinforced:delta('reinforcements'),structureDamage:delta('structureDamage')});
+      }
+      return rows;
+    }
     report(seconds){
       if(this.cache.has(seconds))return this.cache.get(seconds);
       const now=this.latest,prev=this.samples[Math.max(0,this.samples.length-1-seconds)];

@@ -2,7 +2,7 @@
 const ModelProvider=(()=>{
   function program(cfg,interval,usage,opening={roster:[]}){
     const policy={
-      usage,errorCode:ModelClient.errorCode,unlockAt:0,normalAt:0,retryAt:0,failures:0,locked:false,
+      usage,sites:ModelContext.sites,errorCode:ModelClient.errorCode,unlockAt:0,normalAt:0,retryAt:0,failures:0,locked:false,
       allowed(tick,urgent){
         return !this.locked&&tick>=this.retryAt&&(urgent||tick>=this.normalAt);
       },

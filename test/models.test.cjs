@@ -191,17 +191,94 @@ test('quiet model turns get fresh review funds and per-type queue capacity witho
   }
   assert.ok(calls[2].economy.funds>calls[1].economy.funds);
   const c=calls[2];
-  const ctx={...c,units:[],groups:[],intel:{enemies:[],contacts:[],lanes:[]},
+  const ctx={...c,units:[],groups:[],intel:{...c.intel,enemies:[],contacts:[],lanes:[]},
+    terrain:[],trends:[],
     events:c.events.concat(Array.from({length:30},(_,id)=>({id:1000+id,kind:'unit.damaged'})))};
   ctx.economy.funds=33;
   ctx.economy.factory.freeSlots=2;
   const snapshot=ModelContext.compact(ctx);
-  assert.equal(snapshot.events.length,24);
+  assert.equal(snapshot.eventCounts['unit.damaged'],30);
+  assert.ok(snapshot.events.length<=12 && !snapshot.events.some(e=>e.kind==='unit.damaged'));
   assert.ok(snapshot.events.some(e=>e.kind==='command.review'));
   for(const [type,spec] of Object.entries(c.rules.units)){
     assert.equal(snapshot.economy.maxQueueNow[type],Math.min(2,Math.floor(33/spec.cost)));
   }
   ctx.economy.freeSlots=0;
   assert.equal(ModelContext.compact(ctx).economy.maxQueueNow.GUNNER,0);
+  RTS.close(s);
+});
+
+test('compact briefs preserve troop IDs, fog and all actions with valid optional orders on both sides',async t=>{
+  const calls=[];
+  t.mock.method(global,'fetch',async(_,opts)=>{
+    const {messages}=JSON.parse(opts.body);
+    calls.push({c:JSON.parse(messages[1].content),prompt:messages[0].content});
+    return reply([]);
+  });
+  for(const seed of [729,5083,9643]){
+    const s=RTS.create(Geo.battlefield(seed),[model(),model()],0,200);
+    tick(s,1);await flush();
+    for(const {c,prompt} of calls.splice(0)){
+      const i=c.side;
+      for(const [key,a] of Object.entries(DecisionContract.actions)){
+        if(a.category!=='setup')assert.ok(prompt.includes(key),key);
+      }
+      assert.equal(c.units.rows.length,200);
+      assert.equal(c.battlefield.engineers,0);
+      assert.equal(c.intel.enemyBase.hp,null);
+      assert.equal(c.intel.enemies.rows.length,0);
+      assert.ok(!JSON.stringify(c).includes('buildTicks'));
+      for(const [id,idx,x,y,hp,ammo] of c.units.rows){
+        const u=s.identities.get(id);
+        assert.equal(u.i,i);
+        assert.equal(c.units.profiles[idx][0],u.type);
+        assert.equal(c.units.profiles[idx][1],u.lane);
+        assert.ok(Number.isInteger(x)&&Number.isInteger(y));
+        assert.equal(hp,u.hp);assert.equal(ammo,u.ammo);
+      }
+      for(const [action,options] of Object.entries(c.battlefield.sites)){
+        assert.ok(options.length>0&&options.length<=3);
+        for(const o of options){
+          assert.equal(DecisionContract.parse(o,0).name,action);
+          assert.ok(BattleOps.industry.target(s,i,{name:action,args:[o.type,o.x,o.y]}));
+        }
+      }
+      assert.equal(s.players[i].metrics.factorySpent,0);
+    }
+    RTS.close(s);
+  }
+  assert.equal(global.fetch.mock.callCount(),6);
+});
+
+test('model can use example sites, correct a rejected coordinate and track its goal without full logs',async t=>{
+  const seen=[];
+  t.mock.method(global,'fetch',async(_,opts)=>{
+    const c=JSON.parse(JSON.parse(opts.body).messages[1].content);
+    seen.push(c);
+    if(c.phase==='START')return reply([
+      {action:'buildTower',type:'ENGINEER',x:165,y:405},
+      {action:'setCommandGoal',name:'north',metric:'POSTS',target:2,seconds:80},
+      {action:'setMemory',key:'plan',value:'industry'}
+    ]);
+    if(c.time===5)return reply([c.battlefield.sites.buildFactory[0]]);
+    if(c.time===35)return reply([c.battlefield.sites.buildTower[0]]);
+    return reply([]);
+  });
+  const m=model();
+  m.opening=DecisionRuntime.deployment([{action:'muster',type:'ENGINEER',lane:'MID',count:5}]);
+  const s=RTS.create(map,[m,script([{action:'holdPosition',type:'ALL'}])],246802,120);
+  while(s.tick<1806&&!s.done){tick(s,s.tick+6);await flush();}
+  const review=seen.find(c=>c.time===5);
+  const failure=review.results.find(r=>r.action==='buildTower');
+  assert.deepEqual([failure.reason,failure.x,failure.y],['INVALID_TOWER_SITE',165,405]);
+  assert.equal(review.goal.name,'north');
+  assert.equal(review.memory.plan,'industry');
+  assert.deepEqual(review.history,[]);
+  const end=seen.at(-1);
+  assert.deepEqual(end.trends.rows.map(r=>r[0]),[10,30,60]);
+  assert.equal(end.battlefield.factories[0].online,true);
+  assert.equal(end.battlefield.towers.length,5);
+  assert.equal(end.trends.rows[2][1],end.economy.funds-seen[0].economy.funds);
+  assert.ok(end.history.some(r=>r.reason==='INVALID_TOWER_SITE'));
   RTS.close(s);
 });

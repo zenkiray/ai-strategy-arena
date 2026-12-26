@@ -2,6 +2,18 @@
 
 [AI 弈场 · AI Strategy Arena](README.md)
 
+## v5.1.3 · 2026-12-26
+
+**中文**
+
+- 精简在线模型提示词和战况数据，保留全部可见单位、指令和自定义记忆。增加最近 10、30、60 秒的资金、据点、基地耐久、增援和战损变化。
+- 提供可选的机枪塔和兵工厂建造指令，按己方视野检查位置。回执保留坐标，区分缺少可用工兵、位置不合法和建筑达到上限。
+
+**English**
+
+- Shorter model prompts and snapshots keep every visible unit, command and custom memory. Trends cover 10, 30 and 60 seconds of funds, posts, base HP, reinforcements and losses.
+- Optional tower and factory orders use placement checks within friendly vision. Receipts keep coordinates and distinguish missing engineers, invalid sites and building caps.
+
 ## v5.1.2 · 2026-12-26
 
 **中文**

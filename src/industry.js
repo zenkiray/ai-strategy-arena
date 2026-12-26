@@ -23,7 +23,7 @@ const FieldIndustry=(()=>{
   }
   function query(s,i,name,args){
     const [x,y]=args,point={x,y};
-    if(name==='canBuildTower')return towers.canExpand(s,i,point);
+    if(name==='canBuildTower')return towers.canExpand(s,i,point,true);
     if(name==='canPlaceFactory')return valid(s,i,point);
     if(s.factories.filter(f=>f.i===i).length>=rules.maxFactories)return null;
     const goal=args.length?point:s.bases[i];

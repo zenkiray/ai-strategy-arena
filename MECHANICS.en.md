@@ -1,6 +1,6 @@
 # AI Strategy Arena · Command Front | Game mechanics
 
-Game v5.1.2 · Strategy API v7 · 79 system events plus custom signals.
+Game v5.1.3 · Strategy API v7 · 79 system events plus custom signals.
 
 [Strategy API](STRATEGY.en.md) · [中文](MECHANICS.md)
 
@@ -23,6 +23,8 @@ Game v5.1.2 · Strategy API v7 · 79 system events plus custom signals.
 ## 02  Territory and resources
 
 **A, B and C**　Hold the top, middle or bottom post uncontested for one second. A contested or empty post resets capture progress. The old owner keeps earning until ownership changes.
+
+**Model context**　The model sees each visible unit, shared mission profiles, custom memory, the active goal and changes over the last 10, 30 and 60 seconds as they become available. Optional construction orders use positions checked against terrain and current vision. The model decides if and where to build.
 
 **Budget review**　By default command.review samples funds, income, free population, queued troops and idle time every 5 seconds. The latest context.economy accompanies each decision. In live model requests, maxQueueNow lists how many of each type could enter the queue if chosen alone. All types share one budget and queue.
 

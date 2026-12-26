@@ -21,12 +21,16 @@ AI 弈场支持脚本对脚本、模型对脚本和模型对模型。首款游�
 
 两份脚本都在当前浏览器运行。不同玩家各自保存策略和战报，网站不提供联机房间或云端同步。换浏览器或从本地文件迁往网站时，请先导出策略库备份。
 
-### v5.1.1 · 大模型指挥
+### v5.1.3 · 大模型指挥
 
 1. 进入「准备对战」，在任意一方选择「大模型」。填写兼容 OpenAI Chat Completions 的 API 地址、模型名称和可选密钥。可使用服务的 `/v1` 地址或完整的 `/chat/completions` 地址。仅填写主机时会补全 `/v1/chat/completions`。
 2. 两方可以分别填写战术提示词，留空时由模型自主判断。点击「测试连接」检查命令数组回复。可选「战前部署」，让模型决定开局兵力和塔位。开战时未就绪的一方使用默认部署。
 3. 普通决策最短间隔为双方共用的 1–120 秒，默认 5 秒。事件合并后送出战况摘要、己方和可见敌军明细。紧急请求可并行。超时或短暂断线时延续旧任务并自动重试。鉴权失败时点阵营卡片「模型用量」更新密钥。
 4. 点击模型卡片或查看战报核对请求、Token 和延迟。没有次数上限，测试、部署与比赛都可能收费。连接测试用量单独显示，服务未报告的用量标记为未知。回放、示例预演和脚本换边评测不会调用模型。
+
+**模型收到的战况**　每次只发送系统规则、可选战术指示和本方战况。重复的任务用 `units.profiles` 表示，`profileIndex` 从 0 开始。高频事件按类型计数，保留最多 12 条关键事件。模型能读到最近 32 条待确认回执、最近 8 条回执中未重复的部分、自定义记忆，以及已满 10、30、60 秒的战况趋势。
+
+**建造决策**　默认满编没有工兵。可以在战前自选工兵，也能等出现空位后训练。`battlefield.sites` 给出依据当前视野和地形检查过的示例指令，模型可另选坐标或不建造。指令被接受后，工兵到场开工时才扣费。结合 `workers` 和 `progress` 判断施工情况。
 
 **关闭深度思考**　每方独立设置。自动模式识别 DeepSeek 和阿里云百炼 DashScope 官方地址，分别发送 `{"thinking":{"type":"disabled"}}` 和 `{"enable_thinking":false}`。其他地址默认不附加思考字段，请按实际服务手选预设。部分模型不支持关闭思考，收到正常回复也不代表服务采用了参数。
 
@@ -122,12 +126,16 @@ Click the version in the upper left to view the [changelog](CHANGELOG.md). JSON 
 
 Both scripts run in one browser. Each visitor has a separate local library. There are no online rooms or cloud sync. Export a backup before changing browsers or moving from a local file to the website.
 
-### v5.1.1 · Live model command
+### v5.1.3 · Live model command
 
 1. In match setup choose **AI model** on either side. Enter an OpenAI-compatible Chat Completions URL, model ID and optional key. Use a base path such as `/v1` or a full path ending in `/chat/completions`. A bare host resolves to `/v1/chat/completions`.
 2. Give each side optional tactical instructions or leave them blank. **Test connection** checks a command response. **Plan deployment** requests an initial roster and tower layout. Play starts immediately with defaults for any unfinished deployment.
 3. Both models share a minimum ordinary interval of 1–120 seconds, initially 5. Batches include a summary, every friendly soldier and all currently visible opponents. Emergency requests can run concurrently. Existing missions continue during retries. For authentication failures, open **Model usage** to update the key.
 4. Inspect calls, tokens and latency in each model card and report. Calls are uncapped and may cost money. Connection tests are counted separately. Missing usage is unknown. Replays, previews and script-only swap evaluations make no calls.
+
+**Model input**　Each request sends system rules, optional tactics and a side-specific snapshot. Repeated assignments share zero-based `units.profiles` entries. Frequent events are counted with up to 12 key events in detail. Models get up to 32 pending receipts, nonduplicated entries from the latest 8 receipts, custom memory and completed 10, 30 and 60 second trends.
+
+**Construction decisions**　The default roster is full and has no engineers. Muster them before play or train them as slots open. `battlefield.sites` provides example orders checked against terrain and current visibility. Models can choose other coordinates or skip construction. Work is charged when engineers arrive and begin building. Check `workers` and `progress` after an order is accepted.
 
 **Disable thinking**　Auto detects the DeepSeek and Alibaba Cloud DashScope hosts and sends `{"thinking":{"type":"disabled"}}` or `{"enable_thinking":false}` respectively. On other hosts, choose the preset supported by your provider. Some models do not support disabling reasoning. A successful connection alone cannot confirm the setting.
 

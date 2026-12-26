@@ -163,6 +163,17 @@ const DecisionRuntime=(()=>{
         p.metrics.decisions++;
         try{
           if(program.provider){
+            if(this.policy){
+              const monitor=p.bus.command;
+              ctx.trends=monitor.history.trends();
+              if(monitor.goal){
+                const {name,metric,target,lane,deadline}=monitor.goal;
+                ctx.goal={name,metric,target,lane,secondsLeft:(deadline-s.tick)/hz};
+              }
+              // Local placement hints use the same filtered queries as offline commanders.
+              const meter={charge(){},allocate(){}};
+              ctx.sites=this.policy.sites(ctx,(name,x,y)=>query(name,[x,y],0,meter));
+            }
             j.controller=new AbortController();
             const accept=list=>{
               try{
@@ -304,7 +315,7 @@ const DecisionRuntime=(()=>{
                 !(this.versions.get('member:'+u.id)>job.stamp);
             }
             Object.assign(detail,execute([o]));
-            if(!detail.count)fault(o.stale?'STALE_ORDER':'NOT_APPLICABLE');
+            if(!detail.count)fault(o.stale?'STALE_ORDER':o.rejection||'NOT_APPLICABLE');
             if(groupWrites.has(name)){
               for(const {id,from,to} of o.changed||[]){
                 job.members.set(id,to);

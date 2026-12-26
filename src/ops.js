@@ -467,21 +467,27 @@ const BattleOps=(()=>{
       }
       if(Object.hasOwn(industry.commands,name)){
         selected=selected.filter(u=>u.type==='ENGINEER');
+        if(!selected.length){order.rejection='NO_ELIGIBLE_ENGINEER';continue;}
         if(name==='demolishFactory'?!Number.isInteger(b):![b,c].every(Number.isFinite))error();
         if(!industry.target(s,i,order)){
+          if(name==='buildTower')order.rejection=p.sites.length>=construction.rules.maxTowers?'TOWER_LIMIT':'INVALID_TOWER_SITE';
+          if(name==='buildFactory')order.rejection=s.factories.filter(f=>f.i===i).length>=industry.rules.maxFactories?'FACTORY_LIMIT':'INVALID_FACTORY_SITE';
+          if(name==='demolishFactory')order.rejection='FACTORY_UNAVAILABLE';
           p.bus.trace(order.source,name+' rejected',line);
           continue;
         }
       }
       if(name==='rebuild'){
         selected=selected.filter(u=>u.type==='ENGINEER');
+        if(!selected.length){order.rejection='NO_ELIGIBLE_ENGINEER';continue;}
         if(args.length===4||args.length===2&&b!=='AUTO'){
           if(!Number.isInteger(b))error();
           const site=p.sites.find(v=>v.id===b&&v.destroyed);
-          if(!site)continue;
+          if(!site){order.rejection='TOWER_UNAVAILABLE';continue;}
           if(args.length===4){
             const pos=point(c,args[3]);
             if((site.x!==pos.x||site.y!==pos.y)&&!construction.canPlace(s,i,b,pos)){
+              order.rejection='INVALID_TOWER_SITE';
               p.bus.trace(order.source,'rebuild rejected #'+b,line);
               continue;
             }
